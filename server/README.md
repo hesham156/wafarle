@@ -23,6 +23,11 @@
    npm run dev
    ```
 
+## النشر
+
+للنشر على Railway راجع [DEPLOY_RAILWAY.md](../DEPLOY_RAILWAY.md).
+في الإنتاج: `npm run build` ثم `npm start` (الخادم يقدّم الواجهة من `dist/` والـ API معاً).
+
 ## الملفات
 
 | الملف | الوظيفة |

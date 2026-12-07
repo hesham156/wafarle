@@ -6,7 +6,11 @@ pg.types.setTypeParser(1700, (v) => (v === null ? null : parseFloat(v))); // num
 pg.types.setTypeParser(20, (v) => (v === null ? null : parseInt(v, 10))); // int8 (count)
 pg.types.setTypeParser(1082, (v) => v); // date
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl });
+export const pool = new pg.Pool({
+  connectionString: config.databaseUrl,
+  ...(config.databaseSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+  max: Number(process.env.DB_POOL_MAX || 10),
+});
 
 /**
  * بيانات وصفية عن الجداول: الأعمدة، المفاتيح الأجنبية، القيود الفريدة.
