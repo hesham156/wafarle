@@ -2,16 +2,25 @@ import 'dotenv/config';
 
 const isProd = process.env.NODE_ENV === 'production';
 
+// على Railway: المنفذ في PORT والنطاق العام في RAILWAY_PUBLIC_DOMAIN
+const onPlatform = Boolean(process.env.PORT);
+const publicDomain = process.env.RAILWAY_PUBLIC_DOMAIN;
+
 export const config = {
-  port: Number(process.env.API_PORT || 3001),
-  host: process.env.API_HOST || '127.0.0.1',
+  port: Number(process.env.PORT || process.env.API_PORT || 3001),
+  // محلياً: localhost فقط. على المنصة: كل الواجهات حتى يصل البروكسي للخادم
+  host: process.env.API_HOST || (onPlatform ? '0.0.0.0' : '127.0.0.1'),
   databaseUrl: process.env.DATABASE_URL,
+  // true عند الاتصال بقاعدة عبر رابط عام يتطلب SSL (الرابط الداخلي في Railway لا يحتاجه)
+  databaseSsl: process.env.DATABASE_SSL === 'true',
+  // الحد الأقصى لمحاولات الدخول لكل IP خلال 15 دقيقة
+  authRateLimit: Number(process.env.AUTH_RATE_LIMIT || 10),
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   resendApiKey: process.env.RESEND_API_KEY || '',
   emailFrom: process.env.EMAIL_FROM || 'wafarle <team@wafarle.com>',
   // رابط الواجهة (لروابط العودة من PayPal)
-  appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  appUrl: (process.env.APP_URL || (publicDomain ? `https://${publicDomain}` : 'http://localhost:5173')).replace(/\/$/, ''),
   paypal: {
     clientId: process.env.PAYPAL_CLIENT_ID || process.env.VITE_PAYPAL_CLIENT_ID || '',
     clientSecret: process.env.PAYPAL_CLIENT_SECRET || '',
@@ -24,14 +33,15 @@ export const config = {
   isProd,
 };
 
-const missing = [];
-if (!config.databaseUrl) missing.push('DATABASE_URL');
-if (!config.jwtSecret) missing.push('JWT_SECRET');
-if (missing.length) {
-  console.error(`❌ متغيرات بيئة ناقصة في .env: ${missing.join(', ')}`);
+if (!config.databaseUrl) {
+  console.error('❌ متغير البيئة DATABASE_URL غير موجود');
   process.exit(1);
 }
-if (config.jwtSecret.length < 32) {
-  console.error('❌ JWT_SECRET يجب أن يكون 32 حرفاً على الأقل');
-  process.exit(1);
+
+/** يُستدعى عند تشغيل الخادم فقط (السكربتات مثل db:init لا تحتاج JWT_SECRET) */
+export function assertServerConfig() {
+  if (!config.jwtSecret || config.jwtSecret.length < 32) {
+    console.error('❌ JWT_SECRET مطلوب ويجب أن يكون 32 حرفاً على الأقل');
+    process.exit(1);
+  }
 }
