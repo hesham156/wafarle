@@ -194,15 +194,15 @@ const ProfitLoss: React.FC = () => {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-lg">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-green-100 rounded-lg self-start sm:self-auto">
               <TrendingUp className="w-6 h-6 text-green-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">إجمالي الإيرادات</p>
-              <p className="text-2xl font-bold text-gray-900">ر.س {totalRevenue.toFixed(2)}</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">ر.س {totalRevenue.toFixed(2)}</p>
               <div className="flex items-center mt-1">
                 {revenueGrowth >= 0 ? (
                   <ArrowUpRight className="w-4 h-4 text-green-600 ml-1" />
@@ -217,27 +217,27 @@ const ProfitLoss: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-3 bg-red-100 rounded-lg">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-red-100 rounded-lg self-start sm:self-auto">
               <TrendingDown className="w-6 h-6 text-red-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">إجمالي التكاليف</p>
-              <p className="text-2xl font-bold text-gray-900">ر.س {(totalCosts || 0).toFixed(2)}</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">ر.س {(totalCosts || 0).toFixed(2)}</p>
               <p className="text-xs text-red-600">تكلفة المشتريات</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <div className="flex items-center">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className={`p-3 rounded-lg ${netProfit >= 0 ? 'bg-green-100' : 'bg-red-100'}`}>
               <DollarSign className={`w-6 h-6 ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`} />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">صافي الربح</p>
-              <p className={`text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              <p className={`text-xl sm:text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                 ر.س {(netProfit || 0).toFixed(2)}
               </p>
               <div className="flex items-center mt-1">
@@ -254,14 +254,14 @@ const ProfitLoss: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-          <div className="flex items-center">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className={`p-3 rounded-lg ${profitMargin >= 0 ? 'bg-blue-100' : 'bg-red-100'}`}>
               <PieChart className={`w-6 h-6 ${profitMargin >= 0 ? 'text-blue-600' : 'text-red-600'}`} />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">هامش الربح</p>
-              <p className={`text-2xl font-bold ${profitMargin >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
+              <p className={`text-xl sm:text-2xl font-bold ${profitMargin >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
                 {(profitMargin || 0).toFixed(1)}%
               </p>
               <p className="text-xs text-gray-500">من الإيرادات</p>

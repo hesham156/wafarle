@@ -1,0 +1,331 @@
+-- مخطط قاعدة بيانات wafarle على PostgreSQL (بديل Supabase)
+-- يُطبَّق عبر: npm run db:init
+-- آمن لإعادة التشغيل (IF NOT EXISTS)
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto; -- gen_random_uuid()
+
+-- ============ المصادقة ============
+
+-- حسابات تسجيل الدخول (بديل auth.users في Supabase)
+CREATE TABLE IF NOT EXISTS auth_users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text UNIQUE,
+  phone text UNIQUE,
+  password_hash text NOT NULL,
+  user_metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  last_sign_in_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (email IS NOT NULL OR phone IS NOT NULL)
+);
+
+-- ملفات المستخدمين والصلاحيات (admin / user)
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  auth_user_id uuid UNIQUE REFERENCES auth_users(id) ON DELETE CASCADE,
+  email text UNIQUE NOT NULL,
+  name text NOT NULL DEFAULT '',
+  role text NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
+  is_active boolean NOT NULL DEFAULT true,
+  last_login timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ============ البيانات ============
+
+CREATE TABLE IF NOT EXISTS customers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  auth_user_id uuid REFERENCES auth_users(id) ON DELETE SET NULL,
+  name text NOT NULL DEFAULT '',
+  email text NOT NULL DEFAULT '',
+  phone text NOT NULL DEFAULT '',
+  phone_auth text UNIQUE,
+  address text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_customers_auth_user_id ON customers(auth_user_id);
+CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
+CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);
+
+CREATE TABLE IF NOT EXISTS products (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  category text NOT NULL DEFAULT '',
+  price numeric(12,2) NOT NULL DEFAULT 0,
+  features text[] NOT NULL DEFAULT '{}',
+  icon text NOT NULL DEFAULT '',
+  color text NOT NULL DEFAULT '',
+  is_popular boolean NOT NULL DEFAULT false,
+  max_users integer NOT NULL DEFAULT 1,
+  current_users integer NOT NULL DEFAULT 0,
+  available_slots integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS pricing_tiers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id uuid REFERENCES products(id) ON DELETE CASCADE,
+  name text NOT NULL DEFAULT '',
+  duration_months integer NOT NULL DEFAULT 1,
+  price numeric(12,2) NOT NULL DEFAULT 0,
+  original_price numeric(12,2),
+  discount_percentage numeric(5,2) DEFAULT 0,
+  features text[] NOT NULL DEFAULT '{}',
+  is_recommended boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_pricing_tiers_product_id ON pricing_tiers(product_id);
+
+CREATE TABLE IF NOT EXISTS purchases (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id uuid REFERENCES products(id) ON DELETE SET NULL,
+  service_name text NOT NULL DEFAULT '',
+  account_details text NOT NULL DEFAULT '',
+  purchase_price numeric(12,2) NOT NULL DEFAULT 0,
+  purchase_date date NOT NULL DEFAULT CURRENT_DATE,
+  max_users integer NOT NULL DEFAULT 1,
+  current_users integer NOT NULL DEFAULT 0,
+  status text NOT NULL DEFAULT 'active',
+  notes text NOT NULL DEFAULT '',
+  sale_price_per_user numeric(12,2) NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id uuid REFERENCES customers(id) ON DELETE CASCADE,
+  pricing_tier_id uuid REFERENCES pricing_tiers(id) ON DELETE SET NULL,
+  purchase_id uuid REFERENCES purchases(id) ON DELETE SET NULL,
+  start_date date NOT NULL DEFAULT CURRENT_DATE,
+  end_date date,
+  status text NOT NULL DEFAULT 'active',
+  discount_percentage numeric(5,2) DEFAULT 0,
+  final_price numeric(12,2),
+  custom_price numeric(12,2),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_customer_id ON subscriptions(customer_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_status_end ON subscriptions(status, end_date);
+
+CREATE TABLE IF NOT EXISTS invoices (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  subscription_id uuid REFERENCES subscriptions(id) ON DELETE SET NULL,
+  customer_id uuid REFERENCES customers(id) ON DELETE CASCADE,
+  amount numeric(12,2) NOT NULL DEFAULT 0,
+  total_amount numeric(12,2),
+  status text NOT NULL DEFAULT 'pending',
+  issue_date date NOT NULL DEFAULT CURRENT_DATE,
+  due_date date,
+  paid_date date,
+  invoice_number text,
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_invoices_customer_id ON invoices(customer_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices(status);
+
+CREATE TABLE IF NOT EXISTS invoice_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id uuid REFERENCES invoices(id) ON DELETE CASCADE,
+  subscription_id uuid REFERENCES subscriptions(id) ON DELETE SET NULL,
+  amount numeric(12,2) NOT NULL DEFAULT 0,
+  description text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_id ON invoice_items(invoice_id);
+
+CREATE TABLE IF NOT EXISTS sales (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  purchase_id uuid REFERENCES purchases(id) ON DELETE CASCADE,
+  customer_id uuid REFERENCES customers(id) ON DELETE CASCADE,
+  sale_price numeric(12,2) NOT NULL DEFAULT 0,
+  sale_date date NOT NULL DEFAULT CURRENT_DATE,
+  status text NOT NULL DEFAULT 'active',
+  access_details text NOT NULL DEFAULT '',
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_sales_purchase_id ON sales(purchase_id);
+CREATE INDEX IF NOT EXISTS idx_sales_customer_id ON sales(customer_id);
+
+CREATE TABLE IF NOT EXISTS subscription_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id uuid REFERENCES customers(id) ON DELETE CASCADE,
+  pricing_tier_id uuid REFERENCES pricing_tiers(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'activated', 'rejected')),
+  preferred_start_date date DEFAULT CURRENT_DATE,
+  notes text,
+  admin_notes text,
+  processed_by uuid REFERENCES auth_users(id) ON DELETE SET NULL,
+  processed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_subscription_requests_customer_id ON subscription_requests(customer_id);
+CREATE INDEX IF NOT EXISTS idx_subscription_requests_status ON subscription_requests(status);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES auth_users(id) ON DELETE CASCADE,
+  title text NOT NULL DEFAULT '',
+  message text NOT NULL DEFAULT '',
+  type text NOT NULL DEFAULT 'info',
+  category text NOT NULL DEFAULT 'system',
+  is_read boolean NOT NULL DEFAULT false,
+  is_important boolean NOT NULL DEFAULT false,
+  action_url text,
+  action_text text,
+  expires_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS notification_settings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid UNIQUE REFERENCES auth_users(id) ON DELETE CASCADE,
+  email_notifications boolean NOT NULL DEFAULT true,
+  sms_notifications boolean NOT NULL DEFAULT false,
+  push_notifications boolean NOT NULL DEFAULT true,
+  invoice_overdue_days integer NOT NULL DEFAULT 7,
+  subscription_expiry_days integer NOT NULL DEFAULT 7,
+  payment_failed boolean NOT NULL DEFAULT true,
+  new_customer boolean NOT NULL DEFAULT true,
+  subscription_renewal boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- طلبات الدفع: السعر يُحسب ويُخزَّن في الخادم، ولا يُنفَّذ شيء قبل تأكيد PayPal
+CREATE TABLE IF NOT EXISTS payment_orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind text NOT NULL CHECK (kind IN ('cart', 'invoice')),
+  customer_id uuid REFERENCES customers(id) ON DELETE SET NULL,
+  invoice_id uuid REFERENCES invoices(id) ON DELETE SET NULL,
+  items jsonb NOT NULL DEFAULT '[]'::jsonb, -- [{pricing_tier_id, product_name, tier_name, duration_months, unit_price, quantity}]
+  amount_sar numeric(12,2) NOT NULL,
+  amount_usd numeric(12,2) NOT NULL,
+  currency text NOT NULL DEFAULT 'USD',
+  paypal_order_id text UNIQUE,
+  paypal_capture_id text,
+  status text NOT NULL DEFAULT 'created' CHECK (status IN ('created', 'paid', 'failed', 'review')),
+  failure_reason text,
+  created_by uuid REFERENCES auth_users(id) ON DELETE SET NULL,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_payment_orders_invoice_id ON payment_orders(invoice_id);
+
+-- ============ المقاعد المتاحة (تُحسب تلقائياً) ============
+-- الواجهة تعتمد على available_slots (المتجر يعرض فقط ما > 0)، لذا تحسبها قاعدة البيانات دائماً
+
+-- المنتج: available_slots = max_users - current_users (أي قيمة مرسلة من الواجهة تُتجاهل)
+CREATE OR REPLACE FUNCTION products_compute_slots() RETURNS trigger AS $$
+BEGIN
+  NEW.current_users := GREATEST(COALESCE(NEW.current_users, 0), 0);
+  NEW.available_slots := GREATEST(COALESCE(NEW.max_users, 0) - NEW.current_users, 0);
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_products_slots ON products;
+CREATE TRIGGER trg_products_slots BEFORE INSERT OR UPDATE ON products
+  FOR EACH ROW EXECUTE FUNCTION products_compute_slots();
+
+-- عدد المستخدمين الفعلي للمنتج = الاشتراكات النشطة على باقاته
+CREATE OR REPLACE FUNCTION refresh_product_usage(p_product uuid) RETURNS void AS $$
+  UPDATE products p SET current_users = (
+    SELECT count(*) FROM subscriptions s
+    JOIN pricing_tiers t ON t.id = s.pricing_tier_id
+    WHERE t.product_id = p.id AND s.status = 'active'
+  )
+  WHERE p.id = p_product;
+$$ LANGUAGE sql;
+
+-- الحساب المشترك (purchase): عملاء مميزون لديهم بيع نشط أو اشتراك نشط عليه
+CREATE OR REPLACE FUNCTION refresh_purchase_usage(p_purchase uuid) RETURNS void AS $$
+  UPDATE purchases pu SET
+    current_users = u.n,
+    status = CASE
+      WHEN pu.status IN ('active', 'full') THEN (CASE WHEN u.n >= pu.max_users THEN 'full' ELSE 'active' END)
+      ELSE pu.status
+    END
+  FROM (
+    SELECT count(DISTINCT customer_id) AS n FROM (
+      SELECT customer_id FROM sales WHERE purchase_id = p_purchase AND status = 'active'
+      UNION
+      SELECT customer_id FROM subscriptions WHERE purchase_id = p_purchase AND status = 'active'
+    ) x
+  ) u
+  WHERE pu.id = p_purchase;
+$$ LANGUAGE sql;
+
+CREATE OR REPLACE FUNCTION subscriptions_usage_changed() RETURNS trigger AS $$
+DECLARE pid uuid;
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    SELECT product_id INTO pid FROM pricing_tiers WHERE id = OLD.pricing_tier_id;
+    IF pid IS NOT NULL THEN PERFORM refresh_product_usage(pid); END IF;
+    IF OLD.purchase_id IS NOT NULL THEN PERFORM refresh_purchase_usage(OLD.purchase_id); END IF;
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    SELECT product_id INTO pid FROM pricing_tiers WHERE id = NEW.pricing_tier_id;
+    IF pid IS NOT NULL THEN PERFORM refresh_product_usage(pid); END IF;
+    IF NEW.purchase_id IS NOT NULL THEN PERFORM refresh_purchase_usage(NEW.purchase_id); END IF;
+  END IF;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_subscriptions_usage ON subscriptions;
+CREATE TRIGGER trg_subscriptions_usage AFTER INSERT OR DELETE OR UPDATE OF status, pricing_tier_id, purchase_id ON subscriptions
+  FOR EACH ROW EXECUTE FUNCTION subscriptions_usage_changed();
+
+CREATE OR REPLACE FUNCTION sales_usage_changed() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP <> 'INSERT' AND OLD.purchase_id IS NOT NULL THEN PERFORM refresh_purchase_usage(OLD.purchase_id); END IF;
+  IF TG_OP <> 'DELETE' AND NEW.purchase_id IS NOT NULL THEN PERFORM refresh_purchase_usage(NEW.purchase_id); END IF;
+  RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_sales_usage ON sales;
+CREATE TRIGGER trg_sales_usage AFTER INSERT OR DELETE OR UPDATE OF status, purchase_id, customer_id ON sales
+  FOR EACH ROW EXECUTE FUNCTION sales_usage_changed();
+
+-- إعادة الحساب للبيانات الموجودة (آمن عند التكرار)
+SELECT refresh_product_usage(id) FROM products;
+SELECT refresh_purchase_usage(id) FROM purchases;
+
+-- ============ تحديث updated_at تلقائياً ============
+
+CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+DECLARE t text;
+BEGIN
+  FOR t IN
+    SELECT c.table_name FROM information_schema.columns c
+    JOIN information_schema.tables tb ON tb.table_name = c.table_name AND tb.table_schema = c.table_schema
+    WHERE c.table_schema = 'public' AND c.column_name = 'updated_at' AND tb.table_type = 'BASE TABLE'
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS trg_%1$s_updated_at ON %1$I', t);
+    EXECUTE format('CREATE TRIGGER trg_%1$s_updated_at BEFORE UPDATE ON %1$I FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t);
+  END LOOP;
+END $$;

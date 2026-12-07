@@ -1023,7 +1023,7 @@ export const useProfitLoss = () => {
         totalRevenue += revenue;
 
         // تجميع البيانات حسب الشهر
-        const month = new Date(invoice.paid_date || invoice.issue_date).toLocaleDateString('ar-SA', { 
+        const month = new Date(invoice.paid_date || invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
           year: 'numeric', 
           month: 'long' 
         });
@@ -1101,7 +1101,7 @@ export const useProfitLoss = () => {
           totalCosts += costPerUser;
           
           // تجميع البيانات حسب الشهر
-          const month = new Date(sale.sale_date).toLocaleDateString('ar-SA', { 
+          const month = new Date(sale.sale_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
             year: 'numeric', 
             month: 'long' 
           });
@@ -1126,7 +1126,7 @@ export const useProfitLoss = () => {
       
       // حساب عدد الفواتير من الفواتير المدفوعة
       paidInvoices?.forEach(invoice => {
-        const month = new Date(invoice.paid_date || invoice.issue_date).toLocaleDateString('ar-SA', { 
+        const month = new Date(invoice.paid_date || invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
           year: 'numeric', 
           month: 'long' 
         });
@@ -1139,7 +1139,7 @@ export const useProfitLoss = () => {
 
       // حساب عدد المبيعات من المبيعات النشطة
       activeSales?.forEach(sale => {
-        const month = new Date(sale.sale_date).toLocaleDateString('ar-SA', { 
+        const month = new Date(sale.sale_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
           year: 'numeric', 
           month: 'long' 
         });

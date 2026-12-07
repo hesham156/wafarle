@@ -17,6 +17,8 @@ import {
   DollarSign
 } from 'lucide-react';
 import { useSubscriptionRequests, usePurchases, useSubscriptions, useInvoices } from '../hooks/useSupabase';
+import { toast } from '../lib/toast';
+import { supabase } from '../lib/supabase';
 
 const SubscriptionRequests: React.FC = () => {
   const { 
@@ -91,13 +93,13 @@ const SubscriptionRequests: React.FC = () => {
     try {
       const result = await updateRequestStatus(id, 'approved');
       if (result.success) {
-        alert('تم قبول الطلب بنجاح! يمكنك الآن تفعيله.');
+        toast.auto('تم قبول الطلب بنجاح! يمكنك الآن تفعيله.');
       } else {
-        alert(result.error || 'حدث خطأ في قبول الطلب');
+        toast.auto(result.error || 'حدث خطأ في قبول الطلب');
       }
     } catch (error) {
       console.error('Error in handleApprove:', error);
-      alert('حدث خطأ في قبول الطلب. يرجى المحاولة مرة أخرى.');
+      toast.auto('حدث خطأ في قبول الطلب. يرجى المحاولة مرة أخرى.');
     } finally {
       setProcessingId(null);
     }
@@ -109,13 +111,13 @@ const SubscriptionRequests: React.FC = () => {
     try {
       const result = await updateRequestStatus(id, 'rejected', reason || undefined);
       if (result.success) {
-        alert('تم رفض الطلب');
+        toast.auto('تم رفض الطلب');
       } else {
-        alert(result.error || 'حدث خطأ في رفض الطلب');
+        toast.auto(result.error || 'حدث خطأ في رفض الطلب');
       }
     } catch (error) {
       console.error('Error in handleReject:', error);
-      alert('حدث خطأ في رفض الطلب. يرجى المحاولة مرة أخرى.');
+      toast.auto('حدث خطأ في رفض الطلب. يرجى المحاولة مرة أخرى.');
     } finally {
       setProcessingId(null);
     }
@@ -128,7 +130,7 @@ const SubscriptionRequests: React.FC = () => {
 
   const handleConfirmActivation = async () => {
     if (!selectedRequest || !selectedPurchase || !accessDetails.trim()) {
-      alert('يرجى اختيار المشتريات وإدخال تفاصيل الوصول');
+      toast.auto('يرجى اختيار المشتريات وإدخال تفاصيل الوصول');
       return;
     }
 
@@ -150,17 +152,17 @@ const SubscriptionRequests: React.FC = () => {
           console.error('Error updating access details:', updateError);
         }
 
-        alert('تم تفعيل الاشتراك وإصدار الفاتورة بنجاح!');
+        toast.auto('تم تفعيل الاشتراك وإصدار الفاتورة بنجاح!');
         setShowActivateModal(false);
         setSelectedRequest(null);
         setSelectedPurchase('');
         setAccessDetails('');
       } else {
-        alert(result.error || 'حدث خطأ في التفعيل');
+        toast.auto(result.error || 'حدث خطأ في التفعيل');
       }
     } catch (error) {
       console.error('Error in handleConfirmActivation:', error);
-      alert('حدث خطأ في التفعيل. يرجى المحاولة مرة أخرى.');
+      toast.auto('حدث خطأ في التفعيل. يرجى المحاولة مرة أخرى.');
     } finally {
       setProcessingId(null);
     }
@@ -208,10 +210,10 @@ const SubscriptionRequests: React.FC = () => {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <FileText className="w-5 h-5 text-blue-600" />
             </div>
             <div>
@@ -222,8 +224,8 @@ const SubscriptionRequests: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-yellow-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-yellow-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Clock className="w-5 h-5 text-yellow-600" />
             </div>
             <div>
@@ -234,8 +236,8 @@ const SubscriptionRequests: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <CheckCircle className="w-5 h-5 text-blue-600" />
             </div>
             <div>
@@ -246,8 +248,8 @@ const SubscriptionRequests: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Check className="w-5 h-5 text-green-600" />
             </div>
             <div>
@@ -258,8 +260,8 @@ const SubscriptionRequests: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <X className="w-5 h-5 text-red-600" />
             </div>
             <div>
@@ -317,13 +319,13 @@ const SubscriptionRequests: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center text-sm text-gray-900">
                       <Calendar className="w-4 h-4 ml-2" />
-                      {new Date(request.preferred_start_date).toLocaleDateString('ar-SA')}
+                      {new Date(request.preferred_start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center text-sm text-gray-900">
                       <Calendar className="w-4 h-4 ml-2" />
-                      {new Date(request.created_at).toLocaleDateString('ar-SA')}
+                      {new Date(request.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -407,7 +409,7 @@ const SubscriptionRequests: React.FC = () => {
                   <h2 className="text-2xl font-bold mb-2">تفاصيل طلب الاشتراك</h2>
                   <p className="opacity-90">طلب رقم: {selectedRequest.id.slice(-8)}</p>
                 </div>
-                <button
+                <button aria-label="إغلاق" title="إغلاق"
                   onClick={() => setShowDetailsModal(false)}
                   className="text-white hover:text-gray-200 transition-colors p-2"
                 >
@@ -448,7 +450,7 @@ const SubscriptionRequests: React.FC = () => {
                   <p><strong>الباقة:</strong> {selectedRequest.pricing_tier?.name}</p>
                   <p><strong>المدة:</strong> {selectedRequest.pricing_tier?.duration_months} شهر</p>
                   <p><strong>السعر:</strong> ر.س {Number(selectedRequest.pricing_tier?.price || 0).toFixed(2)}</p>
-                  <p><strong>تاريخ البداية المفضل:</strong> {new Date(selectedRequest.preferred_start_date).toLocaleDateString('ar-SA')}</p>
+                  <p><strong>تاريخ البداية المفضل:</strong> {new Date(selectedRequest.preferred_start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</p>
                 </div>
               </div>
 

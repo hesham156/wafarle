@@ -20,6 +20,7 @@ import {
 import { usePurchases, useSales, useCustomers } from '../hooks/useSupabase';
 import { useProducts, useInvoices } from '../hooks/useSupabase';
 import { Purchase, Sale } from '../types';
+import { toast, confirmDialog } from '../lib/toast';
 
 const PurchasesSales: React.FC = () => {
   const { purchases, loading: purchasesLoading, error: purchasesError, addPurchase, updatePurchase, deletePurchase } = usePurchases();
@@ -193,22 +194,22 @@ const PurchasesSales: React.FC = () => {
     
     // التحقق من صحة البيانات قبل الإرسال
     if (!saleFormData.purchase_id) {
-      alert('يرجى اختيار المشتريات');
+      toast.auto('يرجى اختيار المشتريات');
       return;
     }
 
     if (!saleFormData.customer_id) {
-      alert('يرجى اختيار العميل');
+      toast.auto('يرجى اختيار العميل');
       return;
     }
 
     if (saleFormData.sale_price <= 0) {
-      alert('سعر البيع يجب أن يكون أكبر من صفر');
+      toast.auto('سعر البيع يجب أن يكون أكبر من صفر');
       return;
     }
 
     if (!saleFormData.access_details.trim() || saleFormData.access_details.trim().length < 5) {
-      alert('تفاصيل الوصول يجب أن تكون على الأقل 5 أحرف');
+      toast.auto('تفاصيل الوصول يجب أن تكون على الأقل 5 أحرف');
       return;
     }
 
@@ -231,7 +232,7 @@ const PurchasesSales: React.FC = () => {
         access_details: ''
       });
     } else {
-      alert(result.error || 'حدث خطأ في حفظ البيانات');
+      toast.auto(result.error || 'حدث خطأ في حفظ البيانات');
     }
   };
 
@@ -273,13 +274,13 @@ const PurchasesSales: React.FC = () => {
   };
 
   const handleDeletePurchase = async (id: string) => {
-    if (window.confirm('هل أنت متأكد من حذف هذه المشتريات؟ سيتم حذف جميع المبيعات المرتبطة بها.')) {
+    if (await confirmDialog({ message: 'هل أنت متأكد من حذف هذه المشتريات؟ سيتم حذف جميع المبيعات المرتبطة بها.', danger: true })) {
       await deletePurchase(id);
     }
   };
 
   const handleDeleteSale = async (id: string) => {
-    if (window.confirm('هل أنت متأكد من حذف هذه المبيعات؟')) {
+    if (await confirmDialog({ message: 'هل أنت متأكد من حذف هذه المبيعات؟', danger: true })) {
       await deleteSale(id);
     }
   };
@@ -548,7 +549,7 @@ const PurchasesSales: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center text-sm text-gray-900">
                         <Calendar className="w-4 h-4 ml-2" />
-                        {new Date(purchase.purchase_date).toLocaleDateString('en-US')}
+                        {new Date(purchase.purchase_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -585,20 +586,20 @@ const PurchasesSales: React.FC = () => {
                             const remainingUsers = purchase.max_users - purchase.current_users;
                             const potentialProfit = profitPerUser * remainingUsers;
                             
-                            alert(`تفاصيل المشتريات:\n\nالخدمة: ${purchase.service_name}\nتفاصيل الحساب: ${purchase.account_details}\nسعر الشراء: ${Number(purchase.purchase_price).toFixed(2)} ريال\nسعر البيع لكل مستخدم: ${Number(purchase.sale_price_per_user).toFixed(2)} ريال\nعدد المستخدمين: ${purchase.current_users}/${purchase.max_users}\n\nالحسابات:\nالتكلفة لكل مستخدم: ${costPerUser.toFixed(2)} ريال\nالربح لكل مستخدم: ${profitPerUser.toFixed(2)} ريال\nنسبة الربح: ${profitMargin.toFixed(1)}%\nالربح الإجمالي المحتمل: ${totalProfit.toFixed(2)} ريال\nالربح المتبقي: ${potentialProfit.toFixed(2)} ريال\n\nتاريخ الشراء: ${new Date(purchase.purchase_date).toLocaleDateString('ar-SA')}\nالحالة: ${getStatusText(purchase.status)}\nالملاحظات: ${purchase.notes || 'لا توجد ملاحظات'}`);
+                            toast.auto(`تفاصيل المشتريات:\n\nالخدمة: ${purchase.service_name}\nتفاصيل الحساب: ${purchase.account_details}\nسعر الشراء: ${Number(purchase.purchase_price).toFixed(2)} ريال\nسعر البيع لكل مستخدم: ${Number(purchase.sale_price_per_user).toFixed(2)} ريال\nعدد المستخدمين: ${purchase.current_users}/${purchase.max_users}\n\nالحسابات:\nالتكلفة لكل مستخدم: ${costPerUser.toFixed(2)} ريال\nالربح لكل مستخدم: ${profitPerUser.toFixed(2)} ريال\nنسبة الربح: ${profitMargin.toFixed(1)}%\nالربح الإجمالي المحتمل: ${totalProfit.toFixed(2)} ريال\nالربح المتبقي: ${potentialProfit.toFixed(2)} ريال\n\nتاريخ الشراء: ${new Date(purchase.purchase_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}\nالحالة: ${getStatusText(purchase.status)}\nالملاحظات: ${purchase.notes || 'لا توجد ملاحظات'}`);
                           }}
                           className="text-blue-600 hover:text-blue-900 p-1 hover:bg-blue-50 rounded"
                           title="عرض تفاصيل المشتريات"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button
+                        <button aria-label="تعديل المشتريات" title="تعديل المشتريات"
                           onClick={() => handleEditPurchase(purchase)}
                           className="text-gray-600 hover:text-gray-900 p-1 hover:bg-gray-50 rounded"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
-                        <button
+                        <button aria-label="حذف المشتريات" title="حذف المشتريات"
                           onClick={() => handleDeletePurchase(purchase.id)}
                           className="text-red-600 hover:text-red-900 p-1 hover:bg-red-50 rounded"
                         >
@@ -651,7 +652,7 @@ const PurchasesSales: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center text-sm text-gray-900">
                         <Calendar className="w-4 h-4 ml-2" />
-                        {new Date(sale.sale_date).toLocaleDateString('en-US')}
+                        {new Date(sale.sale_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -667,13 +668,13 @@ const PurchasesSales: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex space-x-2 space-x-reverse">
-                        <button
+                        <button aria-label="تعديل البيع" title="تعديل البيع"
                           onClick={() => handleEditSale(sale)}
                           className="text-gray-600 hover:text-gray-900 p-1 hover:bg-gray-50 rounded"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
-                        <button
+                        <button aria-label="حذف البيع" title="حذف البيع"
                           onClick={() => handleDeleteSale(sale.id)}
                           className="text-red-600 hover:text-red-900 p-1 hover:bg-red-50 rounded"
                         >

@@ -3,6 +3,7 @@ import { Plus, Search, Download, Eye, DollarSign, Calendar, AlertTriangle, Loade
 import { useInvoices, useSubscriptions, useCustomers } from '../hooks/useSupabase';
 import { generatePaymentMessage } from '../lib/paypal';
 import { Invoice, Subscription } from '../types';
+import { toast, confirmDialog } from '../lib/toast';
 
 const Invoices: React.FC = () => {
   const { invoices, loading, error, addInvoice, updateInvoice, deleteInvoice } = useInvoices();
@@ -74,23 +75,23 @@ const Invoices: React.FC = () => {
     
     // التحقق من صحة البيانات قبل الإرسال
     if (!formData.customer_id) {
-      alert('يرجى اختيار العميل');
+      toast.auto('يرجى اختيار العميل');
       return;
     }
 
     if (formData.selected_subscriptions.length === 0) {
-      alert('يرجى اختيار اشتراك واحد على الأقل');
+      toast.auto('يرجى اختيار اشتراك واحد على الأقل');
       return;
     }
 
     if (formData.total_amount <= 0) {
-      alert('مبلغ الفاتورة يجب أن يكون أكبر من صفر');
+      toast.auto('مبلغ الفاتورة يجب أن يكون أكبر من صفر');
       return;
     }
 
     const today = new Date().toISOString().split('T')[0];
     if (formData.due_date < today) {
-      alert('تاريخ الاستحقاق لا يمكن أن يكون في الماضي');
+      toast.auto('تاريخ الاستحقاق لا يمكن أن يكون في الماضي');
       return;
     }
 
@@ -190,9 +191,9 @@ const Invoices: React.FC = () => {
         await navigator.clipboard.writeText(fallbackMessage);
         setCopiedInvoiceId(invoice.id);
         setTimeout(() => setCopiedInvoiceId(null), 2000);
-        alert('تم نسخ رسالة الدفع (رابط بديل)');
+        toast.auto('تم نسخ رسالة الدفع (رابط بديل)');
       } catch (clipboardErr) {
-        alert('حدث خطأ في إنشاء رابط الدفع. يرجى المحاولة مرة أخرى.');
+        toast.auto('حدث خطأ في إنشاء رابط الدفع. يرجى المحاولة مرة أخرى.');
       }
     } finally {
       setGeneratingPaymentLink(null);
@@ -211,7 +212,7 @@ const Invoices: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('هل أنت متأكد من حذف هذه الفاتورة؟')) {
+    if (await confirmDialog({ message: 'هل أنت متأكد من حذف هذه الفاتورة؟', danger: true })) {
       await deleteInvoice(id);
     }
   };
@@ -235,12 +236,12 @@ const Invoices: React.FC = () => {
         'اسم العميل': invoice.customer?.name || 'غير محدد',
         'رقم الهاتف': invoice.customer?.phone || 'غير محدد',
         'المبلغ الإجمالي': Number(invoice.total_amount || invoice.amount).toFixed(2),
-        'تاريخ الإصدار': new Date(invoice.issue_date).toLocaleDateString('ar-SA'),
-        'تاريخ الاستحقاق': new Date(invoice.due_date).toLocaleDateString('ar-SA'),
-        'تاريخ الدفع': invoice.paid_date ? new Date(invoice.paid_date).toLocaleDateString('ar-SA') : 'غير مدفوع',
+        'تاريخ الإصدار': new Date(invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
+        'تاريخ الاستحقاق': new Date(invoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
+        'تاريخ الدفع': invoice.paid_date ? new Date(invoice.paid_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير مدفوع',
         'الحالة': invoice.status === 'paid' ? 'مدفوع' : invoice.status === 'pending' ? 'معلق' : 'متأخر',
         'عدد الاشتراكات': invoice.invoice_items?.length || (invoice.subscription_id ? 1 : 0),
-        'تاريخ الإنشاء': new Date(invoice.created_at).toLocaleDateString('ar-SA')
+        'تاريخ الإنشاء': new Date(invoice.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')
       }));
 
       const ws = XLSX.utils.json_to_sheet(invoicesData);
@@ -262,7 +263,7 @@ const Invoices: React.FC = () => {
       ];
       ws['!cols'] = colWidths;
 
-      XLSX.writeFile(wb, `الفواتير_${new Date().toLocaleDateString('ar-SA')}.xlsx`);
+      XLSX.writeFile(wb, `الفواتير_${new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}.xlsx`);
     });
   };
 
@@ -292,8 +293,8 @@ const Invoices: React.FC = () => {
 
   const generateInvoiceHTML = (invoice: Invoice) => {
     const invoiceNumber = `#${invoice.id.slice(-8)}`;
-    const issueDate = new Date(invoice.issue_date).toLocaleDateString('en-US');
-    const dueDate = new Date(invoice.due_date).toLocaleDateString('en-US');
+    const issueDate = new Date(invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn');
+    const dueDate = new Date(invoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn');
     const totalAmount = Number(invoice.total_amount || invoice.amount).toFixed(2);
     
     return `
@@ -596,8 +597,8 @@ const Invoices: React.FC = () => {
                    if (invoice.invoice_items && invoice.invoice_items.length > 0) {
                      return invoice.invoice_items.map(item => {
                        const subscription = item.subscription;
-                       const startDate = subscription?.start_date ? new Date(subscription.start_date).toLocaleDateString('en-US') : 'غير محدد';
-                       const endDate = subscription?.end_date ? new Date(subscription.end_date).toLocaleDateString('en-US') : 'غير محدد';
+                       const startDate = subscription?.start_date ? new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
+                       const endDate = subscription?.end_date ? new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
                        
                        return `
                          <tr>
@@ -611,8 +612,8 @@ const Invoices: React.FC = () => {
                      }).join('');
                    } else if (invoice.subscription) {
                      const productName = invoice.subscription.pricing_tier?.product?.name || 'منتج غير محدد';
-                     const startDate = invoice.subscription.start_date ? new Date(invoice.subscription.start_date).toLocaleDateString('en-US') : 'غير محدد';
-                     const endDate = invoice.subscription.end_date ? new Date(invoice.subscription.end_date).toLocaleDateString('en-US') : 'غير محدد';
+                     const startDate = invoice.subscription.start_date ? new Date(invoice.subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
+                     const endDate = invoice.subscription.end_date ? new Date(invoice.subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
                      
                      return `
                        <tr>
@@ -853,10 +854,10 @@ const Invoices: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {new Date(invoice.issue_date).toLocaleDateString('en-US')}
+                    {new Date(invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {new Date(invoice.due_date).toLocaleDateString('en-US')}
+                    {new Date(invoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -896,13 +897,13 @@ const Invoices: React.FC = () => {
                           <Link className="w-4 h-4" />
                         )}
                       </button>
-                      <button
+                      <button aria-label="تعديل الفاتورة" title="تعديل الفاتورة"
                         onClick={() => handleEdit(invoice)}
                         className="text-gray-600 hover:text-gray-900 p-1 hover:bg-gray-50 rounded"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button
+                      <button aria-label="حذف الفاتورة" title="حذف الفاتورة"
                         onClick={() => handleDelete(invoice.id)}
                         className="text-red-600 hover:text-red-900 p-1 hover:bg-red-50 rounded"
                       >
@@ -1021,8 +1022,8 @@ const Invoices: React.FC = () => {
                               </div>
                               <div className="text-sm text-gray-500">
                                 {subscription.pricing_tier?.name} - 
-                                من {new Date(subscription.start_date).toLocaleDateString('ar-SA')} 
-                                إلى {new Date(subscription.end_date).toLocaleDateString('ar-SA')}
+                                من {new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')} 
+                                إلى {new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                               </div>
                             </label>
                           </div>
@@ -1130,7 +1131,7 @@ const Invoices: React.FC = () => {
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto">
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 rounded-t-xl relative">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-6 rounded-t-xl relative">
               <div className="flex justify-between items-start">
                 <div className="flex items-center">
                   <div className="p-3 bg-white bg-opacity-20 rounded-lg ml-4">
@@ -1207,13 +1208,13 @@ const Invoices: React.FC = () => {
                       <div className="flex justify-between">
                         <span className="text-gray-600">تاريخ الإصدار:</span>
                         <span className="font-medium">
-                          {new Date(selectedInvoice.issue_date).toLocaleDateString('en-US')}
+                          {new Date(selectedInvoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">تاريخ الاستحقاق:</span>
                         <span className="font-medium">
-                          {new Date(selectedInvoice.due_date).toLocaleDateString('en-US')}
+                          {new Date(selectedInvoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                         </span>
                       </div>
                       <div className="flex justify-between">
@@ -1252,8 +1253,8 @@ const Invoices: React.FC = () => {
                            if (selectedInvoice.invoice_items && selectedInvoice.invoice_items.length > 0) {
                              return selectedInvoice.invoice_items.map((item, index) => {
                                const subscription = item.subscription;
-                               const startDate = subscription?.start_date ? new Date(subscription.start_date).toLocaleDateString('en-US') : 'غير محدد';
-                               const endDate = subscription?.end_date ? new Date(subscription.end_date).toLocaleDateString('en-US') : 'غير محدد';
+                               const startDate = subscription?.start_date ? new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
+                               const endDate = subscription?.end_date ? new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
                                
                                return (
                                  <tr key={index} className="hover:bg-gray-50">
@@ -1277,8 +1278,8 @@ const Invoices: React.FC = () => {
                              });
                            } else if (selectedInvoice.subscription) {
                              const productName = selectedInvoice.subscription.pricing_tier?.product?.name || 'منتج غير محدد';
-                             const startDate = selectedInvoice.subscription.start_date ? new Date(selectedInvoice.subscription.start_date).toLocaleDateString('en-US') : 'غير محدد';
-                             const endDate = selectedInvoice.subscription.end_date ? new Date(selectedInvoice.subscription.end_date).toLocaleDateString('en-US') : 'غير محدد';
+                             const startDate = selectedInvoice.subscription.start_date ? new Date(selectedInvoice.subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
+                             const endDate = selectedInvoice.subscription.end_date ? new Date(selectedInvoice.subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : 'غير محدد';
                              
                              return (
                                <tr className="hover:bg-gray-50">

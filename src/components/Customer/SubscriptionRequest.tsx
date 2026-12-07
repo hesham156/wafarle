@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Package, User, CheckCircle, AlertCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { toast } from '../../lib/toast';
 
 interface PricingTier {
   id: string;
@@ -190,7 +191,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
 
       if (error) {
         console.error('Error submitting request:', error);
-        alert('حدث خطأ في إرسال الطلب. يرجى المحاولة مرة أخرى.');
+        toast.auto('حدث خطأ في إرسال الطلب. يرجى المحاولة مرة أخرى.');
       } else {
         setSuccess(true);
         setTimeout(() => {
@@ -199,7 +200,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('حدث خطأ في إرسال الطلب. يرجى المحاولة مرة أخرى.');
+      toast.auto('حدث خطأ في إرسال الطلب. يرجى المحاولة مرة أخرى.');
     } finally {
       setSubmitting(false);
     }
@@ -299,6 +300,15 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                           : 'border-gray-200 hover:border-gray-300'
                       } ${tier.is_recommended ? 'ring-2 ring-orange-200' : ''}`}
                       onClick={() => setSelectedTier(tier.id)}
+                      role="radio"
+                      aria-checked={selectedTier === tier.id}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedTier(tier.id);
+                        }
+                      }}
                     >
                       {tier.is_recommended && (
                         <div className="bg-orange-500 text-white px-2 py-1 rounded text-xs font-semibold mb-3 inline-block">
@@ -316,7 +326,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                       
                       <div className="mb-4">
                         <div className="flex items-baseline">
-                          {tier.original_price && tier.original_price > tier.price && (
+                          {!!tier.original_price && tier.original_price > tier.price && (
                             <span className="text-sm text-gray-400 line-through ml-2">
                               {tier.original_price} ر.س
                             </span>
@@ -328,7 +338,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                         <p className="text-sm text-gray-500">
                           لمدة {tier.duration_months} شهر
                         </p>
-                        {tier.discount_percentage && (
+                        {(tier.discount_percentage ?? 0) > 0 && (
                           <p className="text-sm text-green-600 font-medium">
                             وفر {tier.discount_percentage}%
                           </p>

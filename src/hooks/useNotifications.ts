@@ -14,10 +14,6 @@ export const useNotifications = () => {
       setLoading(true);
       setError(null);
       
-      // التحقق من إعدادات Supabase أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        throw new Error('إعدادات Supabase غير مكتملة. يرجى التحقق من ملف .env');
-      }
 
       const { data, error } = await supabase
         .from('notifications')
@@ -113,16 +109,7 @@ export const useNotifications = () => {
 
   // تحديث حالة القراءة
   const markAsRead = async (id: string) => {
-    try {
-      // التحقق من الاتصال أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        console.warn('Supabase not configured, updating locally only');
-        setNotifications(prev => 
-          prev.map(n => n.id === id ? { ...n, is_read: true } : n)
-        );
-        setUnreadCount(prev => Math.max(0, prev - 1));
-        return;
-      }
+    try {
 
       const { error } = await supabase
         .from('notifications')
@@ -150,16 +137,7 @@ export const useNotifications = () => {
 
   // تحديث جميع الإشعارات كمقروءة
   const markAllAsRead = async () => {
-    try {
-      // التحقق من الاتصال أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        console.warn('Supabase not configured, updating locally only');
-        setNotifications(prev => 
-          prev.map(n => ({ ...n, is_read: true }))
-        );
-        setUnreadCount(0);
-        return;
-      }
+    try {
 
       const { error } = await supabase
         .from('notifications')
@@ -187,17 +165,7 @@ export const useNotifications = () => {
 
   // حذف إشعار
   const deleteNotification = async (id: string) => {
-    try {
-      // التحقق من الاتصال أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        console.warn('Supabase not configured, deleting locally only');
-        const deletedNotification = notifications.find(n => n.id === id);
-        if (deletedNotification && !deletedNotification.is_read) {
-          setUnreadCount(prev => Math.max(0, prev - 1));
-        }
-        setNotifications(prev => prev.filter(n => n.id !== id));
-        return;
-      }
+    try {
 
       const { error } = await supabase
         .from('notifications')
@@ -228,24 +196,7 @@ export const useNotifications = () => {
 
   // إنشاء إشعار جديد
   const createNotification = async (notification: Omit<Notification, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
-      // التحقق من الاتصال أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        console.warn('Supabase not configured, creating notification locally only');
-        const mockNotification: Notification = {
-          id: Date.now().toString(),
-          ...notification,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        };
-        
-        setNotifications(prev => [mockNotification, ...prev]);
-        if (!mockNotification.is_read) {
-          setUnreadCount(prev => prev + 1);
-        }
-        
-        return { success: false, error: 'تم إنشاء الإشعار محلياً فقط - Supabase غير متصل' };
-      }
+    try {
 
       const { data, error } = await supabase
         .from('notifications')
@@ -303,9 +254,6 @@ export const useNotifications = () => {
   const fetchNotificationSettings = async (userId: string) => {
     try {
       // التحقق من الاتصال أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        return { success: false, error: 'Supabase غير متصل' };
-      }
 
       const { data, error } = await supabase
         .from('notification_settings')
@@ -324,9 +272,6 @@ export const useNotifications = () => {
   const updateNotificationSettings = async (userId: string, settings: Partial<NotificationSettings>) => {
     try {
       // التحقق من الاتصال أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        return { success: false, error: 'Supabase غير متصل' };
-      }
 
       const { data, error } = await supabase
         .from('notification_settings')
@@ -344,12 +289,7 @@ export const useNotifications = () => {
 
   // إنشاء إشعارات تلقائية
   const createAutomaticNotifications = async () => {
-    try {
-      // التحقق من الاتصال أولاً
-      if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        console.warn('Supabase not configured, skipping automatic notifications');
-        return;
-      }
+    try {
 
       // إشعارات الفواتير المتأخرة
       const { data: overdueInvoices, error: invoiceError } = await supabase
@@ -415,11 +355,9 @@ export const useNotifications = () => {
   useEffect(() => {
     fetchNotifications();
     
-    // إنشاء الإشعارات التلقائية كل ساعة (فقط إذا كان Supabase متصل)
+    // إنشاء الإشعارات التلقائية كل ساعة
     const interval = setInterval(() => {
-      if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        createAutomaticNotifications();
-      }
+      createAutomaticNotifications();
     }, 60 * 60 * 1000);
     
     return () => clearInterval(interval);

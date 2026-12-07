@@ -256,64 +256,64 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-2xl p-8 text-white">
+      <div className="bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl p-8 text-white">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold mb-2">مرحباً بك في لوحة التحكم</h1>
-            <p className="text-green-100 text-lg">إدارة اشتراكاتك ومتابعة فواتيرك بكل سهولة</p>
+            <p className="text-blue-100 text-lg">إدارة اشتراكاتك ومتابعة فواتيرك بكل سهولة</p>
           </div>
           <div className="hidden md:block">
-            <User className="w-24 h-24 text-green-200" />
+            <User className="w-24 h-24 text-blue-200" />
           </div>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-lg">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-green-100 rounded-lg self-start sm:self-auto">
               <Package className="w-6 h-6 text-green-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">الاشتراكات النشطة</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.activeSubscriptions}</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.activeSubscriptions}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-blue-100 rounded-lg">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-blue-100 rounded-lg self-start sm:self-auto">
               <DollarSign className="w-6 h-6 text-blue-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">إجمالي المدفوع</p>
-              <p className="text-2xl font-bold text-gray-900">ر.س {stats.totalPaid.toFixed(2)}</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">ر.س {stats.totalPaid.toFixed(2)}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-yellow-100 rounded-lg">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-yellow-100 rounded-lg self-start sm:self-auto">
               <FileText className="w-6 h-6 text-yellow-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">الفواتير المعلقة</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.pendingInvoices}</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.pendingInvoices}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-red-100 rounded-lg">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-red-100 rounded-lg self-start sm:self-auto">
               <AlertTriangle className="w-6 h-6 text-red-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">ستنتهي قريباً</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.expiringSubscriptions}</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.expiringSubscriptions}</p>
             </div>
           </div>
         </div>
@@ -353,7 +353,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                     </span>
                     <p className="text-sm text-gray-500 flex items-center mt-1">
                       <Calendar className="w-3 h-3 ml-1" />
-                      {new Date(subscription.end_date).toLocaleDateString('ar-SA')}
+                      {new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                     </p>
                   </div>
                 </div>
@@ -400,7 +400,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                         فاتورة #{invoice.id.slice(-8)}
                       </p>
                       <p className="text-sm text-gray-500">
-                        {new Date(invoice.issue_date).toLocaleDateString('ar-SA')}
+                        {new Date(invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </p>
                     </div>
                   </div>
@@ -433,7 +433,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button 
             onClick={() => onPageChange('services')}
-            className="bg-gradient-to-r from-green-500 to-green-600 text-white py-4 px-6 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 flex items-center justify-center shadow-lg"
+            className="bg-gradient-to-r from-blue-500 to-blue-700 text-white py-4 px-6 rounded-lg hover:from-blue-600 hover:to-blue-800 transition-all duration-200 flex items-center justify-center shadow-lg"
           >
             <ShoppingCart className="w-5 h-5 ml-2" />
             تصفح خدماتنا
@@ -447,7 +447,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           </button>
           <button 
             onClick={() => onPageChange('invoices')}
-            className="bg-gradient-to-r from-purple-500 to-purple-600 text-white py-4 px-6 rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all duration-200 flex items-center justify-center shadow-lg"
+            className="bg-gradient-to-r from-purple-500 to-blue-800 text-white py-4 px-6 rounded-lg hover:from-purple-600 hover:to-blue-900 transition-all duration-200 flex items-center justify-center shadow-lg"
           >
             <FileText className="w-5 h-5 ml-2" />
             عرض فواتيري

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Users, 
-  CreditCard, 
   FileText, 
   Menu,
   X,
@@ -9,12 +8,12 @@ import {
   User,
   Package,
   ShoppingCart,
-  Bell,
   Home,
   Phone,
   Clock
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useCart } from '../../hooks/useCart';
 import { supabase } from '../../lib/supabase';
 
 interface CustomerLayoutProps {
@@ -28,6 +27,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
   const [customerName, setCustomerName] = useState<string | null>(null);
   const [loadingCustomer, setLoadingCustomer] = useState(true);
   const { signOut, user } = useAuth();
+  const { getItemsCount } = useCart();
 
   // تحميل اسم العميل
   useEffect(() => {
@@ -108,14 +108,22 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
 
   const menuItems = [
     { id: 'dashboard', label: 'لوحة التحكم', icon: Home },
-    { id: 'services', label: 'خدماتنا', icon: Package },
-    { id: 'store', label: 'متجر الاشتراكات', icon: ShoppingCart },
+    { id: 'services', label: 'المتجر', icon: ShoppingCart },
     { id: 'subscriptions', label: 'اشتراكاتي', icon: Package },
     { id: 'request-subscription', label: 'طلب اشتراك تقليدي', icon: Clock },
-    { id: 'checkout', label: 'إتمام الشراء', icon: CreditCard },
     { id: 'invoices', label: 'فواتيري', icon: FileText },
     { id: 'profile', label: 'الملف الشخصي', icon: User },
   ];
+
+  // صفحات خارج القائمة
+  const extraTitles: Record<string, string> = {
+    store: 'المتجر',
+    checkout: 'إتمام الشراء',
+    'payment-success': 'تم الدفع',
+  };
+  const activeMenuId = currentPage === 'store' ? 'services' : currentPage;
+  const pageTitle = menuItems.find(item => item.id === activeMenuId)?.label || extraTitles[currentPage] || 'لوحة التحكم';
+  const cartCount = getItemsCount();
 
   const handleSignOut = async () => {
     await signOut();
@@ -137,12 +145,12 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
         lg:translate-x-0 lg:static lg:inset-0
         ${sidebarOpen ? 'translate-x-0' : 'translate-x-full'}
       `}>
-        <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 bg-gradient-to-r from-green-600 to-emerald-600">
+        <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 bg-gradient-to-r from-blue-600 to-blue-800">
           <div className="flex items-center space-x-2 space-x-reverse">
             <User className="w-8 h-8 text-white" />
             <span className="text-xl font-bold text-white">بوابة العملاء</span>
           </div>
-          <button
+          <button aria-label="إغلاق" title="إغلاق"
             className="lg:hidden text-white"
             onClick={() => setSidebarOpen(false)}
           >
@@ -160,7 +168,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
               }}
               className={`
                 w-full flex items-center px-6 py-3 text-right hover:bg-gray-50 transition-colors
-                ${currentPage === item.id ? 'bg-green-50 text-green-600 border-l-4 border-green-600' : 'text-gray-700'}
+                ${activeMenuId === item.id ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600' : 'text-gray-700'}
               `}
             >
               <item.icon className="w-5 h-5 ml-3" />
@@ -190,7 +198,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
         <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-gray-200 bg-gray-50">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
-              <div className="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-medium">
                   {user?.email?.charAt(0).toUpperCase() || 'ع'}
                 </span>
@@ -221,27 +229,35 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
         <header className="bg-white shadow-sm border-b border-gray-200">
-          <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
             <button
-              className="lg:hidden"
+              className="lg:hidden p-2 -m-2 text-gray-600 hover:text-gray-900 rounded-lg"
               onClick={() => setSidebarOpen(true)}
+              aria-label="فتح القائمة"
             >
               <Menu className="w-6 h-6" />
             </button>
-            <h1 className="text-2xl font-semibold text-gray-900">
-              {menuItems.find(item => item.id === currentPage)?.label || 'لوحة التحكم'}
+            <h1 className="flex-1 mx-3 lg:mx-0 text-lg sm:text-2xl font-semibold text-gray-900 truncate">
+              {pageTitle}
             </h1>
-            <div className="flex items-center space-x-4 space-x-reverse">
-              <button className="relative p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors">
-                <Bell className="w-5 h-5" />
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                  3
-                </span>
+            <div className="flex items-center gap-2 sm:gap-4">
+              <button
+                onClick={() => onPageChange(cartCount > 0 ? 'checkout' : 'services')}
+                className={`relative p-2 rounded-lg transition-colors ${currentPage === 'checkout' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-blue-600 hover:bg-blue-50'}`}
+                aria-label={cartCount > 0 ? `السلة: ${cartCount} منتج — إتمام الشراء` : 'السلة فارغة — تصفح المتجر'}
+                title={cartCount > 0 ? 'إتمام الشراء' : 'السلة فارغة'}
+              >
+                <ShoppingCart className="w-5 h-5" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -left-1 min-w-[1.25rem] h-5 px-1 bg-blue-600 text-white text-xs font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                    {cartCount}
+                  </span>
+                )}
               </button>
-              <span className="text-sm text-gray-600">
+              <span className="hidden sm:inline text-sm text-gray-600 truncate max-w-[14rem]">
                 مرحباً، {loadingCustomer ? 'جاري التحميل...' : (customerName || user?.email || 'عميل')}
               </span>
-              <button
+              <button aria-label="تسجيل الخروج" title="تسجيل الخروج"
                 onClick={handleSignOut}
                 className="lg:hidden p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               >
@@ -252,7 +268,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 sm:p-6">
           {children}
         </main>
       </div>

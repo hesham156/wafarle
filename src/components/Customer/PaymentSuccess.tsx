@@ -72,7 +72,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
           <p className="text-red-800 mb-6">{error}</p>
           <div className="flex gap-4 justify-center">
             <button
-              onClick={() => onPageChange('store')}
+              onClick={() => onPageChange('services')}
               className="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 transition-colors"
             >
               العودة للمتجر
@@ -118,7 +118,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
                 <div>
                   <span className="text-gray-600">تاريخ الطلب:</span>
                   <p className="font-bold text-gray-900">
-                    {orderDetails.created_at ? new Date(orderDetails.created_at).toLocaleDateString('ar-SA') : new Date().toLocaleDateString('ar-SA')}
+                    {orderDetails.created_at ? new Date(orderDetails.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn') : new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>
                 </div>
                 <div>
@@ -194,7 +194,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <button
             onClick={() => onPageChange('subscriptions')}
-            className="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center"
+            className="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center"
           >
             <Package className="w-5 h-5 ml-2" />
             عرض اشتراكاتي

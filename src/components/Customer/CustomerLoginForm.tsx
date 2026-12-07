@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Phone, Lock, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { useAuth, normalizePhone } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase';
 
 interface CustomerLoginFormProps {
   onToggleMode: () => void;
@@ -73,7 +74,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
     const { data: adminData } = await supabase
       .from('users')
       .select('role')
-      .eq('email', normalizedPhone)
+      .eq('email', phone)
       .maybeSingle();
     
     if (adminData?.role === 'admin') {
@@ -122,8 +123,8 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
                 const formatted = formatPhoneForDisplay(e.target.value);
                 setFormData(prev => ({ ...prev, phone: formatted }));
               }}
-              className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-              placeholder="0501234567 أو +966501234567"
+              className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="05xxxxxxxx"
               dir="ltr"
             />
           </div>
@@ -143,10 +144,10 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
               required
               value={formData.password}
               onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-              className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+              className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="••••••••"
             />
-            <button
+            <button aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -159,7 +160,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
         >
           {loading ? (
             <Loader2 className="w-5 h-5 animate-spin" />
@@ -177,7 +178,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
           عميل جديد؟{' '}
           <button
             onClick={onToggleMode}
-            className="text-green-600 hover:text-green-700 font-medium"
+            className="text-blue-600 hover:text-blue-700 font-medium"
           >
             إنشاء حساب جديد
           </button>

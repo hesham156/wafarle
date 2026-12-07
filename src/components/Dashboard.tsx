@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, CreditCard, DollarSign, AlertTriangle, Loader2, TrendingUp, Calendar, Package } from 'lucide-react';
+import { Users, CreditCard, DollarSign, AlertTriangle, Loader2, Calendar, Package } from 'lucide-react';
 import { useDashboardStats, useSubscriptions, useInvoices } from '../hooks/useSupabase';
 
 const Dashboard: React.FC = () => {
@@ -30,7 +30,7 @@ const Dashboard: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-white">
+      <div className="bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl p-8 text-white">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold mb-2">مرحباً بك في نظام إدارة الاشتراكات</h1>
@@ -43,63 +43,51 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-blue-100 rounded-lg">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-blue-100 rounded-lg self-start sm:self-auto">
               <Users className="w-6 h-6 text-blue-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">إجمالي العملاء</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.total_customers}</p>
-              <p className="text-xs text-green-600 flex items-center mt-1">
-                <TrendingUp className="w-3 h-3 ml-1" />
-                +12% من الشهر الماضي
-              </p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.total_customers}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-lg">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-green-100 rounded-lg self-start sm:self-auto">
               <CreditCard className="w-6 h-6 text-green-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">الاشتراكات النشطة</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.active_subscriptions}</p>
-              <p className="text-xs text-green-600 flex items-center mt-1">
-                <TrendingUp className="w-3 h-3 ml-1" />
-                +8% من الشهر الماضي
-              </p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.active_subscriptions}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-yellow-100 rounded-lg">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-yellow-100 rounded-lg self-start sm:self-auto">
               <DollarSign className="w-6 h-6 text-yellow-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">إجمالي الإيرادات</p>
-              <p className="text-2xl font-bold text-gray-900">ر.س {stats.total_revenue.toLocaleString()}</p>
-              <p className="text-xs text-green-600 flex items-center mt-1">
-                <TrendingUp className="w-3 h-3 ml-1" />
-                +15% من الشهر الماضي
-              </p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">ر.س {stats.total_revenue.toLocaleString()}</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
-          <div className="flex items-center">
-            <div className="p-3 bg-red-100 rounded-lg">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2.5 sm:p-3 bg-red-100 rounded-lg self-start sm:self-auto">
               <AlertTriangle className="w-6 h-6 text-red-600" />
             </div>
-            <div className="mr-4">
+            <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">الفواتير المعلقة</p>
-              <p className="text-2xl font-bold text-gray-900">{stats.pending_invoices}</p>
+              <p className="text-xl sm:text-2xl font-bold text-gray-900">{stats.pending_invoices}</p>
               <p className="text-xs text-red-600 flex items-center mt-1">
                 <AlertTriangle className="w-3 h-3 ml-1" />
                 تحتاج متابعة
@@ -137,7 +125,7 @@ const Dashboard: React.FC = () => {
                     <p className="font-medium text-gray-900">ر.س {Number(subscription.pricing_tier?.price || 0).toFixed(2)}</p>
                     <p className="text-sm text-gray-500 flex items-center">
                       <Calendar className="w-3 h-3 ml-1" />
-                      {new Date(subscription.created_at).toLocaleDateString('en-US')}
+                      {new Date(subscription.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                     </p>
                   </div>
                 </div>
@@ -216,7 +204,7 @@ const Dashboard: React.FC = () => {
             <CreditCard className="w-5 h-5 ml-2" />
             إنشاء اشتراك جديد
           </button>
-          <button className="bg-gradient-to-r from-purple-500 to-purple-600 text-white py-4 px-6 rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all duration-200 flex items-center justify-center shadow-lg">
+          <button className="bg-gradient-to-r from-purple-500 to-blue-800 text-white py-4 px-6 rounded-lg hover:from-purple-600 hover:to-blue-900 transition-all duration-200 flex items-center justify-center shadow-lg">
             <DollarSign className="w-5 h-5 ml-2" />
             إصدار فاتورة
           </button>

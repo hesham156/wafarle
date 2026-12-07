@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useProducts, usePurchases } from '../hooks/useSupabase';
 import { Product } from '../types';
+import { toast, confirmDialog } from '../lib/toast';
 
 const Products: React.FC = () => {
   const { products, loading, error, addProduct, updateProduct, deleteProduct } = useProducts();
@@ -37,7 +38,7 @@ const Products: React.FC = () => {
     price: 0,
     features: ['', '', ''],
     icon: 'Package',
-    color: 'from-blue-500 to-purple-500',
+    color: 'from-blue-500 to-blue-700',
     is_popular: false,
     max_users: 1,
     available_slots: 0,
@@ -103,22 +104,22 @@ const Products: React.FC = () => {
     
     // التحقق من صحة البيانات قبل الإرسال
     if (!formData.name.trim() || formData.name.trim().length < 2) {
-      alert('اسم المنتج يجب أن يكون على الأقل حرفين');
+      toast.auto('اسم المنتج يجب أن يكون على الأقل حرفين');
       return;
     }
 
     if (!formData.description.trim() || formData.description.trim().length < 10) {
-      alert('وصف المنتج يجب أن يكون على الأقل 10 أحرف');
+      toast.auto('وصف المنتج يجب أن يكون على الأقل 10 أحرف');
       return;
     }
 
     if (formData.price < 0) {
-      alert('السعر لا يمكن أن يكون سالباً');
+      toast.auto('السعر لا يمكن أن يكون سالباً');
       return;
     }
 
     if (formData.max_users < 1) {
-      alert('عدد المستخدمين يجب أن يكون على الأقل 1');
+      toast.auto('عدد المستخدمين يجب أن يكون على الأقل 1');
       return;
     }
 
@@ -149,7 +150,7 @@ const Products: React.FC = () => {
         price: 0,
         features: ['', '', ''],
         icon: 'Package',
-        color: 'from-blue-500 to-purple-500',
+        color: 'from-blue-500 to-blue-700',
         is_popular: false,
         max_users: 1,
         available_slots: 0,
@@ -177,7 +178,7 @@ const Products: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('هل أنت متأكد من حذف هذا المنتج؟')) {
+    if (await confirmDialog({ message: 'هل أنت متأكد من حذف هذا المنتج؟', danger: true })) {
       await deleteProduct(id);
     }
   };
@@ -201,8 +202,8 @@ const Products: React.FC = () => {
         'الحد الأقصى للمستخدمين': product.max_users,
         'المواقع المتاحة': product.available_slots,
         'شعبي': product.is_popular ? 'نعم' : 'لا',
-        'تاريخ الإنشاء': new Date(product.created_at).toLocaleDateString('ar-SA'),
-        'آخر تحديث': new Date(product.updated_at).toLocaleDateString('ar-SA')
+        'تاريخ الإنشاء': new Date(product.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
+        'آخر تحديث': new Date(product.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')
       }));
 
       const ws = XLSX.utils.json_to_sheet(productsData);
@@ -224,7 +225,7 @@ const Products: React.FC = () => {
       ];
       ws['!cols'] = colWidths;
 
-      XLSX.writeFile(wb, `المنتجات_${new Date().toLocaleDateString('ar-SA')}.xlsx`);
+      XLSX.writeFile(wb, `المنتجات_${new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}.xlsx`);
     });
   };
 
@@ -310,10 +311,10 @@ const Products: React.FC = () => {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-6">
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Package className="w-5 h-5 text-blue-600" />
             </div>
             <div>
@@ -324,8 +325,8 @@ const Products: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <div className="w-5 h-5 bg-green-600 rounded-full"></div>
             </div>
             <div>
@@ -338,8 +339,8 @@ const Products: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <div className="w-5 h-5 bg-red-600 rounded-full"></div>
             </div>
             <div>
@@ -453,13 +454,13 @@ const Products: React.FC = () => {
                     <Eye className="w-4 h-4 ml-1" />
                     عرض التفاصيل
                   </button>
-                  <button
+                  <button aria-label="تعديل المنتج" title="تعديل المنتج"
                     onClick={() => handleEdit(product)}
                     className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                   >
                     <Edit className="w-4 h-4" />
                   </button>
-                  <button
+                  <button aria-label="حذف المنتج" title="حذف المنتج"
                     onClick={() => handleDelete(product.id)}
                     className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                   >
@@ -713,7 +714,7 @@ const Products: React.FC = () => {
                       price: 0,
                       features: ['', '', ''],
                       icon: 'Package',
-                      color: 'from-blue-500 to-purple-500',
+                      color: 'from-blue-500 to-blue-700',
                       is_popular: false,
                       max_users: 1,
                       available_slots: 0,
@@ -912,7 +913,7 @@ const Products: React.FC = () => {
              <div className="bg-gray-50 px-6 py-4 rounded-b-xl border-t border-gray-200">
                <div className="flex justify-between items-center">
                  <div className="text-sm text-gray-600">
-                   آخر تحديث: {new Date(selectedProduct.updated_at || selectedProduct.created_at).toLocaleDateString('ar-SA')}
+                   آخر تحديث: {new Date(selectedProduct.updated_at || selectedProduct.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                  </div>
                  <div className="flex space-x-3 space-x-reverse">
                    <button

@@ -17,6 +17,8 @@ import {
 import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { cartActions } from '../../hooks/useCart';
+import { createCheckoutOrder, capturePayPalOrder, quoteCart, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
 
 interface CartItem {
   product_id: string;
@@ -62,18 +64,32 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
     fetchCustomerInfo();
   }, [user]);
 
-  const loadCart = () => {
+  const loadCart = async () => {
     const savedCart = localStorage.getItem('subscription_cart');
     if (savedCart) {
-      const cartData = JSON.parse(savedCart);
+      const cartData: CartItem[] = JSON.parse(savedCart);
       setCart(cartData);
-      
+
       if (cartData.length === 0) {
-        onPageChange('store');
+        onPageChange('services');
         return;
       }
+
+      // تحديث الأسعار من الخادم (السعر المخزن في المتصفح قد يكون قديماً أو معدّلاً)
+      try {
+        const quote = await quoteCart(cartData.map(i => ({ pricing_tier_id: i.pricing_tier_id, quantity: i.quantity })));
+        const prices = new Map(quote.items.map(q => [q.pricing_tier_id, q]));
+        const refreshed = cartData.map(item => {
+          const q = prices.get(item.pricing_tier_id);
+          return q ? { ...item, price: q.unit_price, duration_months: q.duration_months } : item;
+        });
+        setCart(refreshed);
+        cartActions.replace(refreshed);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'تعذر تحديث أسعار السلة');
+      }
     } else {
-      onPageChange('store');
+      onPageChange('services');
       return;
     }
     setLoading(false);
@@ -168,32 +184,23 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
     }
   };
 
+  // بيانات كافية لإتمام الطلب بدون خطوة إضافية
+  const hasSavedDetails = Boolean(customerInfo?.name?.trim() && customerInfo?.phone?.trim());
+
   const getCartTotal = () => {
     return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
   };
 
-  const getCartItemsCount = () => {
-    return cart.reduce((total, item) => total + item.quantity, 0);
-  };
 
-  const convertSARToUSD = (sarAmount: number): number => {
-    const exchangeRate = 0.2667; // سعر الصرف الحالي
-    return Math.round(sarAmount * exchangeRate * 100) / 100;
-  };
 
   const validateCustomerInfo = () => {
     if (!customerForm.name.trim()) {
       setError('الاسم مطلوب');
       return false;
     }
-    if (!customerForm.email.trim()) {
-      setError('البريد الإلكتروني مطلوب');
-      return false;
-    }
-    
-    // التحقق من صحة البريد الإلكتروني
+    // البريد اختياري: العملاء يسجلون برقم الهاتف. نتحقق من صيغته فقط إن أُدخل
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(customerForm.email.trim())) {
+    if (customerForm.email.trim() && !emailRegex.test(customerForm.email.trim())) {
       setError('البريد الإلكتروني غير صحيح');
       return false;
     }
@@ -258,76 +265,33 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
     }
   };
 
-  // معالجة نجاح الدفع
-  const handlePaymentSuccess = async (details: any, data: any) => {
+  // معالجة نجاح الدفع — الاشتراكات والفاتورة أنشأها الخادم بعد التحقق من PayPal
+  const handlePaymentSuccess = async (result: CaptureResult, orderID: string) => {
     setProcessing(true);
-    
+
     try {
-      console.log('Payment successful:', details);
-      
-      if (!customerInfo) {
-        throw new Error('بيانات العميل غير متوفرة');
+      if (result.status === 'pending') {
+        setError(result.message || 'الدفع قيد المراجعة من PayPal، سيتم التفعيل عند اكتماله');
+        cartActions.clear();
+        return;
       }
 
-      // إنشاء الاشتراكات لكل منتج في السلة
-      for (const cartItem of cart) {
-        for (let i = 0; i < cartItem.quantity; i++) {
-          // حساب تواريخ الاشتراك
-          const startDate = new Date();
-          const endDate = new Date(startDate);
-          endDate.setMonth(endDate.getMonth() + cartItem.duration_months);
-
-          // إنشاء الاشتراك
-          const { data: subscription, error: subscriptionError } = await supabase
-            .from('subscriptions')
-            .insert([{
-              customer_id: customerInfo.id,
-              pricing_tier_id: cartItem.pricing_tier_id,
-              start_date: startDate.toISOString().split('T')[0],
-              end_date: endDate.toISOString().split('T')[0],
-              status: 'active',
-              final_price: cartItem.price
-            }])
-            .select()
-            .single();
-
-          if (subscriptionError) {
-            console.error('Error creating subscription:', subscriptionError);
-            continue;
-          }
-
-          // إنشاء فاتورة مدفوعة
-          await supabase
-            .from('invoices')
-            .insert([{
-              customer_id: customerInfo.id,
-              subscription_id: subscription.id,
-              amount: cartItem.price,
-              total_amount: cartItem.price,
-              status: 'paid',
-              issue_date: new Date().toISOString().split('T')[0],
-              due_date: new Date().toISOString().split('T')[0],
-              paid_date: new Date().toISOString().split('T')[0]
-            }]);
-        }
-      }
-
-      // حفظ تفاصيل الطلب
+      // حفظ تفاصيل الطلب لصفحة النجاح (للعرض فقط)
       const orderDetails = {
-        orderId: data.orderID,
-        paypalTransactionId: details.id,
-        customerId: customerInfo.id,
+        orderId: orderID,
+        paypalTransactionId: result.capture_id,
+        invoiceId: result.invoice_id,
+        customerId: customerInfo?.id,
         cart: cart,
-        totalSAR: getCartTotal(),
-        totalUSD: convertSARToUSD(getCartTotal()),
+        totalSAR: Number(result.amount_sar ?? getCartTotal()),
+        totalUSD: convertSARToUSD(Number(result.amount_sar ?? getCartTotal())),
         created_at: new Date().toISOString(),
-        paymentDetails: details
       };
 
       localStorage.setItem('completed_order', JSON.stringify(orderDetails));
       
       // مسح السلة
-      localStorage.removeItem('subscription_cart');
+      cartActions.clear();
       
       // الانتقال لصفحة النجاح
       onPageChange('payment-success');
@@ -343,7 +307,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   // معالجة فشل الدفع
   const handlePaymentError = (error: any) => {
     console.error('Payment failed:', error);
-    setError('فشل في عملية الدفع. يرجى المحاولة مرة أخرى.');
+    const serverMessage = error instanceof Error && /[؀-ۿ]/.test(error.message) ? error.message : null;
+    setError(serverMessage || 'فشل في عملية الدفع. يرجى المحاولة مرة أخرى.');
   };
 
   if (loading) {
@@ -360,27 +325,27 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
       {/* Progress Steps */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div className="flex items-center justify-between">
-          <div className={`flex items-center ${step === 'review' ? 'text-green-600' : 'text-gray-400'}`}>
+          <div className={`flex items-center ${step === 'review' ? 'text-blue-600' : 'text-gray-400'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
-              step === 'review' ? 'bg-green-100' : 'bg-gray-100'
+              step === 'review' ? 'bg-blue-100' : 'bg-gray-100'
             }`}>
               1
             </div>
             <span className="font-medium">مراجعة الطلب</span>
           </div>
           
-          <div className={`flex items-center ${step === 'customer' ? 'text-green-600' : 'text-gray-400'}`}>
+          <div className={`flex items-center ${step === 'customer' ? 'text-blue-600' : 'text-gray-400'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
-              step === 'customer' ? 'bg-green-100' : 'bg-gray-100'
+              step === 'customer' ? 'bg-blue-100' : 'bg-gray-100'
             }`}>
               2
             </div>
             <span className="font-medium">بيانات العميل</span>
           </div>
           
-          <div className={`flex items-center ${step === 'payment' ? 'text-green-600' : 'text-gray-400'}`}>
+          <div className={`flex items-center ${step === 'payment' ? 'text-blue-600' : 'text-gray-400'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
-              step === 'payment' ? 'bg-green-100' : 'bg-gray-100'
+              step === 'payment' ? 'bg-blue-100' : 'bg-gray-100'
             }`}>
               3
             </div>
@@ -445,10 +410,12 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   <span className="font-medium text-green-700">الاسم:</span>
                   <span className="text-green-800 mr-2">{customerInfo.name}</span>
                 </div>
-                <div>
-                  <span className="font-medium text-green-700">البريد الإلكتروني:</span>
-                  <span className="text-green-800 mr-2">{customerInfo.email}</span>
-                </div>
+                {customerInfo.email && (
+                  <div>
+                    <span className="font-medium text-green-700">البريد الإلكتروني:</span>
+                    <span className="text-green-800 mr-2">{customerInfo.email}</span>
+                  </div>
+                )}
                 {customerInfo.phone && (
                   <div>
                     <span className="font-medium text-green-700">رقم الهاتف:</span>
@@ -470,7 +437,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
           <div className="flex gap-4">
             <button
-              onClick={() => onPageChange('store')}
+              onClick={() => onPageChange('services')}
               className="flex-1 bg-gray-200 text-gray-700 py-3 px-4 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center"
             >
               <ArrowLeft className="w-5 h-5 ml-2" />
@@ -478,14 +445,23 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             </button>
             <button
               onClick={() => {
-                setStep('customer');
+                setError(null);
+                setStep(hasSavedDetails ? 'payment' : 'customer');
               }}
-              className="flex-1 bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition-colors"
+              className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center"
             >
-              التالي: بيانات العميل
+              {hasSavedDetails ? 'متابعة للدفع' : 'التالي: بيانات العميل'}
               <ArrowRight className="w-5 h-5 mr-2" />
             </button>
           </div>
+          {hasSavedDetails && (
+            <button
+              onClick={() => setStep('customer')}
+              className="mt-3 w-full text-sm text-blue-600 hover:text-blue-700 hover:underline"
+            >
+              تعديل البيانات قبل الدفع
+            </button>
+          )}
         </div>
       )}
 
@@ -515,7 +491,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   required
                   value={customerForm.name}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="أحمد محمد"
                 />
               </div>
@@ -523,16 +499,15 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                البريد الإلكتروني
+                البريد الإلكتروني <span className="text-gray-400 font-normal">(اختياري)</span>
               </label>
               <div className="relative">
                 <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
                   type="email"
-                  required
                   value={customerForm.email}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="example@domain.com"
                 />
               </div>
@@ -549,7 +524,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   required
                   value={customerForm.phone}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="+966501234567"
                 />
               </div>
@@ -565,7 +540,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   value={customerForm.address}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, address: e.target.value }))}
                   rows={3}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="الرياض، المملكة العربية السعودية"
                 />
               </div>
@@ -584,7 +559,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <button
               onClick={handleCustomerInfoSubmit}
               disabled={processing}
-              className="flex-1 bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center justify-center"
+              className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
             >
               {processing ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -658,42 +633,19 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   label: "pay",
                   height: 45
                 }}
-                createOrder={(data, actions) => {
-                  console.log('Creating PayPal order with amount:', convertSARToUSD(getCartTotal()).toFixed(2));
-                  return actions.order.create({
-                    intent: "CAPTURE",
-                    payment_source: {
-                      paypal: {
-                        experience_context: {
-                          payment_method_preference: "IMMEDIATE_PAYMENT_REQUIRED",
-                          brand_name: "wafarle",
-                          locale: "ar_EG",
-                          landing_page: "LOGIN",
-                          shipping_preference: "NO_SHIPPING",
-                          user_action: "PAY_NOW"
-                        }
-                      }
-                    },
-                    purchase_units: [
-                      {
-                        amount: {
-                          currency_code: "USD",
-                          value: convertSARToUSD(getCartTotal()).toFixed(2),
-                        },
-                        description: `طلب اشتراكات - ${getCartItemsCount()} منتج - ${customerInfo?.name || 'عميل'}`
-                      },
-                    ],
-                  });
+                createOrder={async () => {
+                  // الخادم يحسب المبلغ من أسعار قاعدة البيانات وينشئ الطلب
+                  setError(null);
+                  return createCheckoutOrder(
+                    cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity }))
+                  );
                 }}
-                onApprove={async (data, actions) => {
-                  if (!actions.order) return;
-                  
+                onApprove={async (data) => {
                   setProcessing(true);
                   try {
-                    console.log('PayPal payment approved:', data);
-                    const details = await actions.order.capture();
-                    console.log('PayPal payment captured:', details);
-                    await handlePaymentSuccess(details, data);
+                    // الخادم ينفذ الدفع ويتحقق من المبلغ ثم ينشئ الاشتراكات
+                    const result = await capturePayPalOrder(data.orderID);
+                    await handlePaymentSuccess(result, data.orderID);
                   } catch (error) {
                     console.error('Error in onApprove:', error);
                     handlePaymentError(error);
@@ -727,26 +679,13 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <button
               onClick={() => {
                 setError(null);
-                setError(null);
-                setStep('customer');
+                setStep(hasSavedDetails ? 'review' : 'customer');
               }}
               disabled={processing}
               className="flex-1 bg-gray-200 text-gray-700 py-3 px-4 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
             >
               <ArrowLeft className="w-5 h-5 ml-2" />
               السابق
-            </button>
-            <button
-              onClick={() => {
-                if (validateCustomerInfo()) {
-                  setStep('payment');
-                }
-              }}
-              disabled={processing}
-              className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
-            >
-              التالي: الدفع الآمن
-              <ArrowRight className="w-5 h-5 mr-2" />
             </button>
           </div>
         </div>

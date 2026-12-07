@@ -10,11 +10,14 @@ import {
   RefreshCw,
   Eye,
   CreditCard,
-  Download
+  Download,
+  Lock
 } from 'lucide-react';
+import { PayPalButtons } from '@paypal/react-paypal-js';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
-import { generatePaymentMessage } from '../../lib/paypal';
+import { generatePaymentMessage, createInvoiceOrder, capturePayPalOrder, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
+import { toast } from '../../lib/toast';
 
 interface CustomerInvoice {
   id: string;
@@ -234,37 +237,30 @@ const CustomerInvoices: React.FC = () => {
       // نسخ رسالة الدفع إلى الحافظة
       await navigator.clipboard.writeText(paymentMessage);
       
-      alert('✅ تم إنشاء رابط الدفع ونسخ الرسالة إلى الحافظة!\n\nيمكنك الآن لصقها في الواتساب أو أي تطبيق آخر.');
+      toast.auto('✅ تم إنشاء رابط الدفع ونسخ الرسالة إلى الحافظة!\n\nيمكنك الآن لصقها في الواتساب أو أي تطبيق آخر.');
     } catch (error) {
       console.error('Error generating payment link:', error);
-      alert('❌ حدث خطأ في إنشاء رابط الدفع. يرجى المحاولة مرة أخرى.');
+      toast.auto('❌ حدث خطأ في إنشاء رابط الدفع. يرجى المحاولة مرة أخرى.');
     } finally {
       setGeneratingPayment(null);
     }
   };
 
-  const convertSARToUSD = (sarAmount: number): number => {
-    const exchangeRate = 0.2667; // سعر الصرف الحالي (1 SAR = 0.2667 USD)
-    return Math.round(sarAmount * exchangeRate * 100) / 100;
-  };
 
   const handlePayInvoice = (invoice: CustomerInvoice) => {
     setPayingInvoice(invoice);
     setShowPaymentModal(true);
   };
 
-  const handlePaymentSuccess = async (details: any, invoice: CustomerInvoice) => {
+  // الخادم هو من يعلّم الفاتورة كمدفوعة بعد التحقق من PayPal؛ هنا نحدّث العرض فقط
+  const handlePaymentSuccess = async (result: CaptureResult, invoice: CustomerInvoice) => {
     try {
-      // تحديث حالة الفاتورة إلى مدفوعة
-      const { error } = await supabase
-        .from('invoices')
-        .update({
-          status: 'paid',
-          paid_date: new Date().toISOString().split('T')[0]
-        })
-        .eq('id', invoice.id);
-
-      if (error) throw error;
+      if (result.status !== 'paid') {
+        toast.auto(`⏳ ${result.message || 'الدفع قيد المراجعة'}`);
+        setShowPaymentModal(false);
+        setPayingInvoice(null);
+        return;
+      }
 
       // تحديث قائمة الفواتير
       setInvoices(prev => prev.map(inv => 
@@ -275,10 +271,10 @@ const CustomerInvoices: React.FC = () => {
 
       setShowPaymentModal(false);
       setPayingInvoice(null);
-      alert('✅ تم الدفع بنجاح! شكراً لك');
+      toast.auto('✅ تم الدفع بنجاح! شكراً لك');
     } catch (error) {
       console.error('Error updating payment:', error);
-      alert('❌ حدث خطأ في تحديث حالة الدفع');
+      toast.auto('❌ حدث خطأ في تحديث حالة الدفع');
     }
   };
 
@@ -333,10 +329,10 @@ const CustomerInvoices: React.FC = () => {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <FileText className="w-5 h-5 text-blue-600" />
             </div>
             <div>
@@ -347,8 +343,8 @@ const CustomerInvoices: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <CheckCircle className="w-5 h-5 text-green-600" />
             </div>
             <div>
@@ -360,8 +356,8 @@ const CustomerInvoices: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-yellow-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-yellow-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Clock className="w-5 h-5 text-yellow-600" />
             </div>
             <div>
@@ -373,8 +369,8 @@ const CustomerInvoices: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <AlertTriangle className="w-5 h-5 text-red-600" />
             </div>
             <div>
@@ -433,13 +429,13 @@ const CustomerInvoices: React.FC = () => {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center text-sm text-gray-900">
                           <Calendar className="w-4 h-4 ml-2" />
-                          {new Date(invoice.issue_date).toLocaleDateString('ar-SA')}
+                          {new Date(invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className={`flex items-center text-sm ${overdueStatus ? 'text-red-600' : 'text-gray-900'}`}>
                           <Calendar className="w-4 h-4 ml-2" />
-                          <span>{new Date(invoice.due_date).toLocaleDateString('ar-SA')}</span>
+                          <span>{new Date(invoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                           {overdueStatus && (
                             <span className="mr-2 text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full">
                               متأخر {getDaysOverdue(invoice.due_date)} يوم
@@ -557,7 +553,7 @@ const CustomerInvoices: React.FC = () => {
                     <span className="font-medium text-blue-900">تاريخ الإصدار</span>
                   </div>
                   <p className="text-blue-800">
-                    {new Date(selectedInvoice.issue_date).toLocaleDateString('ar-SA')}
+                    {new Date(selectedInvoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>
                 </div>
 
@@ -579,7 +575,7 @@ const CustomerInvoices: React.FC = () => {
                     isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
                       ? 'text-red-800' : 'text-purple-800'
                   }>
-                    {new Date(selectedInvoice.due_date).toLocaleDateString('ar-SA')}
+                    {new Date(selectedInvoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>
                   {isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' && (
                     <p className="text-xs text-red-600 mt-1">
@@ -597,7 +593,7 @@ const CustomerInvoices: React.FC = () => {
                     <span className="font-medium text-green-900">تاريخ الدفع</span>
                   </div>
                   <p className="text-green-800">
-                    {new Date(selectedInvoice.paid_date).toLocaleDateString('ar-SA')}
+                    {new Date(selectedInvoice.paid_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>
                 </div>
               )}
@@ -705,34 +701,19 @@ const CustomerInvoices: React.FC = () => {
                   shape: "rect",
                   label: "pay"
                 }}
-                createOrder={(data, actions) => {
-                  return actions.order.create({
-                    intent: "CAPTURE",
-                    purchase_units: [
-                      {
-                        amount: {
-                          currency_code: "USD",
-                          value: convertSARToUSD(Number(payingInvoice.total_amount || payingInvoice.amount)).toFixed(2),
-                        },
-                        description: `فاتورة #${payingInvoice.id.slice(-8)} - ${payingInvoice.subscription?.pricing_tier?.product?.name || 'wafarle'}`
-                      },
-                    ],
-                  });
-                }}
-                onApprove={async (data, actions) => {
-                  if (!actions.order) return;
-                  
+                createOrder={() => createInvoiceOrder(payingInvoice.id)}
+                onApprove={async (data) => {
                   try {
-                    const details = await actions.order.capture();
-                    await handlePaymentSuccess(details, payingInvoice);
+                    const result = await capturePayPalOrder(data.orderID);
+                    await handlePaymentSuccess(result, payingInvoice);
                   } catch (error) {
                     console.error('Payment error:', error);
-                    alert('❌ حدث خطأ في معالجة الدفع');
+                    toast.auto(`❌ ${error instanceof Error ? error.message : 'حدث خطأ في معالجة الدفع'}`);
                   }
                 }}
                 onError={(error) => {
                   console.error('PayPal error:', error);
-                  alert('❌ حدث خطأ في نظام الدفع');
+                  toast.auto('❌ حدث خطأ في نظام الدفع');
                 }}
                 onCancel={() => {
                   console.log('Payment cancelled by user');

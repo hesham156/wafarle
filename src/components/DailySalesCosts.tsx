@@ -185,7 +185,7 @@ const DailySalesCosts: React.FC = () => {
   };
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('ar-SA', {
+    return new Intl.NumberFormat('ar-SA-u-nu-latn', {
       style: 'currency',
       currency: 'SAR',
     }).format(amount);
@@ -258,9 +258,9 @@ const DailySalesCosts: React.FC = () => {
       {comparisonData && (
         <>
           {/* Current Day Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             {/* Sales */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <DollarSign className="w-6 h-6 text-green-600" />
@@ -269,7 +269,7 @@ const DailySalesCosts: React.FC = () => {
                 {getChangeIcon(comparisonData.change.sales)}
               </div>
               <div className="space-y-2">
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {formatCurrency(comparisonData.current.sales)}
                 </p>
                 <div className="flex items-center space-x-2 space-x-reverse">
@@ -284,7 +284,7 @@ const DailySalesCosts: React.FC = () => {
             </div>
 
             {/* Costs */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <ShoppingCart className="w-6 h-6 text-red-600" />
@@ -293,7 +293,7 @@ const DailySalesCosts: React.FC = () => {
                 {getChangeIcon(comparisonData.change.costs)}
               </div>
               <div className="space-y-2">
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {formatCurrency(comparisonData.current.costs)}
                 </p>
                 <div className="flex items-center space-x-2 space-x-reverse">
@@ -308,7 +308,7 @@ const DailySalesCosts: React.FC = () => {
             </div>
 
             {/* Profit */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <TrendingUp className="w-6 h-6 text-blue-600" />
@@ -317,7 +317,7 @@ const DailySalesCosts: React.FC = () => {
                 {getChangeIcon(comparisonData.change.profit)}
               </div>
               <div className="space-y-2">
-                <p className={`text-2xl font-bold ${getChangeColor(comparisonData.current.profit)}`}>
+                <p className={`text-xl sm:text-2xl font-bold ${getChangeColor(comparisonData.current.profit)}`}>
                   {formatCurrency(comparisonData.current.profit)}
                 </p>
                 <div className="flex items-center space-x-2 space-x-reverse">
@@ -332,7 +332,7 @@ const DailySalesCosts: React.FC = () => {
             </div>
 
             {/* Transactions Count */}
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <BarChart3 className="w-6 h-6 text-purple-600" />
@@ -340,7 +340,7 @@ const DailySalesCosts: React.FC = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {comparisonData.current.salesCount + comparisonData.current.costCount}
                 </p>
                 <div className="text-sm text-gray-500">
@@ -358,7 +358,7 @@ const DailySalesCosts: React.FC = () => {
               {/* Current Day */}
               <div>
                 <h4 className="text-md font-medium text-gray-700 mb-4 text-center">
-                  {new Date(comparisonData.current.date).toLocaleDateString('ar-SA', {
+                  {new Date(comparisonData.current.date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',
@@ -403,7 +403,7 @@ const DailySalesCosts: React.FC = () => {
               {/* Previous Day */}
               <div>
                 <h4 className="text-md font-medium text-gray-700 mb-4 text-center">
-                  {new Date(comparisonData.previous.date).toLocaleDateString('ar-SA', {
+                  {new Date(comparisonData.previous.date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications';
 import { Notification } from '../types';
+import { confirmDialog } from '../lib/toast';
 
 const NotificationsPage: React.FC = () => {
   const { 
@@ -157,7 +158,7 @@ const NotificationsPage: React.FC = () => {
   const handleBulkDelete = async () => {
     if (selectedNotifications.length === 0) return;
     
-    if (window.confirm(`هل أنت متأكد من حذف ${selectedNotifications.length} إشعار؟`)) {
+    if (await confirmDialog({ message: `هل أنت متأكد من حذف ${selectedNotifications.length} إشعار؟`, danger: true })) {
       for (const id of selectedNotifications) {
         await deleteNotification(id);
       }
@@ -188,7 +189,7 @@ const NotificationsPage: React.FC = () => {
     const diffInDays = Math.floor(diffInHours / 24);
     if (diffInDays < 7) return `منذ ${diffInDays} يوم`;
     
-    return date.toLocaleDateString('ar-SA');
+    return date.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn');
   };
 
   const exportNotifications = () => {
@@ -199,8 +200,8 @@ const NotificationsPage: React.FC = () => {
       'الفئة': getCategoryLabel(n.category),
       'مهم': n.is_important ? 'نعم' : 'لا',
       'مقروء': n.is_read ? 'نعم' : 'لا',
-      'تاريخ الإنشاء': new Date(n.created_at).toLocaleDateString('ar-SA'),
-      'تاريخ التحديث': new Date(n.updated_at).toLocaleDateString('ar-SA')
+      'تاريخ الإنشاء': new Date(n.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
+      'تاريخ التحديث': new Date(n.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')
     }));
 
     const csvContent = [
@@ -211,7 +212,7 @@ const NotificationsPage: React.FC = () => {
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `الإشعارات_${new Date().toLocaleDateString('ar-SA')}.csv`;
+    link.download = `الإشعارات_${new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}.csv`;
     link.click();
   };
 

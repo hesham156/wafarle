@@ -1,3 +1,4 @@
+import { toast } from '../lib/toast';
 // معالج الأخطاء المركزي
 export interface AppError {
   code: string;
@@ -57,6 +58,6 @@ export const logError = (error: AppError): void => {
 
 export const showUserFriendlyError = (error: AppError): void => {
   // عرض رسالة خطأ مناسبة للمستخدم
-  alert(error.message);
+  toast.auto(error.message);
   logError(error);
 };
