@@ -91,11 +91,7 @@ const AppContent: React.FC = () => {
     window.history.replaceState({}, '', target === 'dashboard' ? '/' : `/${target}`);
   }, [user, userType, isAdmin, currentPage]);
 
-  // ⚠️ مؤقت: تجاوز تسجيل الدخول للوحة الإدارة أثناء التطوير فقط (npm run dev)
-  // احذف هذا السطر وشرط bypassAdminAuth أدناه عند الانتهاء
-  const bypassAdminAuth = import.meta.env.DEV && window.location.pathname.startsWith('/admin');
-
-  if (loading && !bypassAdminAuth) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -106,9 +102,7 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (bypassAdminAuth) {
-    // تخطي جميع فحوصات المصادقة (مؤقت)
-  } else if (!user) {
+  if (!user) {
     if (isAdmin) return <AuthPage />;
     // زائر: الرئيسية العامة، أو صفحة الدخول/التسجيل
     if (currentPage === 'dashboard') return <LandingPage />;
