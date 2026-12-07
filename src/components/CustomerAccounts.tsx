@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useCustomers } from '../hooks/useSupabase';
 import { supabase } from '../lib/supabase';
+import { toast, confirmDialog } from '../lib/toast';
 
 const CustomerAccounts: React.FC = () => {
   const { customers, loading: customersLoading, error: customersError } = useCustomers();
@@ -49,20 +50,13 @@ const CustomerAccounts: React.FC = () => {
     setProcessing(customer.id);
     
     try {
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-customer-accounts`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ customers: [customer] })
+      const { data, error: invokeError } = await supabase.functions.invoke('create-customer-accounts', {
+        body: { customers: [customer] }
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (invokeError) {
+        throw invokeError;
       }
-
-      const data = await response.json();
       
       if (data.error) {
         throw new Error(data.error);
@@ -83,11 +77,11 @@ const CustomerAccounts: React.FC = () => {
         }
       }));
 
-      alert('✅ تم إنشاء حساب العميل بنجاح!');
+      toast.auto('✅ تم إنشاء حساب العميل بنجاح!');
       
     } catch (error) {
       console.error('Error creating customer account:', error);
-      alert(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
+      toast.auto(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
     } finally {
       setProcessing(null);
     }
@@ -126,10 +120,10 @@ ${window.location.origin}
 
     try {
       await navigator.clipboard.writeText(loginDetails.trim());
-      alert('✅ تم نسخ بيانات تسجيل الدخول! يمكنك الآن إرسالها للعميل.');
+      toast.auto('✅ تم نسخ بيانات تسجيل الدخول! يمكنك الآن إرسالها للعميل.');
     } catch (error) {
       console.error('Error copying to clipboard:', error);
-      alert('❌ فشل في نسخ البيانات. يرجى النسخ يدوياً:\n\n' + loginDetails);
+      toast.auto('❌ فشل في نسخ البيانات. يرجى النسخ يدوياً:\n\n' + loginDetails);
     }
   };
 
@@ -155,31 +149,24 @@ ${window.location.origin}
     const customersWithoutAccounts = customers.filter(c => !c.auth_user_id);
     
     if (customersWithoutAccounts.length === 0) {
-      alert('جميع العملاء لديهم حسابات بالفعل');
+      toast.auto('جميع العملاء لديهم حسابات بالفعل');
       return;
     }
 
-    if (!window.confirm(`هل تريد إنشاء حسابات لـ ${customersWithoutAccounts.length} عميل؟`)) {
+    if (!await confirmDialog({ title: 'تأكيد', message: `هل تريد إنشاء حسابات لـ ${customersWithoutAccounts.length} عميل؟`, confirmText: 'متابعة' })) {
       return;
     }
 
     setProcessing('all');
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-customer-accounts`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ customers: customersWithoutAccounts })
+      const { data, error: invokeError } = await supabase.functions.invoke('create-customer-accounts', {
+        body: { customers: customersWithoutAccounts }
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (invokeError) {
+        throw invokeError;
       }
-
-      const data = await response.json();
 
       if (data.error) {
         throw new Error(data.error);
@@ -202,11 +189,11 @@ ${window.location.origin}
       });
 
       setCreatedAccounts(prev => ({ ...prev, ...createdAccountsData }));
-      alert(`✅ تم إنشاء ${successCount} حساب بنجاح!\n${failureCount > 0 ? `❌ فشل في إنشاء ${failureCount} حساب` : ''}`);
+      toast.auto(`✅ تم إنشاء ${successCount} حساب بنجاح!\n${failureCount > 0 ? `❌ فشل في إنشاء ${failureCount} حساب` : ''}`);
 
     } catch (error) {
       console.error('Error creating customer accounts:', error);
-      alert(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
+      toast.auto(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
     } finally {
       setProcessing(null);
     }
@@ -250,10 +237,10 @@ ${window.location.origin}
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <User className="w-5 h-5 text-blue-600" />
             </div>
             <div>
@@ -264,8 +251,8 @@ ${window.location.origin}
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Shield className="w-5 h-5 text-green-600" />
             </div>
             <div>
@@ -276,8 +263,8 @@ ${window.location.origin}
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <AlertTriangle className="w-5 h-5 text-red-600" />
             </div>
             <div>
@@ -482,7 +469,7 @@ ${window.location.origin}
                           {showPassword[customerId] ? account.password : '••••••••'}
                         </code>
                       </div>
-                      <button
+                      <button aria-label={showPassword[customerId] ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} title={showPassword[customerId] ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                         onClick={() => setShowPassword(prev => ({ ...prev, [customerId]: !prev[customerId] }))}
                         className="text-gray-500 hover:text-gray-700 p-1"
                       >

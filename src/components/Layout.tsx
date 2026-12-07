@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { 
-  Users, 
-  CreditCard, 
-  FileText, 
-  BarChart3, 
+import React, { useEffect, useState } from 'react';
+import {
+  Users,
+  CreditCard,
+  FileText,
+  BarChart3,
   Menu,
   X,
   Building,
@@ -11,14 +11,62 @@ import {
   ShoppingBag,
   LogOut,
   TrendingUp,
+  CalendarDays,
   AlertTriangle,
   Code,
   Bell,
   Clock,
-  User
+  KeyRound
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
 import Notifications from './Notifications';
+
+type MenuItem = { id: string; label: string; icon: React.ComponentType<{ className?: string }>; badgeKey?: 'pendingRequests' };
+
+// القائمة مقسمة حسب طبيعة العمل
+const menuSections: { title?: string; items: MenuItem[] }[] = [
+  { items: [{ id: 'dashboard', label: 'لوحة المراقبة', icon: BarChart3 }] },
+  {
+    title: 'المبيعات',
+    items: [
+      { id: 'subscription-requests', label: 'طلبات الاشتراكات', icon: Clock, badgeKey: 'pendingRequests' },
+      { id: 'subscriptions', label: 'الاشتراكات', icon: CreditCard },
+      { id: 'expiring-subscriptions', label: 'تنتهي قريباً', icon: AlertTriangle },
+      { id: 'invoices', label: 'الفواتير', icon: FileText },
+    ],
+  },
+  {
+    title: 'العملاء',
+    items: [
+      { id: 'customers', label: 'العملاء', icon: Users },
+      { id: 'customer-accounts', label: 'حسابات الدخول', icon: KeyRound },
+    ],
+  },
+  {
+    title: 'المنتجات والمخزون',
+    items: [
+      { id: 'products', label: 'المنتجات', icon: Package },
+      { id: 'purchases-sales', label: 'المشتريات والمبيعات', icon: ShoppingBag },
+    ],
+  },
+  {
+    title: 'التقارير',
+    items: [
+      { id: 'profit-loss', label: 'المكاسب والخسائر', icon: TrendingUp },
+      { id: 'daily-sales-costs', label: 'المبيعات اليومية', icon: CalendarDays },
+    ],
+  },
+  {
+    title: 'النظام',
+    items: [
+      { id: 'notifications', label: 'الإشعارات', icon: Bell },
+      { id: 'api', label: 'API', icon: Code },
+    ],
+  },
+];
+
+const allMenuItems = menuSections.flatMap((s) => s.items);
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -29,22 +77,22 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { signOut, user } = useAuth();
+  const [badges, setBadges] = useState<{ pendingRequests: number }>({ pendingRequests: 0 });
 
-  const menuItems = [
-    { id: 'dashboard', label: 'لوحة المراقبة', icon: BarChart3 },
-    { id: 'products', label: 'المنتجات', icon: Package },
-    { id: 'customers', label: 'العملاء', icon: Users },
-    { id: 'customer-accounts', label: 'حسابات العملاء', icon: User },
-    { id: 'subscriptions', label: 'الاشتراكات', icon: CreditCard },
-    { id: 'subscription-requests', label: 'طلبات الاشتراكات', icon: Clock },
-    { id: 'invoices', label: 'الفواتير', icon: FileText },
-    { id: 'purchases-sales', label: 'المشتريات والمبيعات', icon: ShoppingBag },
-    { id: 'profit-loss', label: 'المكاسب والخسائر', icon: TrendingUp },
-    { id: 'daily-sales-costs', label: 'المبيعات والتكاليف اليومية', icon: TrendingUp },
-    { id: 'expiring-subscriptions', label: 'الاشتراكات المنتهية', icon: AlertTriangle },
-    { id: 'notifications', label: 'الإشعارات', icon: Bell },
-    { id: 'api', label: 'API', icon: Code },
-  ];
+  // عدد الطلبات المعلقة — يُحدَّث عند التنقل بين الصفحات
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from('subscription_requests')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending')
+      .then(({ count }) => {
+        if (active && typeof count === 'number') setBadges({ pendingRequests: count });
+      });
+    return () => { active = false; };
+  }, [currentPage]);
+
+  const menuItems = allMenuItems;
 
   const handleSignOut = async () => {
     await signOut();
@@ -61,45 +109,69 @@ const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) 
       )}
 
       {/* Sidebar */}
-      <div className={`
+      <aside className={`
         fixed inset-y-0 right-0 z-30 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out
-        lg:translate-x-0 lg:static lg:inset-0
+        flex flex-col lg:translate-x-0 lg:static lg:inset-0 lg:shadow-none lg:border-l lg:border-gray-200
         ${sidebarOpen ? 'translate-x-0' : 'translate-x-full'}
       `}>
-        <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200">
-          <div className="flex items-center space-x-2 space-x-reverse">
-            <Building className="w-8 h-8 text-blue-600" />
-            <span className="text-xl font-bold text-gray-900">إدارة الاشتراكات</span>
+        <div className="flex items-center justify-between h-16 px-5 border-b border-gray-200 shrink-0">
+          <div className="flex items-center gap-2">
+            <Building className="w-7 h-7 text-blue-600" />
+            <span className="text-lg font-bold text-gray-900">إدارة الاشتراكات</span>
           </div>
           <button
-            className="lg:hidden"
+            className="lg:hidden p-2 -m-2 text-gray-500 hover:text-gray-900 rounded-lg"
             onClick={() => setSidebarOpen(false)}
+            aria-label="إغلاق القائمة"
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <nav className="mt-8">
-          {menuItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => {
-                onPageChange(item.id);
-                setSidebarOpen(false);
-              }}
-              className={`
-                w-full flex items-center px-6 py-3 text-right hover:bg-gray-50 transition-colors
-                ${currentPage === item.id ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600' : 'text-gray-700'}
-              `}
-            >
-              <item.icon className="w-5 h-5 ml-3" />
-              {item.label}
-            </button>
+        {/* القائمة تتمرر وحدها حتى لا يغطيها شريط المستخدم */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="القائمة الرئيسية">
+          {menuSections.map((section, i) => (
+            <div key={section.title || i}>
+              {section.title && (
+                <p className="px-3 mb-1.5 text-xs font-semibold text-gray-400">{section.title}</p>
+              )}
+              <ul className="space-y-0.5">
+                {section.items.map((item) => {
+                  const active = currentPage === item.id;
+                  const badge = item.badgeKey ? badges[item.badgeKey] : 0;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        onClick={() => {
+                          onPageChange(item.id);
+                          setSidebarOpen(false);
+                        }}
+                        aria-current={active ? 'page' : undefined}
+                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-right transition-colors ${
+                          active ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+                        }`}
+                      >
+                        <item.icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-blue-600' : 'text-gray-400'}`} />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {badge > 0 && (
+                          <span
+                            className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold flex items-center justify-center tabular-nums"
+                            aria-label={`${badge} بانتظار المراجعة`}
+                          >
+                            {badge}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           ))}
         </nav>
 
         {/* User Info and Sign Out */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-gray-200 bg-gray-50">
+        <div className="shrink-0 p-4 border-t border-gray-200 bg-gray-50">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
               <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
@@ -118,32 +190,35 @@ const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) 
               onClick={handleSignOut}
               className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               title="تسجيل الخروج"
+              aria-label="تسجيل الخروج"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
-      </div>
+      </aside>
 
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
         <header className="bg-white shadow-sm border-b border-gray-200">
-          <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
             <button
-              className="lg:hidden"
+              className="lg:hidden p-2 -m-2 text-gray-600 hover:text-gray-900 rounded-lg"
               onClick={() => setSidebarOpen(true)}
+              aria-label="فتح القائمة"
             >
               <Menu className="w-6 h-6" />
             </button>
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="flex-1 mx-3 lg:mx-0 text-lg sm:text-2xl font-semibold text-gray-900 truncate">
               {menuItems.find(item => item.id === currentPage)?.label || 'لوحة المراقبة'}
             </h1>
-            <div className="flex items-center space-x-4 space-x-reverse">
+            <div className="flex items-center gap-2 sm:gap-4">
               <Notifications />
-              <span className="text-sm text-gray-600">مرحباً، {user?.email || 'مستخدم'}</span>
+              <span className="hidden sm:inline text-sm text-gray-600 truncate max-w-[14rem]">مرحباً، {user?.email || 'مستخدم'}</span>
               <button
                 onClick={handleSignOut}
+                aria-label="تسجيل الخروج"
                 className="lg:hidden p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
               >
                 <LogOut className="w-5 h-5" />
@@ -153,7 +228,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) 
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 sm:p-6">
           {children}
         </main>
       </div>

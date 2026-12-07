@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { supabase, type User, type Session } from '../lib/supabase';
 
 // دالة مساعدة لتوحيد تنسيق رقم الهاتف - متاحة للتصدير
 export const normalizePhone = (phone: string): string => {
@@ -26,7 +25,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isCustomer: boolean;
   userType: 'admin' | 'customer' | 'unknown';
-  signUp: (emailOrPhone: string, password: string, isPhone?: boolean) => Promise<{ error: any }>;
+  signUp: (emailOrPhone: string, password: string, isPhone?: boolean) => Promise<{ error: any; data?: any }>;
   signIn: (emailOrPhone: string, password: string, isPhone?: boolean) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   changePassword: (newPassword: string) => Promise<{ error: any }>;
@@ -126,7 +125,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const normalizedPhone = normalizePhone(emailOrPhone);
       
       // استخدام رقم الهاتف مباشرة للمصادقة
-      const { error } = await supabase.auth.signUp({
+      const { error, data } = await supabase.auth.signUp({
         phone: normalizedPhone,
         password,
         options: {
@@ -135,14 +134,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
       });
-      return { error };
+      return { error, data };
     } else {
       // المصادقة العادية بالبريد الإلكتروني
-      const { error } = await supabase.auth.signUp({
+      const { error, data } = await supabase.auth.signUp({
         email: emailOrPhone,
         password,
       });
-      return { error };
+      return { error, data };
     }
   };
 

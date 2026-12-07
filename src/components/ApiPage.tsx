@@ -202,12 +202,12 @@ data = response.json()`;
               type="text"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="أدخل مفتاح API الخاص بك"
             />
             <button
               onClick={() => copyToClipboard(apiKey, 'api_key')}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+              className="shrink-0 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center"
             >
               {copiedEndpoint === 'api_key' ? <Check className="w-4 h-4 ml-2" /> : <Copy className="w-4 h-4 ml-2" />}
               {copiedEndpoint === 'api_key' ? 'تم النسخ' : 'نسخ'}
@@ -280,7 +280,7 @@ data = response.json()`;
                     <code className="bg-gray-100 px-3 py-2 rounded-lg text-sm font-mono">
                       {endpoints[selectedEndpoint as keyof typeof endpoints].path}
                     </code>
-                    <button
+                    <button aria-label={copiedEndpoint === 'path' ? 'تم النسخ' : 'نسخ المسار'} title="نسخ المسار"
                       onClick={() => copyToClipboard(endpoints[selectedEndpoint as keyof typeof endpoints].path, 'path')}
                       className="text-blue-600 hover:text-blue-700"
                     >
@@ -300,7 +300,7 @@ data = response.json()`;
                     <code className="bg-gray-100 px-3 py-2 rounded-lg text-sm font-mono flex-1">
                       {endpoints[selectedEndpoint as keyof typeof endpoints].example}
                     </code>
-                    <button
+                    <button aria-label={copiedEndpoint === 'example' ? 'تم النسخ' : 'نسخ المثال'} title="نسخ المثال"
                       onClick={() => copyToClipboard(endpoints[selectedEndpoint as keyof typeof endpoints].example, 'example')}
                       className="text-blue-600 hover:text-blue-700"
                     >

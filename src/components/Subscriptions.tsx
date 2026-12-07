@@ -3,6 +3,7 @@ import { Plus, Search, Calendar, DollarSign, User, AlertCircle, Loader2, Edit, T
 import { useSubscriptions, useCustomers, useProducts, usePurchases, useInvoices } from '../hooks/useSupabase';
 import { supabase } from '../lib/supabase';
 import { Subscription } from '../types';
+import { toast, confirmDialog } from '../lib/toast';
 
 const Subscriptions: React.FC = () => {
   const { subscriptions, loading, error, addSubscription, updateSubscription, deleteSubscription } = useSubscriptions();
@@ -70,27 +71,27 @@ const Subscriptions: React.FC = () => {
     
     // التحقق من صحة البيانات قبل الإرسال
     if (!formData.customer_id) {
-      alert('يرجى اختيار العميل');
+      toast.auto('يرجى اختيار العميل');
       return;
     }
 
     if (!formData.product_id) {
-      alert('يرجى اختيار المنتج');
+      toast.auto('يرجى اختيار المنتج');
       return;
     }
 
     if (formData.duration_months < 1) {
-      alert('مدة الاشتراك يجب أن تكون على الأقل شهر واحد');
+      toast.auto('مدة الاشتراك يجب أن تكون على الأقل شهر واحد');
       return;
     }
 
     if (formData.discount_percentage < 0 || formData.discount_percentage > 100) {
-      alert('نسبة الخصم يجب أن تكون بين 0 و 100');
+      toast.auto('نسبة الخصم يجب أن تكون بين 0 و 100');
       return;
     }
 
     if (formData.custom_price < 0) {
-      alert('السعر المخصص لا يمكن أن يكون سالباً');
+      toast.auto('السعر المخصص لا يمكن أن يكون سالباً');
       return;
     }
 
@@ -128,7 +129,7 @@ const Subscriptions: React.FC = () => {
         pricingTierId = newTier.id;
       } catch (error) {
         console.error('Error creating pricing tier:', error);
-        alert('حدث خطأ في إنشاء خطة التسعير');
+        toast.auto('حدث خطأ في إنشاء خطة التسعير');
         return;
       }
     }
@@ -224,7 +225,7 @@ const Subscriptions: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('هل أنت متأكد من حذف هذا الاشتراك؟')) {
+    if (await confirmDialog({ message: 'هل أنت متأكد من حذف هذا الاشتراك؟', danger: true })) {
       await deleteSubscription(id);
     }
   };
@@ -245,10 +246,10 @@ const Subscriptions: React.FC = () => {
         'نسبة الخصم': subscription.discount_percentage || 0,
         'السعر النهائي': subscription.custom_price || 
           ((subscription.pricing_tier?.price || 0) * subscription.duration_months * (1 - (subscription.discount_percentage || 0) / 100)),
-        'تاريخ البداية': new Date(subscription.start_date).toLocaleDateString('ar-SA'),
-        'تاريخ الانتهاء': new Date(subscription.end_date).toLocaleDateString('ar-SA'),
+        'تاريخ البداية': new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
+        'تاريخ الانتهاء': new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
         'الحالة': getStatusText(subscription.status),
-        'تاريخ الإنشاء': new Date(subscription.created_at).toLocaleDateString('ar-SA')
+        'تاريخ الإنشاء': new Date(subscription.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')
       }));
 
       const ws = XLSX.utils.json_to_sheet(subscriptionsData);
@@ -271,7 +272,7 @@ const Subscriptions: React.FC = () => {
       ];
       ws['!cols'] = colWidths;
 
-      XLSX.writeFile(wb, `الاشتراكات_${new Date().toLocaleDateString('ar-SA')}.xlsx`);
+      XLSX.writeFile(wb, `الاشتراكات_${new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}.xlsx`);
     });
   };
 
@@ -416,13 +417,13 @@ const Subscriptions: React.FC = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center text-sm text-gray-900">
                       <Calendar className="w-4 h-4 ml-2" />
-                      {new Date(subscription.start_date).toLocaleDateString('en-US')}
+                      {new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center text-sm text-gray-900">
                       <Calendar className="w-4 h-4 ml-2" />
-                      {new Date(subscription.end_date).toLocaleDateString('en-US')}
+                      {new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -439,13 +440,13 @@ const Subscriptions: React.FC = () => {
                       >
                         <Eye className="w-4 h-4" />
                       </button>
-                      <button
+                      <button aria-label="تعديل الاشتراك" title="تعديل الاشتراك"
                         onClick={() => handleEdit(subscription)}
                         className="text-blue-600 hover:text-blue-900 p-1 hover:bg-blue-50 rounded"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button
+                      <button aria-label="حذف الاشتراك" title="حذف الاشتراك"
                         onClick={() => handleDelete(subscription.id)}
                         className="text-red-600 hover:text-red-900 p-1 hover:bg-red-50 rounded"
                       >
@@ -814,7 +815,7 @@ const Subscriptions: React.FC = () => {
         <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 rounded-t-xl relative">
+            <div className="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-6 rounded-t-xl relative">
               <div className="flex justify-between items-start">
                 <div className="flex items-center">
                   <div className="p-3 bg-white bg-opacity-20 rounded-lg ml-4">
@@ -975,13 +976,13 @@ const Subscriptions: React.FC = () => {
                     <div className="flex justify-between items-center">
                       <span className="text-gray-600">تاريخ البداية:</span>
                       <span className="font-medium text-gray-900">
-                        {new Date(selectedSubscription.start_date).toLocaleDateString('en-US')}
+                        {new Date(selectedSubscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-gray-600">تاريخ الانتهاء:</span>
                       <span className="font-medium text-gray-900">
-                        {new Date(selectedSubscription.end_date).toLocaleDateString('en-US')}
+                        {new Date(selectedSubscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
@@ -1028,13 +1029,13 @@ const Subscriptions: React.FC = () => {
                     <div className="flex justify-between items-center">
                       <span className="text-gray-600">تاريخ الإنشاء:</span>
                       <span className="font-medium text-gray-900">
-                        {new Date(selectedSubscription.created_at).toLocaleDateString('en-US')}
+                        {new Date(selectedSubscription.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-gray-600">آخر تحديث:</span>
                       <span className="font-medium text-gray-900">
-                        {new Date(selectedSubscription.updated_at).toLocaleDateString('en-US')}
+                        {new Date(selectedSubscription.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </span>
                     </div>
                   </div>

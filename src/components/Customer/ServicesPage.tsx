@@ -16,10 +16,13 @@ import {
   Shield,
   Heart,
   Plus,
+  Minus,
+  Trash2,
   X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useCart } from '../../hooks/useCart';
+import { toast } from '../../lib/toast';
 
 interface Product {
   id: string;
@@ -51,7 +54,7 @@ interface ServicesPageProps {
 }
 
 const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
-  const { cart, addToCart, getCartTotal, getItemsCount } = useCart();
+  const { cart, addToCart, updateQuantity, removeFromCart, getCartTotal, getItemsCount, maxQuantity } = useCart();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,22 +166,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       duration_months: tier.duration_months
     });
     
-    // إظهار رسالة نجاح
-    const notification = document.createElement('div');
-    notification.className = 'fixed top-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg z-50 transition-all';
-    notification.innerHTML = `
-      <div class="flex items-center">
-        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-        </svg>
-        تم إضافة ${product.name} للسلة
-      </div>
-    `;
-    document.body.appendChild(notification);
-    
-    setTimeout(() => {
-      notification.remove();
-    }, 3000);
+    toast.success(`تمت إضافة ${product.name} (${tier.name}) للسلة`);
   };
 
   if (loading) {
@@ -207,13 +195,13 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   return (
     <div className="space-y-6">
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-2xl p-8 text-white relative overflow-hidden">
+      <div className="bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl p-8 text-white relative overflow-hidden">
         <div className="relative z-10">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-4xl font-bold mb-3">🌟 خدماتنا المميزة</h1>
-              <p className="text-green-100 text-xl mb-4">اكتشف أفضل الخدمات التقنية لتطوير أعمالك</p>
-              <div className="flex items-center space-x-6 space-x-reverse text-green-100">
+              <p className="text-blue-100 text-xl mb-4">اكتشف أفضل الخدمات التقنية لتطوير أعمالك</p>
+              <div className="flex items-center space-x-6 space-x-reverse text-blue-100">
                 <div className="flex items-center">
                   <Shield className="w-5 h-5 ml-2" />
                   <span>ضمان 100%</span>
@@ -229,7 +217,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               </div>
             </div>
             <div className="hidden md:block">
-              <Package className="w-32 h-32 text-green-200 opacity-50" />
+              <Package className="w-32 h-32 text-blue-200 opacity-50" />
             </div>
           </div>
         </div>
@@ -251,7 +239,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 placeholder="ابحث عن الخدمة المناسبة..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 text-lg"
+                className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
               />
             </div>
           </div>
@@ -261,7 +249,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500"
+              className="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="popular">الأكثر شعبية</option>
               <option value="name">اسم الخدمة</option>
@@ -271,7 +259,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             {/* Cart Button */}
             <button
               onClick={() => setShowCartModal(true)}
-              className="bg-green-600 text-white px-6 py-3 rounded-xl hover:bg-green-700 transition-all duration-300 flex items-center relative shadow-lg hover:shadow-xl"
+              className="bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 transition-all duration-300 flex items-center relative shadow-lg hover:shadow-xl"
             >
               <ShoppingCart className="w-5 h-5 ml-2" />
               السلة
@@ -294,7 +282,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 onClick={() => setCategoryFilter(category.id)}
                 className={`flex items-center px-6 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
                   categoryFilter === category.id
-                    ? 'bg-green-500 text-white shadow-lg transform scale-105'
+                    ? 'bg-blue-500 text-white shadow-lg transform scale-105'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:shadow-md'
                 }`}
               >
@@ -320,7 +308,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               {/* Product Header */}
               <div className={`bg-gradient-to-br ${product.color} p-6 text-white relative`}>
                 {/* Favorite Button */}
-                <button
+                <button aria-label={favorites.includes(product.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'} title={favorites.includes(product.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'} aria-pressed={favorites.includes(product.id)}
                   onClick={() => toggleFavorite(product.id)}
                   className="absolute top-3 left-3 p-2 bg-white bg-opacity-20 rounded-full hover:bg-opacity-30 transition-all"
                 >
@@ -382,7 +370,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 <div className="mb-4">
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className="bg-green-500 h-2 rounded-full transition-all duration-300"
+                      className="bg-blue-500 h-2 rounded-full transition-all duration-300"
                       style={{
                         width: `${Math.min((product.available_slots / product.max_users) * 100, 100)}%`
                       }}
@@ -418,7 +406,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleProductView(product)}
-                    className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 px-4 rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105"
+                    className="flex-1 bg-gradient-to-r from-blue-600 to-blue-800 text-white py-3 px-4 rounded-xl hover:from-blue-700 hover:to-blue-900 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105"
                   >
                     <Eye className="w-4 h-4 ml-2" />
                     عرض التفاصيل
@@ -453,7 +441,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               )}
               <button
                 onClick={() => setCategoryFilter('all')}
-                className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
               >
                 عرض جميع الخدمات
               </button>
@@ -468,7 +456,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-y-auto">
             {/* Header */}
             <div className={`bg-gradient-to-r ${selectedProduct.color} text-white p-8 rounded-t-2xl relative`}>
-              <button
+              <button aria-label="إغلاق" title="إغلاق"
                 onClick={() => setShowProductModal(false)}
                 className="absolute top-4 left-4 text-white hover:text-gray-200 transition-colors p-2 bg-white bg-opacity-20 rounded-full"
               >
@@ -530,13 +518,13 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       key={tier.id}
                       className={`relative border-2 rounded-2xl p-6 transition-all duration-300 hover:shadow-2xl hover:scale-105 ${
                         tier.is_recommended 
-                          ? 'border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 shadow-lg' 
+                          ? 'border-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 shadow-lg' 
                           : 'border-gray-200 bg-white hover:border-green-300'
                       }`}
                     >
                       {tier.is_recommended && (
                         <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                          <span className="bg-green-500 text-white px-4 py-1 rounded-full text-sm font-bold shadow-lg">
+                          <span className="bg-blue-500 text-white px-4 py-1 rounded-full text-sm font-bold shadow-lg">
                             ⭐ الأكثر اختياراً
                           </span>
                         </div>
@@ -545,7 +533,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       <div className="text-center mb-6">
                         <h4 className="text-xl font-bold text-gray-900 mb-2">{tier.name}</h4>
                         <div className="mb-3">
-                          {tier.original_price && tier.original_price > tier.price && (
+                          {!!tier.original_price && tier.original_price > tier.price && (
                             <div className="flex items-center justify-center gap-2">
                               <span className="text-gray-500 line-through text-lg">
                                 ر.س {tier.original_price}
@@ -582,7 +570,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                         }}
                         className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 flex items-center justify-center ${
                           tier.is_recommended
-                            ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg hover:shadow-xl'
+                            ? 'bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg hover:shadow-xl'
                             : 'bg-gray-800 text-white hover:bg-gray-900 shadow-md hover:shadow-lg'
                         }`}
                       >
@@ -609,7 +597,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   <ShoppingCart className="w-6 h-6 ml-3" />
                   <h2 className="text-2xl font-bold">سلة التسوق</h2>
                 </div>
-                <button
+                <button aria-label="إغلاق" title="إغلاق"
                   onClick={() => setShowCartModal(false)}
                   className="text-white hover:text-gray-200 transition-colors p-2 bg-white bg-opacity-20 rounded-full"
                 >
@@ -627,7 +615,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   <p className="text-gray-600 mb-6">أضف خدمات رائعة للسلة لبدء رحلتك معنا</p>
                   <button
                     onClick={() => setShowCartModal(false)}
-                    className="bg-green-600 text-white px-6 py-3 rounded-xl hover:bg-green-700 transition-colors"
+                    className="bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 transition-colors"
                   >
                     تصفح الخدمات
                   </button>
@@ -636,16 +624,41 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 <div className="space-y-6">
                   {/* Cart Items */}
                   <div className="space-y-4">
-                    {cart.map((item, index) => (
-                      <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200">
+                    {cart.map((item) => (
+                      <div key={`${item.product_id}-${item.pricing_tier_id}`} className="flex items-center justify-between gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
                         <div className="flex-1">
                           <h4 className="font-bold text-gray-900">{item.product_name}</h4>
                           <p className="text-sm text-gray-600">{item.tier_name}</p>
                           <div className="flex items-center text-sm text-gray-500 mt-1">
                             <Calendar className="w-4 h-4 ml-1" />
                             <span>{item.duration_months} شهر</span>
-                            <span className="mx-2">•</span>
-                            <span>الكمية: {item.quantity}</span>
+                          </div>
+                          <div className="flex items-center gap-2 mt-3">
+                            <div className="inline-flex items-center rounded-lg border border-gray-300 bg-white">
+                              <button
+                                onClick={() => updateQuantity(item.product_id, item.pricing_tier_id, item.quantity - 1)}
+                                className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-40"
+                                aria-label="تقليل الكمية"
+                              >
+                                <Minus className="w-4 h-4" />
+                              </button>
+                              <span className="w-8 text-center text-sm font-semibold tabular-nums" aria-live="polite">{item.quantity}</span>
+                              <button
+                                onClick={() => updateQuantity(item.product_id, item.pricing_tier_id, item.quantity + 1)}
+                                disabled={item.quantity >= maxQuantity}
+                                className="p-1.5 text-gray-600 hover:text-gray-900 disabled:opacity-40"
+                                aria-label="زيادة الكمية"
+                              >
+                                <Plus className="w-4 h-4" />
+                              </button>
+                            </div>
+                            <button
+                              onClick={() => removeFromCart(item.product_id, item.pricing_tier_id)}
+                              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+                              aria-label={`حذف ${item.product_name} من السلة`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
                         </div>
                         
@@ -658,7 +671,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   </div>
 
                   {/* Cart Total */}
-                  <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-xl border border-green-200">
+                  <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-6 rounded-xl border border-green-200">
                     <div className="flex justify-between items-center text-xl font-bold">
                       <span className="text-gray-900">الإجمالي:</span>
                       <span className="text-green-600">ر.س {getCartTotal().toFixed(2)}</span>
@@ -674,7 +687,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       setShowCartModal(false);
                       onPageChange('checkout');
                     }}
-                    className="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-4 px-6 rounded-xl hover:from-green-700 hover:to-emerald-700 transition-all duration-300 flex items-center justify-center text-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                    className="w-full bg-gradient-to-r from-blue-600 to-blue-800 text-white py-4 px-6 rounded-xl hover:from-blue-700 hover:to-blue-900 transition-all duration-300 flex items-center justify-center text-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
                   >
                     <CreditCard className="w-5 h-5 ml-3" />
                     إتمام الشراء الآن ({getItemsCount()} منتج)
@@ -691,11 +704,12 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         <div className="fixed bottom-6 left-6 z-40">
           <button
             onClick={() => setShowCartModal(true)}
-            className="bg-green-600 text-white p-4 rounded-full shadow-2xl hover:bg-green-700 transition-all duration-300 transform hover:scale-110 animate-bounce"
+            className="bg-blue-600 text-white p-4 rounded-full shadow-xl hover:bg-blue-700 transition-colors"
+            aria-label={`عرض السلة (${getItemsCount()} منتج)`}
           >
             <div className="relative">
               <ShoppingCart className="w-6 h-6" />
-              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center animate-pulse">
+              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 min-w-[1.25rem] px-1 flex items-center justify-center">
                 {getItemsCount()}
               </span>
             </div>

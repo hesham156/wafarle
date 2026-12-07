@@ -361,7 +361,7 @@ const CustomerProfile: React.FC = () => {
       {/* Profile Card */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-green-600 to-emerald-600 p-6 text-white">
+        <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-6 text-white">
           <div className="flex items-center">
             <div className="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center ml-4">
               <User className="w-8 h-8" />
@@ -392,7 +392,7 @@ const CustomerProfile: React.FC = () => {
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="أحمد محمد"
                       />
                     </div>
@@ -434,7 +434,7 @@ const CustomerProfile: React.FC = () => {
                         type="tel"
                         value={formData.phone}
                         onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="+966501234567"
                       />
                     </div>
@@ -458,7 +458,7 @@ const CustomerProfile: React.FC = () => {
                         value={formData.address}
                         onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
                         rows={3}
-                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="الرياض، المملكة العربية السعودية"
                       />
                     </div>
@@ -483,7 +483,7 @@ const CustomerProfile: React.FC = () => {
                   <div className="flex items-center p-3 bg-gray-50 rounded-lg">
                     <User className="w-5 h-5 text-gray-400 ml-3" />
                     <span className="text-gray-900">
-                      {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('ar-SA', {
+                      {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                         weekday: 'long',
                         year: 'numeric',
                         month: 'long',
@@ -500,7 +500,7 @@ const CustomerProfile: React.FC = () => {
                   <div className="flex items-center p-3 bg-gray-50 rounded-lg">
                     <Edit className="w-5 h-5 text-gray-400 ml-3" />
                     <span className="text-gray-900">
-                      {profile?.updated_at ? new Date(profile.updated_at).toLocaleDateString('ar-SA', {
+                      {profile?.updated_at ? new Date(profile.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                         weekday: 'long',
                         year: 'numeric',
                         month: 'long',
@@ -526,7 +526,7 @@ const CustomerProfile: React.FC = () => {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center"
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center"
                 >
                   {saving ? (
                     <Loader2 className="w-4 h-4 animate-spin ml-2" />
@@ -548,7 +548,7 @@ const CustomerProfile: React.FC = () => {
             <div className="p-6 border-b border-gray-200">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-bold text-gray-900">تغيير كلمة المرور</h2>
-                <button
+                <button aria-label="إغلاق" title="إغلاق"
                   onClick={handleCancelPasswordChange}
                   className="text-gray-400 hover:text-gray-600"
                 >
@@ -571,7 +571,7 @@ const CustomerProfile: React.FC = () => {
                     className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                     placeholder="كلمة المرور الجديدة"
                   />
-                  <button
+                  <button aria-label={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'} title={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'}
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
                     className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -595,7 +595,7 @@ const CustomerProfile: React.FC = () => {
                     className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                     placeholder="أعد كتابة كلمة المرور"
                   />
-                  <button
+                  <button aria-label={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'} title={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"

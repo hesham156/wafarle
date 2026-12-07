@@ -1,0 +1,279 @@
+/**
+ * الدفع عبر PayPal — كل الحسابات والتحقق في الخادم:
+ *
+ *   POST /api/payments/quote                  تسعير السلة من قاعدة البيانات (للعرض)
+ *   POST /api/payments/orders                 إنشاء طلب دفع (سلة أو فاتورة) → orderID لأزرار PayPal
+ *   POST /api/payments/orders/:id/capture     تنفيذ الدفع + التحقق من المبلغ ثم التفعيل
+ *   POST /api/payments/payment-link           رابط دفع لفاتورة (للمشاركة عبر واتساب)
+ *   GET  /api/payments/return                 صفحة العودة من رابط الدفع
+ *   GET  /api/payments/config                 Client ID العام وسعر الصرف
+ *
+ * لا يُنشأ أي اشتراك ولا تُعلَّم أي فاتورة كمدفوعة إلا بعد أن يؤكد PayPal
+ * أن عملية capture مكتملة وبنفس المبلغ والعملة المحفوظين في payment_orders.
+ */
+import { pool } from './db.js';
+import { config } from './config.js';
+import { ownCustomer } from './policies.js';
+import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
+
+const MAX_LINES = 50;
+const MAX_QTY = 20;
+
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+const round2 = (n) => Math.round(n * 100) / 100;
+const toUsd = (sar) => Math.max(0.01, round2(sar * config.sarToUsd));
+
+/** سجل العميل الخاص بالمستخدم الحالي (نفس منطق الصلاحيات) */
+async function currentCustomerId(db, ctx) {
+  if (ctx.role !== 'customer') return null;
+  const params = [];
+  const P = { add: (v) => { params.push(v); return '$' + params.length; } };
+  const me = P.add(ctx.userId);
+  const { rows } = await db.query(
+    `SELECT c.id FROM customers c WHERE ${ownCustomer('c', P, ctx)}
+     ORDER BY (c.auth_user_id = ${me}) DESC NULLS LAST, c.created_at LIMIT 1`, params);
+  return rows[0]?.id || null;
+}
+
+/** تسعير عناصر السلة من pricing_tiers — السعر القادم من المتصفح يُتجاهل تماماً */
+async function priceCart(db, items) {
+  if (!Array.isArray(items) || !items.length) throw new HttpError(400, 'السلة فارغة');
+  if (items.length > MAX_LINES) throw new HttpError(400, 'عدد العناصر كبير جداً');
+  const qty = new Map();
+  for (const it of items) {
+    const id = String(it?.pricing_tier_id || '');
+    const q = Number(it?.quantity ?? 1);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, 'باقة غير صالحة');
+    if (!Number.isInteger(q) || q < 1 || q > MAX_QTY) throw new HttpError(400, `الكمية يجب أن تكون بين 1 و ${MAX_QTY}`);
+    qty.set(id, (qty.get(id) || 0) + q);
+  }
+  const { rows } = await db.query(
+    `SELECT pt.id, pt.name, pt.price, pt.duration_months, pt.product_id,
+            p.name AS product_name, p.available_slots
+     FROM pricing_tiers pt LEFT JOIN products p ON p.id = pt.product_id WHERE pt.id = ANY($1)`,
+    [[...qty.keys()]]);
+  if (rows.length !== qty.size) throw new HttpError(400, 'بعض الباقات لم تعد متوفرة');
+  // المقاعد المتاحة لكل منتج (قد تشترك عدة باقات في نفس المنتج)
+  const needed = new Map();
+  for (const r of rows) needed.set(r.product_id, (needed.get(r.product_id) || 0) + qty.get(r.id));
+  for (const r of rows) {
+    if (r.product_id && needed.get(r.product_id) > Number(r.available_slots ?? 0)) {
+      const left = Number(r.available_slots ?? 0);
+      throw new HttpError(409, left > 0
+        ? `المتاح من ${r.product_name} ${left} فقط`
+        : `${r.product_name} غير متاح حالياً (اكتملت المقاعد)`);
+    }
+  }
+  const lines = rows.map((r) => ({
+    pricing_tier_id: r.id,
+    product_name: r.product_name || '',
+    tier_name: r.name,
+    duration_months: r.duration_months,
+    unit_price: Number(r.price),
+    quantity: qty.get(r.id),
+  }));
+  const totalSar = round2(lines.reduce((s, l) => s + l.unit_price * l.quantity, 0));
+  if (totalSar <= 0) throw new HttpError(400, 'إجمالي الطلب يجب أن يكون أكبر من صفر');
+  return { lines, totalSar, totalUsd: toUsd(totalSar) };
+}
+
+async function invoiceForPayment(db, ctx, invoiceId) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(invoiceId || ''))) throw new HttpError(400, 'فاتورة غير صالحة');
+  const { rows: [inv] } = await db.query('SELECT * FROM invoices WHERE id = $1', [invoiceId]);
+  if (!inv) throw new HttpError(404, 'الفاتورة غير موجودة');
+  if (ctx.role !== 'admin') {
+    const cid = await currentCustomerId(db, ctx);
+    if (!cid || cid !== inv.customer_id) throw new HttpError(404, 'الفاتورة غير موجودة');
+  }
+  if (inv.status === 'paid') throw new HttpError(409, 'الفاتورة مدفوعة مسبقاً');
+  const totalSar = round2(Number(inv.total_amount ?? inv.amount));
+  if (!(totalSar > 0)) throw new HttpError(400, 'مبلغ الفاتورة غير صالح');
+  return { inv, totalSar, totalUsd: toUsd(totalSar) };
+}
+
+/** ينشئ سجل payment_orders + طلب PayPal */
+async function openOrder(ctx, body, { returnUrl } = {}) {
+  if (!paypalConfigured()) throw new HttpError(503, 'الدفع غير متاح حالياً: إعدادات PayPal غير مكتملة');
+  let row;
+  let description;
+  if (body?.kind === 'invoice') {
+    const { inv, totalSar, totalUsd } = await invoiceForPayment(pool, ctx, body.invoice_id);
+    description = `فاتورة #${inv.id.slice(-8)}`;
+    row = { kind: 'invoice', customer_id: inv.customer_id, invoice_id: inv.id, items: [], totalSar, totalUsd };
+  } else if (body?.kind === 'cart') {
+    if (ctx.role !== 'customer') throw new HttpError(401, 'يجب تسجيل الدخول كعميل لإتمام الشراء');
+    const customerId = await currentCustomerId(pool, ctx);
+    if (!customerId) throw new HttpError(400, 'أكمل بيانات العميل أولاً');
+    const { lines, totalSar, totalUsd } = await priceCart(pool, body.items);
+    description = `طلب اشتراكات - ${lines.reduce((s, l) => s + l.quantity, 0)} منتج`;
+    row = { kind: 'cart', customer_id: customerId, invoice_id: null, items: lines, totalSar, totalUsd };
+  } else {
+    throw new HttpError(400, 'نوع الطلب غير معروف');
+  }
+
+  const { rows: [po] } = await pool.query(
+    `INSERT INTO payment_orders (kind, customer_id, invoice_id, items, amount_sar, amount_usd, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+    [row.kind, row.customer_id, row.invoice_id, JSON.stringify(row.items), row.totalSar, row.totalUsd, ctx.userId]);
+
+  try {
+    const order = await createOrder({
+      referenceId: po.id, amountUsd: row.totalUsd, description,
+      returnUrl, cancelUrl: returnUrl && `${returnUrl}?cancelled=1`,
+    });
+    await pool.query('UPDATE payment_orders SET paypal_order_id = $1 WHERE id = $2', [order.id, po.id]);
+    return { po: { ...po, paypal_order_id: order.id }, order, description };
+  } catch (e) {
+    await pool.query("UPDATE payment_orders SET status = 'failed', failure_reason = $1 WHERE id = $2", [e.message, po.id]);
+    throw e;
+  }
+}
+
+/** تنفيذ وتأكيد الدفع ثم التفعيل — آمن عند التكرار ومع الطلبات المتزامنة */
+export async function capturePayment(paypalOrderId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: [po] } = await client.query(
+      'SELECT * FROM payment_orders WHERE paypal_order_id = $1 FOR UPDATE', [paypalOrderId]);
+    if (!po) throw new HttpError(404, 'طلب الدفع غير موجود');
+    if (po.status === 'paid') {
+      await client.query('COMMIT');
+      return { status: 'paid', already: true, kind: po.kind, invoice_id: po.invoice_id, amount_sar: po.amount_sar };
+    }
+    if (po.status !== 'created') throw new HttpError(409, 'طلب الدفع غير صالح، تواصل مع الدعم');
+
+    const order = await captureOrder(paypalOrderId, po.id);
+    const { unit, capture } = extractCapture(order);
+    const expected = Number(po.amount_usd).toFixed(2);
+
+    if (capture?.status === 'PENDING') {
+      await client.query('COMMIT');
+      return { status: 'pending', message: 'الدفع قيد المراجعة من PayPal، سيتم التفعيل عند اكتماله' };
+    }
+
+    const problems = [];
+    if (order.status !== 'COMPLETED' || capture?.status !== 'COMPLETED') problems.push(`status=${order.status}/${capture?.status}`);
+    if (unit?.reference_id !== po.id && unit?.custom_id !== po.id && capture?.custom_id !== po.id) problems.push('reference mismatch');
+    if (capture?.amount?.currency_code !== 'USD') problems.push(`currency=${capture?.amount?.currency_code}`);
+    if (capture?.amount?.value !== expected) problems.push(`amount=${capture?.amount?.value} expected=${expected}`);
+
+    if (problems.length) {
+      await client.query(
+        "UPDATE payment_orders SET status = 'review', failure_reason = $1, paypal_capture_id = $2 WHERE id = $3",
+        [problems.join('; '), capture?.id || null, po.id]);
+      await client.query('COMMIT');
+      console.error(`⚠️ payment ${po.id} needs review: ${problems.join('; ')}`);
+      throw new HttpError(402, 'تعذر تأكيد الدفع، تم تحويل الطلب للمراجعة. تواصل مع الدعم');
+    }
+
+    let invoiceId = po.invoice_id;
+    if (po.kind === 'invoice') {
+      await client.query(
+        "UPDATE invoices SET status = 'paid', paid_date = CURRENT_DATE WHERE id = $1", [po.invoice_id]);
+    } else {
+      // فاتورة مدفوعة + اشتراك لكل وحدة
+      const { rows: [inv] } = await client.query(
+        `INSERT INTO invoices (customer_id, amount, total_amount, status, issue_date, due_date, paid_date, notes)
+         VALUES ($1, $2, $2, 'paid', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE, $3) RETURNING id`,
+        [po.customer_id, po.amount_sar, `PayPal ${capture.id}`]);
+      invoiceId = inv.id;
+      let firstSub = null;
+      for (const line of po.items) {
+        for (let i = 0; i < line.quantity; i++) {
+          const { rows: [sub] } = await client.query(
+            `INSERT INTO subscriptions (customer_id, pricing_tier_id, start_date, end_date, status, final_price)
+             VALUES ($1, $2, CURRENT_DATE, (CURRENT_DATE + make_interval(months => $3))::date, 'active', $4) RETURNING id`,
+            [po.customer_id, line.pricing_tier_id, line.duration_months, line.unit_price]);
+          firstSub ??= sub.id;
+          await client.query(
+            'INSERT INTO invoice_items (invoice_id, subscription_id, amount, description) VALUES ($1, $2, $3, $4)',
+            [inv.id, sub.id, line.unit_price, `${line.product_name} - ${line.tier_name}`.trim()]);
+        }
+      }
+      await client.query('UPDATE invoices SET subscription_id = $1 WHERE id = $2', [firstSub, inv.id]);
+    }
+
+    await client.query(
+      "UPDATE payment_orders SET status = 'paid', paid_at = now(), paypal_capture_id = $1, invoice_id = $2 WHERE id = $3",
+      [capture.id, invoiceId, po.id]);
+    await client.query('COMMIT');
+    return { status: 'paid', kind: po.kind, invoice_id: invoiceId, amount_sar: po.amount_sar, capture_id: capture.id };
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (e instanceof PayPalError && e.status === 422) {
+      throw new HttpError(402, 'لم تكتمل الموافقة على الدفع في PayPal');
+    }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function resultPage(ok, title, message) {
+  return `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
+<body style="font-family:Tahoma,Arial,sans-serif;background:#f3f4f6;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px">
+<div style="background:#fff;border-radius:12px;padding:32px;max-width:420px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.08)">
+<div style="font-size:48px">${ok ? '✅' : '⚠️'}</div><h1 style="font-size:22px">${esc(title)}</h1>
+<p style="color:#4b5563">${esc(message)}</p></div></body></html>`;
+}
+
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch((e) => {
+  if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
+  if (e instanceof PayPalError) {
+    console.error('PayPal error:', e.message, JSON.stringify(e.body || {}).slice(0, 500));
+    return res.status(e.status === 503 ? 503 : 502).json({ error: 'تعذر الاتصال بـ PayPal، حاول مرة أخرى' });
+  }
+  next(e);
+});
+
+export function registerPaymentRoutes(app) {
+  app.get('/api/payments/config', (_req, res) => {
+    res.json({ clientId: config.paypal.clientId, mode: config.paypal.mode, sarToUsd: config.sarToUsd, enabled: paypalConfigured() });
+  });
+
+  app.post('/api/payments/quote', wrap(async (req, res) => {
+    const { lines, totalSar, totalUsd } = await priceCart(pool, req.body?.items);
+    res.json({ items: lines, total_sar: totalSar, total_usd: totalUsd });
+  }));
+
+  app.post('/api/payments/orders', wrap(async (req, res) => {
+    const { po } = await openOrder(req.ctx, req.body);
+    res.json({ orderID: po.paypal_order_id, amount_sar: po.amount_sar, amount_usd: po.amount_usd });
+  }));
+
+  // بدون اشتراط تسجيل الدخول: الأمان من تحقق PayPal + المبلغ المحفوظ في الخادم
+  app.post('/api/payments/orders/:orderId/capture', wrap(async (req, res) => {
+    res.json(await capturePayment(req.params.orderId));
+  }));
+
+  app.post('/api/payments/payment-link', wrap(async (req, res) => {
+    const { po, order } = await openOrder(req.ctx, { kind: 'invoice', invoice_id: req.body?.invoice_id },
+      { returnUrl: `${config.appUrl}/api/payments/return` });
+    const url = approvalUrl(order);
+    if (!url) throw new HttpError(502, 'لم يُرجع PayPal رابط دفع');
+    res.json({ url, amount_sar: po.amount_sar, amount_usd: po.amount_usd, invoice_number: po.invoice_id.slice(-8) });
+  }));
+
+  app.get('/api/payments/return', async (req, res) => {
+    res.type('html');
+    if (req.query.cancelled) return res.send(resultPage(false, 'تم إلغاء الدفع', 'لم يتم خصم أي مبلغ. يمكنك استخدام الرابط مرة أخرى.'));
+    const token = String(req.query.token || '');
+    if (!token) return res.status(400).send(resultPage(false, 'رابط غير صالح', 'لم يتم العثور على عملية الدفع.'));
+    try {
+      const r = await capturePayment(token);
+      if (r.status === 'pending') return res.send(resultPage(true, 'الدفع قيد المراجعة', r.message));
+      res.send(resultPage(true, 'تم الدفع بنجاح', `تم استلام ${r.amount_sar} ر.س. شكراً لك!`));
+    } catch (e) {
+      const msg = e instanceof HttpError ? e.message : 'حدث خطأ أثناء تأكيد الدفع. تواصل مع الدعم.';
+      if (!(e instanceof HttpError)) console.error(e);
+      res.status(e.status || 500).send(resultPage(false, 'تعذر إتمام الدفع', msg));
+    }
+  });
+}

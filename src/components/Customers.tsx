@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Search, Edit, Trash2, Phone, Mail, MapPin, Loader2, Eye, Crown, CreditCard, DollarSign, User, Download } from 'lucide-react';
 import { useCustomers, useProducts } from '../hooks/useSupabase';
 import { Customer } from '../types';
+import { toast, confirmDialog } from '../lib/toast';
 
 const Customers: React.FC = () => {
   const { customers, loading, error, addCustomer, updateCustomer, deleteCustomer } = useCustomers();
@@ -142,7 +143,7 @@ const Customers: React.FC = () => {
       setEditingCustomer(null);
       setFormData({ name: '', email: '', phone: '', address: '', product_id: '' });
     } else {
-      alert(result.error || 'حدث خطأ في حفظ البيانات');
+      toast.auto(result.error || 'حدث خطأ في حفظ البيانات');
     }
   };
 
@@ -159,7 +160,7 @@ const Customers: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('هل أنت متأكد من حذف هذا العميل؟')) {
+    if (await confirmDialog({ message: 'هل أنت متأكد من حذف هذا العميل؟', danger: true })) {
       await deleteCustomer(id);
     }
   };
@@ -176,7 +177,7 @@ const Customers: React.FC = () => {
         'البريد الإلكتروني': customer.email || 'غير محدد',
         'رقم الهاتف': customer.phone,
         'العنوان': customer.address,
-        'تاريخ الإنشاء': new Date(customer.created_at).toLocaleDateString('ar-SA'),
+        'تاريخ الإنشاء': new Date(customer.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
         'عدد الاشتراكات': customer.subscriptions?.length || 0,
         'إجمالي المدفوع': customer.invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || inv.amount), 0).toFixed(2) || '0',
         'حالة الاشتراك': customer.subscriptions && customer.subscriptions.length > 0 ? 'مشترك' : 'غير مشترك'
@@ -199,7 +200,7 @@ const Customers: React.FC = () => {
       ];
       ws['!cols'] = colWidths;
 
-      XLSX.writeFile(wb, `العملاء_${new Date().toLocaleDateString('ar-SA')}.xlsx`);
+      XLSX.writeFile(wb, `العملاء_${new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}.xlsx`);
     });
   };
 
@@ -288,10 +289,10 @@ const Customers: React.FC = () => {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 mb-6">
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <User className="w-5 h-5 text-blue-600" />
             </div>
             <div>
@@ -302,8 +303,8 @@ const Customers: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Crown className="w-5 h-5 text-green-600" />
             </div>
             <div>
@@ -316,8 +317,8 @@ const Customers: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-gray-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-gray-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <User className="w-5 h-5 text-gray-600" />
             </div>
             <div>
@@ -412,13 +413,13 @@ const Customers: React.FC = () => {
                   >
                     <Eye className="w-4 h-4" />
                   </button>
-                  <button
+                  <button aria-label="تعديل العميل" title="تعديل العميل"
                     onClick={() => handleEdit(customer)}
                     className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                   >
                     <Edit className="w-4 h-4" />
                   </button>
-                  <button
+                  <button aria-label="حذف العميل" title="حذف العميل"
                     onClick={() => handleDelete(customer.id)}
                     className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                   >
@@ -477,7 +478,7 @@ const Customers: React.FC = () => {
                             </span>
                           </div>
                                                      <div className="text-gray-500 mt-1">
-                             {new Date(subscription.start_date).toLocaleDateString('en-US')} - {new Date(subscription.end_date).toLocaleDateString('en-US')}
+                             {new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')} - {new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                            </div>
                         </div>
                       ))}
@@ -504,7 +505,7 @@ const Customers: React.FC = () => {
                                  {/* تاريخ الانضمام */}
                  <div className="flex items-center justify-between text-sm text-gray-500">
                    <span>انضم في:</span>
-                   <span className="font-medium">{new Date(customer.created_at).toLocaleDateString('en-US')}</span>
+                   <span className="font-medium">{new Date(customer.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                  </div>
                  
                  {/* المنتج المختار */}
@@ -657,7 +658,7 @@ const Customers: React.FC = () => {
                                      <div>
                      <span className="text-sm font-medium text-gray-600">تاريخ الانضمام:</span>
                      <p className="text-gray-800 mt-1">
-                       {new Date(selectedCustomer.created_at).toLocaleDateString('en-US', {
+                       {new Date(selectedCustomer.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                          year: 'numeric',
                          month: 'long',
                          day: 'numeric'
@@ -667,7 +668,7 @@ const Customers: React.FC = () => {
                                      <div>
                      <span className="text-sm font-medium text-gray-600">آخر تحديث:</span>
                      <p className="text-gray-800 mt-1">
-                       {new Date(selectedCustomer.updated_at).toLocaleDateString('en-US', {
+                       {new Date(selectedCustomer.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                          year: 'numeric',
                          month: 'long',
                          day: 'numeric'
@@ -730,11 +731,11 @@ const Customers: React.FC = () => {
                                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
                            <div>
                              <span className="font-medium">تاريخ البداية:</span>
-                             <p>{new Date(subscription.start_date).toLocaleDateString('en-US')}</p>
+                             <p>{new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</p>
                            </div>
                            <div>
                              <span className="font-medium">تاريخ الانتهاء:</span>
-                             <p>{new Date(subscription.end_date).toLocaleDateString('en-US')}</p>
+                             <p>{new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</p>
                            </div>
                          </div>
                       </div>
@@ -823,7 +824,7 @@ const Customers: React.FC = () => {
                           </div>
                           <div>
                             <span className="font-medium">تاريخ البيع:</span>
-                            <p>{new Date(sale.sale_date).toLocaleDateString('en-US')}</p>
+                            <p>{new Date(sale.sale_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</p>
                           </div>
                         </div>
                       </div>

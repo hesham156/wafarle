@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export interface CartItem {
   product_id: string;
@@ -10,111 +10,96 @@ export interface CartItem {
   quantity: number;
 }
 
-export const useCart = () => {
-  const [cart, setCart] = useState<CartItem[]>([]);
+/**
+ * سلة مشتركة على مستوى التطبيق: كل المكونات (المتجر، زر السلة في الشريط العلوي، صفحة الدفع)
+ * ترى نفس الحالة فوراً، وتتزامن بين تبويبات المتصفح عبر localStorage.
+ * الأسعار هنا للعرض فقط — الخادم يعيد حسابها عند الدفع.
+ */
+const STORAGE_KEY = 'subscription_cart';
+const MAX_QTY = 20;
 
-  // تحميل السلة من localStorage عند تحميل الصفحة
-  useEffect(() => {
-    const savedCart = localStorage.getItem('subscription_cart');
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (error) {
-        console.error('خطأ في تحميل السلة:', error);
-        localStorage.removeItem('subscription_cart');
-      }
+const listeners = new Set<() => void>();
+
+function read(): CartItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+let cart: CartItem[] = read();
+
+function setCart(next: CartItem[]) {
+  cart = next;
+  try {
+    if (next.length) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // التخزين غير متاح — تبقى السلة في الذاكرة
+  }
+  listeners.forEach((l) => l());
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) {
+      cart = read();
+      listeners.forEach((l) => l());
     }
-  }, []);
+  });
+}
 
-  // حفظ السلة في localStorage عند التغيير
-  const saveCart = (newCart: CartItem[]) => {
-    setCart(newCart);
-    localStorage.setItem('subscription_cart', JSON.stringify(newCart));
-  };
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
 
-  // إضافة منتج للسلة
-  const addToCart = (item: Omit<CartItem, 'quantity'>, quantity: number = 1) => {
-    const existingItem = cart.find(cartItem => 
-      cartItem.product_id === item.product_id && cartItem.pricing_tier_id === item.pricing_tier_id
-    );
+const same = (a: { product_id: string; pricing_tier_id: string }, productId: string, tierId: string) =>
+  a.product_id === productId && a.pricing_tier_id === tierId;
 
-    let newCart;
-    if (existingItem) {
-      newCart = cart.map(cartItem => 
-        cartItem.product_id === item.product_id && cartItem.pricing_tier_id === item.pricing_tier_id
-          ? { ...cartItem, quantity: cartItem.quantity + quantity }
-          : cartItem
-      );
-    } else {
-      newCart = [...cart, { ...item, quantity }];
-    }
-
-    saveCart(newCart);
-  };
-
-  // إزالة منتج من السلة
-  const removeFromCart = (productId: string, tierId: string) => {
-    const newCart = cart.filter(item => 
-      !(item.product_id === productId && item.pricing_tier_id === tierId)
-    );
-    saveCart(newCart);
-  };
-
-  // تحديث كمية المنتج
-  const updateQuantity = (productId: string, tierId: string, quantity: number) => {
-    if (quantity <= 0) {
-      removeFromCart(productId, tierId);
-      return;
-    }
-
-    const newCart = cart.map(item => 
-      item.product_id === productId && item.pricing_tier_id === tierId
-        ? { ...item, quantity }
-        : item
-    );
-    saveCart(newCart);
-  };
-
-  // مسح السلة
-  const clearCart = () => {
+export const cartActions = {
+  add(item: Omit<CartItem, 'quantity'>, quantity = 1) {
+    const existing = cart.find((c) => same(c, item.product_id, item.pricing_tier_id));
+    setCart(existing
+      ? cart.map((c) => (c === existing ? { ...c, quantity: Math.min(MAX_QTY, c.quantity + quantity) } : c))
+      : [...cart, { ...item, quantity: Math.min(MAX_QTY, quantity) }]);
+  },
+  remove(productId: string, tierId: string) {
+    setCart(cart.filter((c) => !same(c, productId, tierId)));
+  },
+  updateQuantity(productId: string, tierId: string, quantity: number) {
+    if (quantity <= 0) return cartActions.remove(productId, tierId);
+    setCart(cart.map((c) => (same(c, productId, tierId) ? { ...c, quantity: Math.min(MAX_QTY, quantity) } : c)));
+  },
+  /** تحديث الأسعار بعد تسعير الخادم */
+  replace(next: CartItem[]) {
+    setCart(next);
+  },
+  clear() {
     setCart([]);
-    localStorage.removeItem('subscription_cart');
-  };
+  },
+};
 
-  // حساب الإجمالي
-  const getTotal = () => {
-    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
-  };
-
-  // حساب عدد المنتجات
-  const getItemsCount = () => {
-    return cart.reduce((total, item) => total + item.quantity, 0);
-  };
-
-  // التحقق من وجود منتج في السلة
-  const isInCart = (productId: string, tierId: string) => {
-    return cart.some(item => 
-      item.product_id === productId && item.pricing_tier_id === tierId
-    );
-  };
-
-  // الحصول على كمية منتج معين
-  const getItemQuantity = (productId: string, tierId: string) => {
-    const item = cart.find(cartItem => 
-      cartItem.product_id === productId && cartItem.pricing_tier_id === tierId
-    );
-    return item ? item.quantity : 0;
-  };
+export const useCart = () => {
+  const items = useSyncExternalStore(subscribe, () => cart, () => cart);
+  const getTotal = () => items.reduce((t, i) => t + i.price * i.quantity, 0);
+  const getItemsCount = () => items.reduce((t, i) => t + i.quantity, 0);
 
   return {
-    cart,
-    addToCart,
-    removeFromCart,
-    updateQuantity,
-    clearCart,
+    cart: items,
+    addToCart: cartActions.add,
+    removeFromCart: cartActions.remove,
+    updateQuantity: cartActions.updateQuantity,
+    replaceCart: cartActions.replace,
+    clearCart: cartActions.clear,
     getTotal,
+    getCartTotal: getTotal,
     getItemsCount,
-    isInCart,
-    getItemQuantity
+    isInCart: (productId: string, tierId: string) => items.some((i) => same(i, productId, tierId)),
+    getItemQuantity: (productId: string, tierId: string) => items.find((i) => same(i, productId, tierId))?.quantity ?? 0,
+    maxQuantity: MAX_QTY,
   };
 };

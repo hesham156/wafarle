@@ -2,14 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import Notifier from './components/ui/Notifier';
 import AuthPage from './components/Auth/AuthPage';
 import CustomerAuthPage from './components/Customer/CustomerAuthPage';
+import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import CustomerLayout from './components/Customer/CustomerLayout';
 import CustomerDashboard from './components/Customer/CustomerDashboard';
 import CustomerSubscriptions from './components/Customer/CustomerSubscriptions';
 import CustomerInvoices from './components/Customer/CustomerInvoices';
 import SubscriptionRequest from './components/Customer/SubscriptionRequest';
-import Store from './components/Customer/Store';
 import Checkout from './components/Customer/Checkout';
 import PaymentSuccess from './components/Customer/PaymentSuccess';
 import CustomerProfile from './components/Customer/CustomerProfile';
@@ -32,7 +33,7 @@ import CustomerAccounts from './components/CustomerAccounts';
 const AppContent: React.FC = () => {
   const { user, loading, userType } = useAuth();
   const [currentPage, setCurrentPage] = useState('dashboard');
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(() => window.location.pathname.startsWith('/admin'));
 
   // تحديد نوع المستخدم بناءً على URL
   useEffect(() => {
@@ -75,7 +76,26 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  if (loading) {
+  // بعد تسجيل الدخول/إنشاء الحساب من /login أو /signup: إلى صفحة الدفع إن بدأ الزائر شراءً من الرئيسية، وإلا للوحة
+  useEffect(() => {
+    if (!user || isAdmin || userType !== 'customer') return;
+    if (currentPage !== 'login' && currentPage !== 'signup') return;
+    let target = 'dashboard';
+    try {
+      if (sessionStorage.getItem(AFTER_AUTH_KEY) === 'checkout') target = 'checkout';
+      sessionStorage.removeItem(AFTER_AUTH_KEY);
+    } catch {
+      // sessionStorage غير متاح
+    }
+    setCurrentPage(target);
+    window.history.replaceState({}, '', target === 'dashboard' ? '/' : `/${target}`);
+  }, [user, userType, isAdmin, currentPage]);
+
+  // ⚠️ مؤقت: تجاوز تسجيل الدخول للوحة الإدارة أثناء التطوير فقط (npm run dev)
+  // احذف هذا السطر وشرط bypassAdminAuth أدناه عند الانتهاء
+  const bypassAdminAuth = import.meta.env.DEV && window.location.pathname.startsWith('/admin');
+
+  if (loading && !bypassAdminAuth) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -86,22 +106,21 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (!user) {
-    return isAdmin ? <AuthPage /> : <CustomerAuthPage />;
-  }
-
-  // التحقق من تطابق نوع المستخدم مع الصفحة المطلوبة
-  if (isAdmin && userType === 'customer') {
+  if (bypassAdminAuth) {
+    // تخطي جميع فحوصات المصادقة (مؤقت)
+  } else if (!user) {
+    if (isAdmin) return <AuthPage />;
+    // زائر: الرئيسية العامة، أو صفحة الدخول/التسجيل
+    if (currentPage === 'dashboard') return <LandingPage />;
+    if (currentPage === 'signup') return <CustomerAuthPage initialMode="signup" />;
+    return <CustomerAuthPage initialMode="login" />;
+  } else if (isAdmin && userType === 'customer') {
     // عميل يحاول الوصول لصفحة الإدارة
     return <CustomerAuthPage />;
-  }
-  
-  if (!isAdmin && userType === 'admin') {
+  } else if (!isAdmin && userType === 'admin') {
     // مدير يحاول الوصول لصفحة العملاء
     return <AuthPage />;
-  }
-  
-  if (userType === 'unknown') {
+  } else if (userType === 'unknown') {
     // نوع مستخدم غير معروف
     return isAdmin ? <AuthPage /> : <CustomerAuthPage />;
   }
@@ -109,10 +128,10 @@ const AppContent: React.FC = () => {
     switch (currentPage) {
       case 'dashboard':
         return <CustomerDashboard onPageChange={handlePageChange} />;
+      // متجر واحد ('store' القديم يؤدي لنفس الصفحة)
       case 'services':
-        return <ServicesPage onPageChange={handlePageChange} />;
       case 'store':
-        return <Store onPageChange={handlePageChange} />;
+        return <ServicesPage onPageChange={handlePageChange} />;
       case 'subscriptions':
         return <CustomerSubscriptions onPageChange={handlePageChange} />;
       case 'request-subscription':
@@ -183,7 +202,8 @@ function App() {
     <ErrorBoundary>
       <PayPalScriptProvider 
         options={{
-          clientId: "AUfS4VYq_LdTbHZvGmCtRumhpzRjsmkMX760IKrHoISf87UhgLND-UAA7aswSDXCDwXxFv0KqisHEpXc",
+          // Client ID عام (ليس سراً)؛ السر في الخادم فقط
+          clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || 'test',
           currency: "USD",
           intent: "capture",
           locale: "ar_EG"
@@ -192,6 +212,7 @@ function App() {
         <AuthProvider>
           <AppContent />
         </AuthProvider>
+        <Notifier />
       </PayPalScriptProvider>
     </ErrorBoundary>
   );

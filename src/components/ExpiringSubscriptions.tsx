@@ -16,6 +16,7 @@ import {
   Bell
 } from 'lucide-react';
 import { useSubscriptions, useInvoices } from '../hooks/useSupabase';
+import { supabase } from '../lib/supabase';
 import { Subscription } from '../types';
 
 const ExpiringSubscriptions: React.FC = () => {
@@ -138,28 +139,11 @@ const ExpiringSubscriptions: React.FC = () => {
         return;
       }
 
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-expiry-notifications`;
-      
-      if (!apiUrl || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-        setNotificationResult('❌ خطأ في إعدادات النظام');
-        setSendingNotifications(false);
-        return;
-      }
+      const { data: result, error: invokeError } = await supabase.functions.invoke('send-expiry-notifications');
 
-      const headers = {
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      };
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({})
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
+      if (invokeError || !result) {
+        setNotificationResult(`❌ خطأ: ${invokeError?.message || 'استجابة غير متوقعة'}`);
+      } else if (result.success) {
         setNotificationResult(`✅ تم الإرسال بنجاح! ${result.message}`);
       } else {
         setNotificationResult(`❌ خطأ: ${result.error}`);
@@ -245,10 +229,10 @@ const ExpiringSubscriptions: React.FC = () => {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <AlertTriangle className="w-5 h-5 text-red-600" />
             </div>
             <div>
@@ -259,8 +243,8 @@ const ExpiringSubscriptions: React.FC = () => {
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <XCircle className="w-5 h-5 text-red-600" />
             </div>
             <div>
@@ -271,8 +255,8 @@ const ExpiringSubscriptions: React.FC = () => {
         </div>
 
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-orange-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-orange-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <AlertTriangle className="w-5 h-5 text-orange-600" />
             </div>
             <div>
@@ -283,8 +267,8 @@ const ExpiringSubscriptions: React.FC = () => {
         </div>
 
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-yellow-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-yellow-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Clock className="w-5 h-5 text-yellow-600" />
             </div>
             <div>
@@ -295,8 +279,8 @@ const ExpiringSubscriptions: React.FC = () => {
         </div>
 
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <DollarSign className="w-5 h-5 text-green-600" />
             </div>
             <div>
@@ -419,7 +403,7 @@ const ExpiringSubscriptions: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center text-sm text-gray-900">
                         <Calendar className="w-4 h-4 ml-2" />
-                        {new Date(subscription.end_date).toLocaleDateString('ar-SA')}
+                        {new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

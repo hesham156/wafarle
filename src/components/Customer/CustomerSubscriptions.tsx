@@ -240,7 +240,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
         <div className="flex gap-3">
           <button
             onClick={() => onPageChange('request-subscription')}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center"
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center"
           >
             <CreditCard className="w-4 h-4 ml-2" />
             طلب اشتراك جديد
@@ -256,10 +256,10 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <CheckCircle className="w-5 h-5 text-green-600" />
             </div>
             <div>
@@ -272,8 +272,8 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-red-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <AlertTriangle className="w-5 h-5 text-red-600" />
             </div>
             <div>
@@ -286,8 +286,8 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
         </div>
         
         <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg ml-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
+            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
               <Package className="w-5 h-5 text-blue-600" />
             </div>
             <div>
@@ -306,7 +306,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
           <p className="text-gray-600 mb-6">لم تقم بطلب أي اشتراكات بعد</p>
           <button 
             onClick={() => onPageChange('request-subscription')}
-            className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors"
+            className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
           >
             طلب اشتراك جديد
           </button>
@@ -353,11 +353,11 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-600">تاريخ البداية:</span>
-                      <span className="font-medium">{new Date(subscription.start_date).toLocaleDateString('ar-SA')}</span>
+                      <span className="font-medium">{new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-gray-600">تاريخ الانتهاء:</span>
-                      <span className="font-medium">{new Date(subscription.end_date).toLocaleDateString('ar-SA')}</span>
+                      <span className="font-medium">{new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                     </div>
                     {subscription.status === 'active' && (
                       <div className="flex items-center justify-between">
@@ -432,7 +432,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                     <span className="font-medium text-blue-900">تاريخ البداية</span>
                   </div>
                   <p className="text-lg text-blue-800">
-                    {new Date(selectedSubscription.start_date).toLocaleDateString('ar-SA', {
+                    {new Date(selectedSubscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                       weekday: 'long',
                       year: 'numeric',
                       month: 'long',
@@ -447,7 +447,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                     <span className="font-medium text-purple-900">تاريخ الانتهاء</span>
                   </div>
                   <p className="text-lg text-purple-800">
-                    {new Date(selectedSubscription.end_date).toLocaleDateString('ar-SA', {
+                    {new Date(selectedSubscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                       weekday: 'long',
                       year: 'numeric',
                       month: 'long',
