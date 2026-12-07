@@ -32,9 +32,16 @@ export default {
         blue: brand,
         indigo: brand,
         gray: colors.slate,
+        // ألوان الصفحة الرئيسية العامة (من تصميم Figma)
+        navy: { DEFAULT: '#04183A', 800: '#0A2447', 700: '#0D2C55' },
+        mint: { DEFAULT: '#38DFAE', 500: '#1DC292', 600: '#11B57C' },
       },
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', 'system-ui', '-apple-system', '"Segoe UI"', 'Tahoma', 'sans-serif'],
+        // خط العناوين في التصميم هو VEXA (تجاري). يُستخدم إن كان متاحاً، وإلا Reem Kufi كبديل مجاني قريب
+        display: ['VEXA', '"Reem Kufi"', '"IBM Plex Sans Arabic"', 'sans-serif'],
+        alexandria: ['Alexandria', '"IBM Plex Sans Arabic"', 'sans-serif'],
+        numbers: ['"Wendy One"', 'sans-serif'],
       },
       borderRadius: {
         lg: '0.625rem',

@@ -1,53 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Package, FileText, Palette, MessageSquare, Music, Tv, Paintbrush2,
-  ShieldCheck, CreditCard, LayoutDashboard, BellRing, Check, ChevronDown,
-  UserPlus, MousePointerClick, Wallet, Mail, Phone, LogIn, Loader2, Star, ArrowLeft,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Menu, X, ShoppingCart, LogIn, Search, Mail, Phone, Loader2, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { cartActions } from '../../hooks/useCart';
-
-interface Tier {
-  id: string;
-  name: string;
-  price: number;
-  original_price?: number | null;
-  duration_months: number;
-  is_recommended: boolean;
-}
-
-interface Product {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  features: string[];
-  icon: string;
-  color: string;
-  is_popular: boolean;
-  available_slots: number;
-  pricing_tiers: Tier[];
-}
-
-const icons: Record<string, React.ComponentType<{ className?: string }>> = {
-  Package, FileText, Palette, MessageSquare, Music, Tv, Paintbrush2,
-};
-
-// نفس الألوان المتاحة في نموذج المنتجات (أي قيمة أخرى تُستبدل بلون الهوية)
-const allowedColors = new Set([
-  'from-blue-600 to-blue-800', 'from-purple-600 to-pink-600', 'from-green-500 to-emerald-600',
-  'from-red-600 to-red-800', 'from-cyan-400 to-blue-500', 'from-orange-500 to-red-500',
-]);
-
-const categoryNames: Record<string, string> = {
-  productivity: 'الإنتاجية',
-  design: 'التصميم',
-  ai: 'الذكاء الاصطناعي',
-  entertainment: 'الترفيه',
-};
-
-const SUPPORT_EMAIL = 'support@wafarle.com';
-const SUPPORT_PHONE = '+966123456789';
+import { cartActions, useCart } from '../../hooks/useCart';
+import Logo from './landing/Logo';
+import ProductCard from './landing/ProductCard';
+import ProductModal from './landing/ProductModal';
+import { IMAGES, FEATURED, FEATURES, STEPS, SUPPORT_EMAIL, SUPPORT_PHONE } from './landing/content';
+import type { Product, Tier } from './landing/types';
 
 /** تنقل داخل التطبيق بدون إعادة تحميل (App يستمع لـ popstate) */
 export function navigate(path: string) {
@@ -58,27 +17,81 @@ export function navigate(path: string) {
 
 export const AFTER_AUTH_KEY = 'wafarle.afterAuth';
 
-const durationLabel = (m: number) => (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهراً`);
+const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
-function Logo() {
+// أقنعة التلاشي من التصميم (hero-mask.svg و banner-mask.svg)
+const HERO_MASK: React.CSSProperties = {
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 66.9%, rgba(0,0,0,0.08) 91.6%, transparent 96.2%)',
+  maskImage: 'linear-gradient(to bottom, #000 66.9%, rgba(0,0,0,0.08) 91.6%, transparent 96.2%)',
+};
+const BANNER_MASK: React.CSSProperties = {
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 75.5%, transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, #000 75.5%, transparent 100%)',
+};
+
+/** زر نعناعي بسهم (نمط التصميم) */
+const MintButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'sm' | 'md' | 'lg' }> = ({
+  size = 'md', className = '', children, ...rest
+}) => {
+  const sizes = {
+    sm: 'px-4 py-2 text-[13px] rounded-[10px] gap-2',
+    md: 'px-6 py-2.5 text-base rounded-xl gap-3',
+    lg: 'px-8 sm:px-10 py-3 text-lg sm:text-[22px] rounded-[17px] gap-4',
+  };
   return (
-    <a href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="flex items-center gap-2" aria-label="wafarle — الرئيسية">
-      <img src="/favicon.svg" alt="" className="w-9 h-9" />
-      <span className="text-xl font-bold text-gray-900 tracking-tight" dir="ltr">wafarle</span>
-    </a>
+    <button
+      {...rest}
+      className={`inline-flex items-center justify-center bg-mint text-navy font-display hover:bg-mint-500 transition-colors ${sizes[size]} ${className}`}
+    >
+      {children}
+      <img src={size === 'sm' ? IMAGES.arrowDarkSm : IMAGES.arrowDark} alt="" aria-hidden="true" className={`rotate-180 ${size === 'sm' ? 'w-3.5' : 'w-5'}`} />
+    </button>
   );
-}
+};
+
+/** عنوان قسم: سطر نعناعي صغير + عنوان + وصف */
+const SectionTitle: React.FC<{ kicker?: string; title: React.ReactNode; sub?: string; align?: 'center' | 'start' }> = ({
+  kicker, title, sub, align = 'center',
+}) => (
+  <div className={align === 'center' ? 'text-center' : 'text-center lg:text-right'}>
+    {kicker && <p className="font-display text-mint text-lg sm:text-2xl lg:text-[32px] leading-[1.6]">{kicker}</p>}
+    <h2 className="font-display text-white text-2xl sm:text-3xl lg:text-[35px] leading-[1.6]">{title}</h2>
+    {sub && <p className="font-display text-white/50 text-base sm:text-lg lg:text-[22px] leading-[1.7] mt-1">{sub}</p>}
+  </div>
+);
+
+/** بانر بعرض المحتوى مع حد نعناعي علوي (نمط Frame 59 في التصميم) */
+const Banner: React.FC<{ image: string; children: React.ReactNode; label: string }> = ({ image, children, label }) => (
+  <section className="max-w-[1520px] mx-auto px-4 sm:px-6" aria-label={label}>
+    <div className="relative overflow-hidden rounded-[28px] lg:rounded-[50px] border border-mint/80 aspect-[1520/676] min-h-[220px]" style={BANNER_MASK}>
+      <img src={image} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+      <div className="relative h-full">{children}</div>
+    </div>
+  </section>
+);
+
+const glowText = { textShadow: '0 2px 4px #38dfae' };
+
 
 const LandingPage: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [category, setCategory] = useState('all');
+  const [query, setQuery] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileSearch, setMobileSearch] = useState(false);
+  const [openProduct, setOpenProduct] = useState<Product | null>(null);
+  const [openFaq, setOpenFaq] = useState(0);
+  const { getItemsCount } = useCart();
+  const cartCount = getItemsCount();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const closeProduct = useCallback(() => setOpenProduct(null), []);
 
   useEffect(() => {
     supabase
       .from('products')
-      .select('id, name, description, category, features, icon, color, is_popular, available_slots, pricing_tiers(id, name, price, original_price, duration_months, is_recommended)')
+      .select('id, name, description, category, features, icon, color, is_popular, available_slots, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended)')
       .order('is_popular', { ascending: false })
       .order('name')
       .then(({ data, error }) => {
@@ -88,15 +101,13 @@ const LandingPage: React.FC = () => {
       });
   }, []);
 
-  const categories = useMemo(
-    () => [...new Set(products.map((p) => p.category).filter(Boolean))],
-    [products],
-  );
-  const shown = category === 'all' ? products : products.filter((p) => p.category === category);
-  const lowestPrice = useMemo(() => {
-    const prices = products.flatMap((p) => p.pricing_tiers.map((t) => Number(t.price))).filter((n) => n > 0);
-    return prices.length ? Math.min(...prices) : null;
-  }, [products]);
+  const matches = (p: Product) => {
+    const q = query.trim().toLowerCase();
+    return !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
+  };
+  const allShown = useMemo(() => products.filter(matches), [products, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  const designProducts = useMemo(() => products.filter((p) => p.category === 'design'), [products]);
+  const aiProducts = useMemo(() => products.filter((p) => p.category === 'ai'), [products]);
 
   const subscribe = (product: Product, tier: Tier) => {
     cartActions.add({
@@ -111,333 +122,448 @@ const LandingPage: React.FC = () => {
     navigate('/signup');
   };
 
-  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  /** «عرض الاشتراك» في الكروت المميزة: يفتح المنتج المطابق، وإلا يبحث عنه في القائمة */
+  const openFeatured = (search: string) => {
+    const p = products.find((x) => x.name.toLowerCase().includes(search) || (x.name + ' ' + x.description).toLowerCase().includes(search));
+    if (p) setOpenProduct(p);
+    else {
+      setQuery(search);
+      scrollToId('plans');
+    }
+  };
+
+  const productNames = products.map((p) => p.name);
+  const faqs = [
+    {
+      q: 'إيش الاشتراكات المتوفرة في وفرلي؟',
+      a: productNames.length
+        ? `حالياً نوفر: ${productNames.join('، ')}. وتجد تفاصيل كل اشتراك وباقاته في قسم «الاشتراكات».`
+        : 'تجد جميع الاشتراكات المتوفرة وتفاصيلها في قسم «الاشتراكات» بهذه الصفحة.',
+    },
+    {
+      q: 'كيف أختار الاشتراك المناسب؟',
+      a: 'اضغط على أي خدمة لترى باقاتها ومدة كل باقة وسعرها، ثم اختر المدة التي تناسب استخدامك. وإن احتجت مساعدة في الاختيار تواصل معنا.',
+    },
+    {
+      q: 'وين ألاقي الأسعار ومدد الاشتراك؟',
+      a: 'في قسم «الاشتراكات»: اضغط على أي خدمة لعرض باقاتها ومددها وأسعارها بالريال قبل الطلب.',
+    },
+  ];
+
+  const navLinks = [
+    { label: 'الاشتراكات', id: 'plans' },
+    { label: 'كيف يعمل', id: 'how' },
+    { label: 'الأسئلة الشائعة', id: 'faq' },
+  ];
+
+  const grid = (list: Product[], limit?: number) => (
+    <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
+      {(limit ? list.slice(0, limit) : list).map((p) => (
+        <div key={p.id} className="basis-[calc(50%-0.375rem)] sm:basis-[calc(50%-0.5rem)] lg:basis-[calc(25%-0.75rem)] max-w-[369px]">
+          <ProductCard product={p} onOpen={setOpenProduct} />
+        </div>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-white text-gray-800" dir="rtl">
+    <div className="relative min-h-screen bg-navy text-white overflow-x-hidden font-display" dir="rtl">
       {/* ===== الشريط العلوي ===== */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-gray-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Logo />
-          <nav className="hidden md:flex items-center gap-7 text-sm text-gray-600" aria-label="أقسام الصفحة">
-            <button onClick={() => scrollTo('plans')} className="hover:text-gray-900">الباقات</button>
-            <button onClick={() => scrollTo('how')} className="hover:text-gray-900">كيف يعمل</button>
-            <button onClick={() => scrollTo('faq')} className="hover:text-gray-900">الأسئلة الشائعة</button>
-          </nav>
-          <div className="flex items-center gap-2">
+      <header className="absolute top-0 inset-x-0 z-30">
+        {/* القوس الفاتح أعلى الصفحة (Ellipse 469) */}
+        <div aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 -top-[160px] w-[115%] h-[280px] lg:h-[325px] rounded-[50%] bg-navy-800/90 border-b border-white/5" />
+        <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 pt-4 lg:pt-7 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-6">
             <button
-              onClick={() => navigate('/login')}
-              className="px-3 sm:px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-lg flex items-center gap-1.5"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="w-11 h-11 lg:w-[60px] lg:h-[59px] rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700"
+              aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+              aria-expanded={menuOpen}
             >
-              <LogIn className="w-4 h-4 sm:hidden" />
-              <span>دخول</span>
+              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+            <a href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label="وفرلي — الرئيسية">
+              <Logo />
+            </a>
+          </div>
+
+          {/* البحث (سطح المكتب) */}
+          <label className="hidden lg:flex relative items-center w-[540px] max-w-[36vw] h-[65px] rounded-[11px] bg-navy-800 border border-white/50">
+            <span className="sr-only">ابحث عن الاشتراك</span>
+            <input
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); if (e.target.value) scrollToId('plans'); }}
+              placeholder="ابحث عن الاشتراك"
+              className="w-full h-full bg-transparent px-6 text-[22px] text-white placeholder:text-white/40 outline-none"
+              type="search"
+            />
+            <img src={IMAGES.search} alt="" aria-hidden="true" className="absolute left-5 w-5 h-5" />
+          </label>
+
+          <div className="flex items-center gap-1 sm:gap-2">
+            <button onClick={() => { setMobileSearch((v) => !v); setTimeout(() => searchRef.current?.focus(), 50); }} className="lg:hidden w-11 h-11 flex items-center justify-center text-white" aria-label="بحث">
+              <Search className="w-5 h-5" />
+            </button>
+            <button onClick={() => navigate('/login')} className="w-11 h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint" aria-label="تسجيل الدخول" title="تسجيل الدخول">
+              <LogIn className="w-5 h-5" />
             </button>
             <button
-              onClick={() => navigate('/signup')}
-              className="px-3 sm:px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+              onClick={() => (cartCount ? navigate('/signup') : scrollToId('plans'))}
+              className="relative w-11 h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint"
+              aria-label={cartCount ? `السلة: ${cartCount}` : 'السلة فارغة'}
             >
-              إنشاء حساب
+              <ShoppingCart className="w-5 h-5" />
+              {cartCount > 0 && (
+                <span className="absolute top-1 left-1 min-w-[20px] h-5 px-1 rounded-full bg-mint text-navy text-[11px] font-bold flex items-center justify-center">{cartCount}</span>
+              )}
+            </button>
+            <button onClick={() => navigate('/signup')} className="hidden sm:inline-flex items-center h-11 lg:h-[49px] px-5 lg:px-7 rounded-lg bg-mint text-navy text-base lg:text-[21px] hover:bg-mint-500">
+              اشترك الآن
             </button>
           </div>
         </div>
+
+        {mobileSearch && (
+          <div className="relative lg:hidden px-4 mt-3">
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); if (e.target.value) scrollToId('plans'); }}
+              placeholder="ابحث عن الاشتراك"
+              aria-label="ابحث عن الاشتراك"
+              className="w-full h-12 rounded-xl bg-navy-800 border border-white/50 px-4 text-white placeholder:text-white/40 outline-none"
+              type="search"
+            />
+          </div>
+        )}
+
+        {menuOpen && (
+          <nav className="relative mx-4 sm:mx-6 mt-3 max-w-xs rounded-2xl bg-navy-800 border border-white/15 p-2 shadow-2xl" aria-label="أقسام الصفحة">
+            {navLinks.map((l) => (
+              <button key={l.id} onClick={() => { setMenuOpen(false); scrollToId(l.id); }} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-lg">
+                {l.label}
+              </button>
+            ))}
+            <hr className="border-white/10 my-1" />
+            <button onClick={() => navigate('/login')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-lg">تسجيل الدخول</button>
+            <button onClick={() => navigate('/signup')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-lg text-mint">إنشاء حساب</button>
+          </nav>
+        )}
       </header>
 
       <main>
-        {/* ===== البداية ===== */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-blue-50 via-white to-white">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-24 grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold mb-5">
-                <ShieldCheck className="w-4 h-4" />
-                دفع آمن عبر PayPal
-              </span>
-              <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 leading-tight">
-                اشتراكاتك الرقمية
-                <br />
-                <span className="text-blue-600">بسعر أوفر</span>
+        {/* ===== البانر الرئيسي ===== */}
+        <section className="relative lg:min-h-[1000px] pt-24 lg:pt-0 overflow-hidden">
+          <img
+            src={IMAGES.heroBg}
+            alt=""
+            aria-hidden="true"
+            className="lg:absolute lg:top-[90px] lg:left-1/2 lg:-translate-x-[46%] lg:w-[2290px] lg:max-w-none w-full aspect-[2290/1040] object-cover object-left lg:rounded-[55px]"
+            style={HERO_MASK}
+          />
+          <div className="relative max-w-[1520px] mx-auto px-4 sm:px-6 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
+            <div className="text-center lg:text-right lg:max-w-[701px] lg:mr-0 lg:ml-auto">
+              <h1 className="text-[40px] sm:text-6xl lg:text-[77px] leading-[1.5] lg:leading-[1.65]">
+                <span className="block">مرحبـــا فـــي عالــــم</span>
+                <span className="relative inline-block">
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-[0.18em] h-[0.5em] bg-mint-600 -z-0" />
+                  <span className="relative">وفــــرلــــــــي</span>
+                </span>
               </h1>
-              <p className="mt-5 text-lg text-gray-600 leading-relaxed max-w-xl">
-                اشترك في أشهر الخدمات الرقمية من خلال حسابات مشتركة بأسعار أقل، وادفع بالبطاقة بأمان،
-                وتابع اشتراكاتك وفواتيرك من مكان واحد.
+              <ul className="mt-5 lg:mt-7 space-y-2 lg:space-y-3 text-lg sm:text-2xl lg:text-[28px] inline-block text-right">
+                <li className="flex items-center gap-3"><img src={IMAGES.heroBullet1} alt="" aria-hidden="true" className="w-[18px] lg:w-[23px]" /> اكتشف أقوى الاشتراكات الرقمية بأفضل الأسعار</li>
+                <li className="flex items-center gap-3"><img src={IMAGES.heroBullet2} alt="" aria-hidden="true" className="w-[18px] lg:w-[23px]" /> تفعيل فوري وخدمة دعم على مدار الساعة</li>
+              </ul>
+              <div className="mt-7 lg:mt-9">
+                <MintButton size="lg" onClick={() => scrollToId('plans')}>اطلــب الآن</MintButton>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== كل ما تحتاجه، بثقة تامة ===== */}
+        <section className="relative max-w-[1520px] mx-auto px-4 sm:px-6 py-16 lg:py-28">
+          <div className="grid lg:grid-cols-[1fr_auto] gap-10 lg:gap-16 items-center">
+            <div className="text-center lg:text-right lg:max-w-[480px]">
+              <h2 className="text-4xl sm:text-5xl lg:text-[56px] leading-[1.5]">
+                كـــل مـــا تحتاجـــه،
+                <br />
+                <span className="text-mint">بثقــة تامـــة</span>
+              </h2>
+              <p className="mt-4 text-white/80 text-base lg:text-lg leading-[1.9]">
+                نجعل شراء الاشتراكات الرقمية بسيطًا وآمنًا وخاليًا من المتاعب. من التسليم السريع إلى الدعم الموثوق، كل خطوة مصممة لتوفير تجربة سلسة من الدفع إلى التفعيل.
               </p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={() => scrollTo('plans')}
-                  className="px-6 py-3.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2"
-                >
-                  تصفح الباقات
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => navigate('/signup')}
-                  className="px-6 py-3.5 rounded-xl bg-white text-gray-800 font-semibold border border-gray-200 hover:border-gray-300 hover:bg-gray-50"
-                >
-                  إنشاء حساب برقم جوالك
-                </button>
-              </div>
-              {lowestPrice !== null && (
-                <p className="mt-5 text-sm text-gray-500">
-                  الباقات تبدأ من <span className="font-semibold text-gray-800">{lowestPrice} ر.س</span>
-                </p>
-              )}
+              <button
+                onClick={() => scrollToId('plans')}
+                className="mt-7 inline-flex items-center gap-4 h-[61px] px-10 rounded-xl border border-mint text-white text-xl hover:bg-mint/10"
+              >
+                ابدأ الآن
+                <span aria-hidden="true" className="text-mint text-2xl leading-none">←</span>
+              </button>
             </div>
-
-            {/* معاينة من المنتجات الحقيقية */}
-            <div className="relative hidden lg:block" aria-hidden="true">
-              <div className="absolute -inset-8 bg-blue-200/30 blur-3xl rounded-full" />
-              <div className="relative space-y-3 max-w-sm mr-auto">
-                {(products.length ? products.slice(0, 3) : [null, null, null]).map((p, i) => {
-                  const Icon = p ? icons[p.icon] || Package : Package;
-                  const color = p && allowedColors.has(p.color) ? p.color : 'from-blue-600 to-blue-800';
-                  const from = p ? Math.min(...p.pricing_tiers.map((t) => Number(t.price))) : null;
-                  return (
-                    <div
-                      key={p?.id || i}
-                      className={`bg-white rounded-2xl shadow-xl border border-gray-100 p-4 flex items-center gap-4 ${i === 1 ? 'translate-x-8' : ''}`}
-                    >
-                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-white`}>
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        {p ? (
-                          <>
-                            <p className="font-semibold text-gray-900 truncate">{p.name}</p>
-                            <p className="text-xs text-gray-500">{categoryNames[p.category] || p.category}</p>
-                          </>
-                        ) : (
-                          <div className="space-y-2"><div className="h-3 w-24 bg-gray-100 rounded" /><div className="h-2.5 w-16 bg-gray-100 rounded" /></div>
-                        )}
-                      </div>
-                      {from !== null && <span className="text-sm font-bold text-blue-600 whitespace-nowrap">{from} ر.س</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ===== الباقات (من قاعدة البيانات) ===== */}
-        <section id="plans" className="py-16 sm:py-20 scroll-mt-16">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="text-center max-w-2xl mx-auto mb-10">
-              <h2 className="text-3xl font-bold text-gray-900">الباقات المتاحة</h2>
-              <p className="mt-3 text-gray-600">اختر الخدمة والمدة المناسبة، وأكمل الطلب بعد إنشاء حسابك.</p>
-            </div>
-
-            {categories.length > 1 && (
-              <div className="flex flex-wrap justify-center gap-2 mb-8" role="tablist" aria-label="تصنيف الباقات">
-                {['all', ...categories].map((c) => (
-                  <button
-                    key={c}
-                    role="tab"
-                    aria-selected={category === c}
-                    onClick={() => setCategory(c)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                      category === c ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
-                    {c === 'all' ? 'الكل' : categoryNames[c] || c}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {loading ? (
-              <div className="flex items-center justify-center py-16 text-gray-500 gap-2">
-                <Loader2 className="w-5 h-5 animate-spin" /> جاري تحميل الباقات...
-              </div>
-            ) : loadError ? (
-              <p className="text-center py-16 text-gray-500">تعذر تحميل الباقات الآن. حاول تحديث الصفحة.</p>
-            ) : shown.length === 0 ? (
-              <div className="text-center py-16">
-                <Package className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                <p className="text-gray-500">لا توجد باقات متاحة حالياً. تواصل معنا لمعرفة الجديد.</p>
-              </div>
-            ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {shown.map((p) => {
-                  const Icon = icons[p.icon] || Package;
-                  const color = allowedColors.has(p.color) ? p.color : 'from-blue-600 to-blue-800';
-                  const available = (p.available_slots ?? 0) > 0;
-                  const tiers = [...p.pricing_tiers].sort((a, b) => a.duration_months - b.duration_months);
-                  return (
-                    <article key={p.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col">
-                      <div className={`bg-gradient-to-br ${color} p-5 text-white relative`}>
-                        {p.is_popular && (
-                          <span className="absolute top-3 left-3 inline-flex items-center gap-1 text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-full">
-                            <Star className="w-3 h-3" /> الأكثر طلباً
-                          </span>
-                        )}
-                        <div className="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center mb-3">
-                          <Icon className="w-6 h-6" />
-                        </div>
-                        <h3 className="text-lg font-bold">{p.name}</h3>
-                        <p className="text-sm text-white/80">{categoryNames[p.category] || p.category}</p>
-                      </div>
-
-                      <div className="p-5 flex-1 flex flex-col">
-                        {p.description && <p className="text-sm text-gray-600 mb-4">{p.description}</p>}
-                        {p.features?.filter(Boolean).length > 0 && (
-                          <ul className="space-y-1.5 mb-5">
-                            {p.features.filter(Boolean).slice(0, 4).map((f, i) => (
-                              <li key={i} className="flex items-start gap-2 text-sm text-gray-700">
-                                <Check className="w-4 h-4 text-green-600 shrink-0 mt-0.5" /> {f}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-
-                        <div className="mt-auto space-y-2">
-                          {tiers.map((t) => (
-                            <div
-                              key={t.id}
-                              className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${t.is_recommended ? 'border-blue-300 bg-blue-50/60' : 'border-gray-200'}`}
-                            >
-                              <div className="min-w-0">
-                                <p className="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                                  {t.name}
-                                  {t.is_recommended && <span className="text-[10px] font-semibold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">موصى بها</span>}
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  {durationLabel(t.duration_months)}
-                                  {!!t.original_price && t.original_price > t.price && (
-                                    <span className="line-through mr-2">{t.original_price} ر.س</span>
-                                  )}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="font-bold text-gray-900 whitespace-nowrap">{Number(t.price)} ر.س</span>
-                                <button
-                                  onClick={() => subscribe(p, t)}
-                                  disabled={!available}
-                                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-500"
-                                  aria-label={available ? `اشترك في ${p.name} — ${t.name}` : `${p.name} غير متاح حالياً`}
-                                >
-                                  {available ? 'اشترك' : 'مكتمل'}
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        {!available && (
-                          <p className="mt-3 text-xs text-orange-700 bg-orange-50 rounded-lg px-3 py-2">
-                            اكتملت المقاعد حالياً. أنشئ حساباً وقدّم طلباً لنبلغك عند التوفر.
-                          </p>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* ===== كيف يعمل ===== */}
-        <section id="how" className="py-16 sm:py-20 bg-gray-50 scroll-mt-16">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">كيف يعمل؟</h2>
-            <ol className="grid md:grid-cols-3 gap-6">
-              {[
-                { icon: MousePointerClick, title: 'اختر الباقة', text: 'تصفح الخدمات واختر المدة التي تناسبك.' },
-                { icon: UserPlus, title: 'أنشئ حسابك', text: 'سجّل برقم جوالك خلال أقل من دقيقة، والبريد اختياري.' },
-                { icon: Wallet, title: 'ادفع وتابع', text: 'ادفع بالبطاقة عبر PayPal، وتابع اشتراكك وفواتيرك من لوحتك.' },
-              ].map((s, i) => (
-                <li key={s.title} className="bg-white rounded-2xl p-6 border border-gray-200">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">{i + 1}</span>
-                    <s.icon className="w-5 h-5 text-blue-600" />
+            <div className="grid sm:grid-cols-2 gap-4 lg:gap-[18px] lg:w-[878px]">
+              {FEATURES.map((f) => (
+                <div key={f.title} className="relative overflow-hidden rounded-[25px] bg-navy-800 border border-[rgba(191,193,206,0.1)] p-6 lg:p-7 min-h-[180px] lg:h-[208px] flex items-start gap-4">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-xl text-white">{f.title}</h3>
+                    <p className="mt-3 text-[13px] lg:text-[11px] leading-[1.6] text-white/50 font-sans">{f.text}</p>
                   </div>
-                  <h3 className="font-bold text-gray-900 mb-1">{s.title}</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">{s.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* ===== لماذا وفرلي ===== */}
-        <section className="py-16 sm:py-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">لماذا wafarle؟</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {[
-                { icon: Wallet, title: 'أسعار أوفر', text: 'تشارك الحساب مع آخرين فتدفع جزءاً من السعر الكامل.' },
-                { icon: CreditCard, title: 'دفع آمن بالبطاقة', text: 'الدفع عبر PayPal بالفيزا أو الماستركارد، ولا تحتاج حساب PayPal.' },
-                { icon: LayoutDashboard, title: 'كل شيء في لوحة واحدة', text: 'اشتراكاتك وتواريخ انتهائها وفواتيرك في مكان واحد.' },
-                { icon: BellRing, title: 'تنبيه قبل الانتهاء', text: 'نذكّرك قبل انتهاء اشتراكك حتى لا تنقطع الخدمة.' },
-              ].map((f) => (
-                <div key={f.title} className="text-center sm:text-right">
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4 mx-auto sm:mx-0">
-                    <f.icon className="w-6 h-6" />
+                  <div className="relative w-[82px] h-[82px] shrink-0 mt-2">
+                    <img src={IMAGES.featureGlow} alt="" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[191px] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+                    <img src={f.icon} alt="" aria-hidden="true" className="relative w-full h-full object-contain p-2" />
                   </div>
-                  <h3 className="font-bold text-gray-900 mb-1.5">{f.title}</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">{f.text}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ===== الأسئلة الشائعة ===== */}
-        <section id="faq" className="py-16 sm:py-20 bg-gray-50 scroll-mt-16">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6">
-            <h2 className="text-3xl font-bold text-gray-900 text-center mb-10">الأسئلة الشائعة</h2>
-            <div className="space-y-3">
-              {[
-                { q: 'كيف أدفع؟', a: 'بعد اختيار الباقة وإنشاء حسابك تنتقل لصفحة الدفع، وتدفع بالبطاقة عبر PayPal. المبلغ يُعرض بالريال ويُحوَّل للدولار عند الدفع.' },
-                { q: 'هل أحتاج حساب PayPal؟', a: 'لا. يمكنك الدفع مباشرة بالفيزا أو الماستركارد دون إنشاء حساب PayPal.' },
-                { q: 'متى يتفعل اشتراكي؟', a: 'يُسجَّل اشتراكك وتصدر فاتورته فور تأكيد الدفع، وتجده في صفحة «اشتراكاتي».' },
-                { q: 'هل يمكنني الطلب بدون دفع إلكتروني؟', a: 'نعم. من لوحتك اختر «طلب اشتراك تقليدي»، وسنراجع طلبك ونتواصل معك لإتمامه.' },
-                { q: 'كيف أتابع تاريخ انتهاء اشتراكي؟', a: 'تظهر تواريخ البداية والانتهاء والأيام المتبقية لكل اشتراك في لوحتك، ونرسل تنبيهاً قبل الانتهاء.' },
-              ].map((item) => (
-                <details key={item.q} className="group bg-white rounded-xl border border-gray-200 open:shadow-sm">
-                  <summary className="flex items-center justify-between gap-4 cursor-pointer list-none p-4 sm:p-5 font-semibold text-gray-900">
-                    {item.q}
-                    <ChevronDown className="w-5 h-5 text-gray-400 shrink-0 transition-transform group-open:rotate-180" />
-                  </summary>
-                  <p className="px-4 sm:px-5 pb-5 -mt-1 text-sm text-gray-600 leading-relaxed">{item.a}</p>
-                </details>
+        {/* ===== بانر: كل ما تحتاجه في عالمك الرقمي ===== */}
+        <Banner image={IMAGES.bannerDigital} label="كل ما تحتاجه في عالمك الرقمي">
+          <div className="flex justify-between items-start gap-3 px-[5%] pt-[6%] text-[clamp(0.78rem,3.4vw,3.4rem)] leading-[1.6]">
+            <p>كـــل مـــا تحتاجـــه</p>
+            <p>في عالمــك الرقمــي</p>
+          </div>
+        </Banner>
+
+        {/* ===== الاشتراكات المتوفرة (كروت مميزة) ===== */}
+        <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-16 lg:pt-24">
+          <div className="lg:pr-[3%]">
+            <SectionTitle align="start" kicker="الاشتراكات المتوفرة" title="اختار الاشتراك اللي يناسبك" sub="أربع خدمات مميزة. اكتشف تفاصيل كل اشتراك." />
+          </div>
+          <div className="mt-10 grid md:grid-cols-2 gap-5 lg:gap-6">
+            {FEATURED.map((f) => (
+              <article key={f.key} className="relative overflow-hidden rounded-[15px] border-2 border-white/80 bg-navy-800 shadow-[inset_4px_4px_4px_0_rgba(255,255,255,0.13)] min-h-[230px] lg:h-[337px] flex items-center">
+                <div className="relative flex-1 p-6 lg:pr-12 text-right z-10">
+                  <h3 className="text-2xl lg:text-[32px] leading-tight">{f.title}</h3>
+                  <p className="mt-3 text-[#8f8f96] text-sm lg:text-base leading-[1.35] max-w-[330px] font-sans">{f.text}</p>
+                  <MintButton size="sm" className="mt-5 lg:mt-7 w-[171px]" onClick={() => openFeatured(f.search)}>عرض الاشتراك</MintButton>
+                </div>
+                <div className="relative w-[42%] lg:w-[300px] h-full self-stretch shrink-0" aria-hidden="true">
+                  <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+                  <img src={f.art.bg} alt="" loading="lazy" className="absolute top-[8%] left-[45%] w-[95%] opacity-20 rotate-[12deg]" />
+                  <img src={f.art.icon} alt="" loading="lazy" className="absolute top-1/2 left-1/2 w-[85%] lg:w-[250px] -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl" />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* ===== كل الاشتراكات (من قاعدة البيانات) ===== */}
+        <section id="plans" className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-16 lg:pt-20 scroll-mt-24">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl lg:text-[28px]">الاشتراكات</h2>
+            <p className="text-white/70 text-sm">( تسوق الآن )</p>
+            {query && (
+              <p className="mt-3 text-sm text-white/70">
+                نتائج البحث عن «{query}» ·{' '}
+                <button onClick={() => setQuery('')} className="text-mint underline">عرض الكل</button>
+              </p>
+            )}
+          </div>
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 py-16 text-white/60"><Loader2 className="w-5 h-5 animate-spin" /> جاري تحميل الاشتراكات...</div>
+          ) : loadError ? (
+            <p className="text-center py-16 text-white/60">تعذر تحميل الاشتراكات الآن. حاول تحديث الصفحة.</p>
+          ) : allShown.length === 0 ? (
+            <div className="text-center py-16">
+              <Package className="w-12 h-12 text-white/20 mx-auto mb-3" />
+              <p className="text-white/60">{query ? 'لا توجد نتائج مطابقة.' : 'لا توجد اشتراكات متاحة حالياً.'}</p>
+            </div>
+          ) : (
+            <>
+              {grid(allShown, showAll || query ? undefined : 8)}
+              {!query && allShown.length > 8 && (
+                <div className="text-center mt-10">
+                  <button onClick={() => setShowAll((v) => !v)} className="px-6 py-2 rounded-md bg-white text-navy text-sm hover:bg-white/90">
+                    {showAll ? 'عرض أقل' : 'عرض الكل'}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        {/* ===== بانر Adobe + منتجات التصميم ===== */}
+        <div className="pt-16 lg:pt-28">
+          <Banner image={IMAGES.bannerAdobe} label="اشتراكات Adobe">
+            <p className="text-center pt-[5%] px-4 text-[clamp(0.78rem,3.4vw,3.4rem)] leading-[1.6]" style={glowText}>
+              حـــرر خيـــالـــك مـــع اشتــــراكــــات{' '}
+              <span className="relative inline-block font-sans font-bold">
+                <span aria-hidden="true" className="absolute inset-x-0 bottom-[0.15em] h-[0.3em] bg-mint-500" />
+                <span className="relative">ADOBE</span>
+              </span>{' '}
+              الأصليـــة
+            </p>
+          </Banner>
+        </div>
+        {designProducts.length > 0 && (
+          <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-12" aria-label="اشتراكات التصميم">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl lg:text-[28px]">اشتراكات التصميم</h2>
+              <p className="text-white/70 text-sm">( تسوق الآن )</p>
+            </div>
+            {grid(designProducts)}
+          </section>
+        )}
+
+        {/* ===== بانر AI + منتجات الذكاء الاصطناعي ===== */}
+        <div className="pt-16 lg:pt-28">
+          <Banner image={IMAGES.bannerAi} label="اشتراكات الذكاء الاصطناعي">
+            {/* النص يحيط برأس الروبوت في التصميم */}
+            <div className="flex justify-center gap-[16%] lg:gap-[22%] pt-[5%] px-3 text-[clamp(0.78rem,3.4vw,3.4rem)] leading-[1.6]" style={{ textShadow: '2px 2px 4px #38dfae' }}>
+              <p>اكتشـــف قـــ</p>
+              <p>ـــوة الـ <span className="font-sans font-bold">AI</span></p>
+            </div>
+          </Banner>
+        </div>
+        {aiProducts.length > 0 && (
+          <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-12" aria-label="اشتراكات الذكاء الاصطناعي">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl lg:text-[28px]">اشتراكات الذكاء الاصطناعي</h2>
+              <p className="text-white/70 text-sm">( تسوق الآن )</p>
+            </div>
+            {grid(aiProducts)}
+          </section>
+        )}
+
+        {/* ===== كيف يعمل وفرلي؟ ===== */}
+        <section id="how" className="relative max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-32 scroll-mt-24">
+          <img src={IMAGES.glowLarge} alt="" aria-hidden="true" className="absolute top-0 left-1/2 w-[1100px] max-w-none -translate-x-1/2 pointer-events-none opacity-70" />
+          <div className="relative">
+            <SectionTitle kicker="من الاختيار إلى الاستلام" title="كيـــف يعمـــل وفـــرلـــي ؟" sub="اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي." />
+            <ol className="relative mt-12 lg:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-4">
+              <span aria-hidden="true" className="hidden lg:block absolute top-[34px] right-[12%] left-[12%] h-[2px] bg-mint/70" />
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="relative text-center">
+                  <span className="relative mx-auto flex items-center justify-center w-[68px] h-[68px] rounded-full bg-navy">
+                    <img src={IMAGES.stepCircle} alt="" aria-hidden="true" className="absolute inset-[-2px] w-[72px] h-[72px] max-w-none" />
+                    <span className="relative font-numbers text-[30px] lg:text-[34px] leading-none">{String(i + 1).padStart(2, '0')}</span>
+                  </span>
+                  <h3 className="mt-4 text-lg lg:text-[26px]">{s.title}</h3>
+                  <p className="mt-1 text-white/50 text-sm lg:text-base">{s.text}</p>
+                </li>
               ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* ===== بانر العروض ===== */}
+        <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-28" aria-label="العروض">
+          <div className="relative overflow-hidden rounded-[28px] lg:rounded-[40px] border border-mint/50 bg-[radial-gradient(120%_140%_at_85%_10%,#1fd8a6_0%,#0f8f7e_30%,#0a3d5c_65%,#0a2447_100%)] px-6 sm:px-12 py-10 lg:py-16 min-h-[240px] lg:min-h-[300px] flex items-center">
+            <div className="relative z-10 text-center lg:text-right w-full lg:w-auto">
+              <h2 className="text-3xl sm:text-4xl lg:text-[50px] leading-[1.5]">عــــروض وخصومـــــات حصريـــــة</h2>
+              <p className="text-lg sm:text-2xl lg:text-[28px] mt-1">على الاشتراكات الرقمية طوال العام</p>
+              <MintButton size="md" className="mt-6 text-navy" onClick={() => scrollToId('plans')}>لا تفوت العروض</MintButton>
             </div>
           </div>
         </section>
 
-        {/* ===== دعوة أخيرة ===== */}
-        <section className="py-16 sm:py-20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-blue-900 text-white px-6 py-12 sm:px-12 text-center">
-              <h2 className="text-2xl sm:text-3xl font-bold">جاهز تبدأ؟</h2>
-              <p className="mt-3 text-blue-100">أنشئ حسابك برقم جوالك واختر باقتك الأولى.</p>
-              <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
-                <button onClick={() => navigate('/signup')} className="px-6 py-3 rounded-xl bg-white text-blue-700 font-semibold hover:bg-blue-50">
-                  إنشاء حساب
-                </button>
-                <button onClick={() => navigate('/login')} className="px-6 py-3 rounded-xl border border-white/30 text-white font-semibold hover:bg-white/10">
-                  لدي حساب — تسجيل الدخول
-                </button>
+        {/* ===== الأسئلة الشائعة ===== */}
+        <section id="faq" className="relative max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-32 scroll-mt-24">
+          <div className="grid lg:grid-cols-[400px_1fr] gap-10 lg:gap-16 items-start">
+            <div className="relative text-center lg:text-right">
+              <img src={IMAGES.faqGlow} alt="" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[900px] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-80" />
+              <div className="relative">
+                <p className="text-2xl lg:text-[30px]">قبل أن تبدأ</p>
+                <h2 className="text-4xl lg:text-[48px] leading-[1.5]">أسئلــة <span className="text-mint">شائعـــة</span></h2>
+                <p className="text-lg lg:text-2xl text-white/90">إجابات مختصرة تساعدك تعرف أكثر عن خدماتنا.</p>
+                <img src={IMAGES.faqBubbles} alt="" aria-hidden="true" loading="lazy" className="mx-auto lg:mr-0 mt-6 w-[300px] lg:w-[423px]" />
               </div>
             </div>
+            <div className="space-y-4 lg:space-y-6">
+              {faqs.map((f, i) => {
+                const open = openFaq === i;
+                return (
+                  <div key={f.q} className="rounded-[10px] border border-white/30 bg-navy-800 shadow-[inset_1px_1px_4px_0_rgba(255,255,255,0.25)]">
+                    <h3>
+                      <button
+                        onClick={() => setOpenFaq(open ? -1 : i)}
+                        aria-expanded={open}
+                        aria-controls={`faq-${i}`}
+                        className="w-full flex items-center justify-between gap-4 text-right px-5 lg:px-8 py-5 lg:py-6 text-lg lg:text-2xl"
+                      >
+                        {f.q}
+                        <span aria-hidden="true" className="text-mint text-3xl lg:text-[44px] leading-none w-8 text-center shrink-0">{open ? '−' : '+'}</span>
+                      </button>
+                    </h3>
+                    {open && (
+                      <p id={`faq-${i}`} className="px-5 lg:px-8 pb-6 -mt-2 text-white/50 text-base lg:text-xl leading-[1.8]">{f.a}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ===== جاهز تبدأ؟ ===== */}
+        <section className="max-w-[1212px] mx-auto px-4 sm:px-6 pt-20 lg:pt-28">
+          <div className="relative overflow-hidden rounded-[20px] border border-mint/60 bg-navy-800/60 text-center px-6 py-10 lg:py-12">
+            <img src={IMAGES.featuredGlow} alt="" aria-hidden="true" className="absolute left-1/2 -bottom-[70%] w-[900px] max-w-none -translate-x-1/2 pointer-events-none opacity-70" />
+            <div className="relative">
+              <p className="text-mint text-xl lg:text-[26px]">جاهز تبدأ؟</p>
+              <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.6]">أدوات أكثــر. إنجــاز أكثــر. <span className="text-mint">مع وفـــرلـــي.</span></h2>
+              <p className="text-white/60 text-base lg:text-xl">اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي.</p>
+              <MintButton size="md" className="mt-6" onClick={() => scrollToId('plans')}>تصفح الاشتراكات</MintButton>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== هل أنت مستعد للبدء؟ ===== */}
+        <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-32 pb-20">
+          <div className="relative rounded-[24px] bg-mint text-navy px-6 sm:px-12 py-8 lg:py-10 flex flex-col lg:flex-row items-center gap-6">
+            <div className="flex-1 text-center lg:text-right">
+              <h2 className="text-3xl lg:text-[44px] leading-[1.5]">هل أنت مستعد للبدء؟</h2>
+              <p className="text-base lg:text-xl font-sans">اختر اشتراكك المفضل واستمتع بمزيد من الفوائد اليوم.</p>
+            </div>
+            <div className="flex items-center gap-3 lg:-my-16" aria-hidden="true">
+              {FEATURED.map((f, i) => (
+                <img key={f.key} src={f.art.icon} alt="" loading="lazy" className={`w-16 sm:w-20 lg:w-28 drop-shadow-xl ${i % 2 ? 'lg:-translate-y-6' : 'lg:translate-y-4'}`} />
+              ))}
+            </div>
+            <button onClick={() => navigate('/signup')} className="shrink-0 px-7 py-3 rounded-xl bg-navy text-white text-lg hover:bg-navy-800">
+              أنشئ حسابك
+            </button>
           </div>
         </section>
       </main>
 
       {/* ===== التذييل ===== */}
-      <footer className="border-t border-gray-200 py-10">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-gray-600">
-          <Logo />
-          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-2 hover:text-gray-900">
-              <Mail className="w-4 h-4" /> <span dir="ltr">{SUPPORT_EMAIL}</span>
-            </a>
-            <a href={`tel:${SUPPORT_PHONE}`} className="flex items-center gap-2 hover:text-gray-900">
-              <Phone className="w-4 h-4" /> <span dir="ltr">{SUPPORT_PHONE}</span>
-            </a>
+      <footer className="bg-navy-800/70 border-t border-white/5">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 text-right font-sans">
+          <div className="lg:col-span-2 max-w-md">
+            <Logo className="w-[130px]" />
+            <h3 className="font-display text-mint text-lg mt-4">ماذا عنا</h3>
+            <p className="mt-2 text-white/60 text-sm leading-7">
+              وفرلي منصة للاشتراكات الرقمية: اختر الخدمة والباقة المناسبة، وادفع بأمان، وتابع اشتراكاتك وفواتيرك من لوحة واحدة.
+            </p>
           </div>
-          <p className="text-gray-400">© {new Date().getFullYear()} wafarle</p>
+          <div>
+            <h3 className="font-display text-mint text-lg">تسوق</h3>
+            <ul className="mt-3 space-y-2 text-sm text-white/70">
+              {products.slice(0, 5).map((p) => (
+                <li key={p.id}><button onClick={() => setOpenProduct(p)} className="hover:text-white">{p.name}</button></li>
+              ))}
+              {products.length === 0 && <li><button onClick={() => scrollToId('plans')} className="hover:text-white">كل الاشتراكات</button></li>}
+            </ul>
+          </div>
+          <div>
+            <h3 className="font-display text-mint text-lg">تواصل معنا</h3>
+            <ul className="mt-3 space-y-2 text-sm text-white/70">
+              <li><a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex items-center gap-2 hover:text-white"><Mail className="w-4 h-4" /> <span dir="ltr">{SUPPORT_EMAIL}</span></a></li>
+              <li><a href={`tel:${SUPPORT_PHONE}`} className="inline-flex items-center gap-2 hover:text-white"><Phone className="w-4 h-4" /> <span dir="ltr">{SUPPORT_PHONE}</span></a></li>
+              <li className="pt-2"><button onClick={() => navigate('/login')} className="hover:text-white">تسجيل الدخول</button> · <button onClick={() => navigate('/signup')} className="hover:text-white">إنشاء حساب</button></li>
+            </ul>
+            <p className="mt-4 text-xs text-white/50">الدفع الآمن بالبطاقة عبر PayPal</p>
+          </div>
+        </div>
+        <div className="border-t border-white/5 py-5 text-center text-xs text-white/50 font-sans">
+          © {new Date().getFullYear()} وفرلي. جميع الحقوق محفوظة
         </div>
       </footer>
+
+      {openProduct && <ProductModal product={openProduct} onClose={closeProduct} onSubscribe={subscribe} />}
     </div>
   );
 };
