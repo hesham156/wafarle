@@ -1,0 +1,39 @@
+import React from 'react';
+import ProductArt from './ProductArt';
+import { IMAGES } from './content';
+import { priceSummary, formatSar, type Product } from './types';
+
+/** كارت المنتج (Component 35 في التصميم) */
+const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> = ({ product, onOpen }) => {
+  const s = priceSummary(product);
+  const available = (product.available_slots ?? 0) > 0;
+  return (
+    <button
+      onClick={() => onOpen(product)}
+      className="group text-center w-full rounded-lg focus-visible:ring-offset-navy"
+      aria-label={`${product.name}${s ? ` — يبدأ من ${formatSar(s.price)}` : ''}`}
+    >
+      <div className="relative aspect-square bg-navy overflow-hidden">
+        <img src={IMAGES.productGlow} alt="" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[125%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+        <ProductArt product={product} className="absolute inset-[22%] w-[56%] h-[56%] transition-transform duration-300 group-hover:scale-105" />
+        {s?.discount ? (
+          <span className="absolute top-2 left-2 bg-mint text-navy text-[11px] leading-[18px] px-2 rounded-full font-medium">-{s.discount}%</span>
+        ) : null}
+        {!available && (
+          <span className="absolute top-2 right-2 bg-white/10 text-white/80 text-[11px] leading-[18px] px-2 rounded-full">مكتمل</span>
+        )}
+      </div>
+      <div className="pt-3 pb-2 px-2 space-y-1">
+        <p className="font-alexandria font-medium text-[13px] sm:text-sm text-white truncate">{product.name}</p>
+        {s && (
+          <p className="text-[12.5px] tabular-nums flex items-center justify-center gap-2" dir="rtl">
+            <span className="text-mint">{formatSar(s.price)}</span>
+            {s.original && <span className="text-white/60 line-through">{formatSar(s.original)}</span>}
+          </p>
+        )}
+      </div>
+    </button>
+  );
+};
+
+export default ProductCard;
