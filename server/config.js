@@ -21,8 +21,6 @@ export const config = {
   },
   // الريال مربوط بالدولار: 1 USD = 3.75 SAR
   sarToUsd: Number(process.env.SAR_TO_USD_RATE || 1 / 3.75),
-  // ⚠️ مؤقت للتطوير فقط: يعامل الطلبات بدون تسجيل دخول كمدير. لا يعمل أبداً في الإنتاج.
-  devAdminBypass: !isProd && process.env.DEV_ADMIN_BYPASS === 'true',
   isProd,
 };
 

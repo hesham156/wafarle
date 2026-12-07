@@ -99,9 +99,6 @@ export async function authenticate(req, _res, next) {
       // توكن غير صالح/منتهي → يُعامل كزائر
     }
   }
-  if (req.ctx.role === 'anon' && config.devAdminBypass) {
-    req.ctx = { role: 'admin', userId: null, email: null, phone: null, bypass: true };
-  }
   next();
 }
 

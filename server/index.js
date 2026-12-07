@@ -62,9 +62,6 @@ async function start() {
   }
   app.listen(config.port, config.host, () => {
     console.log(`✅ API يعمل على http://${config.host}:${config.port}`);
-    if (config.devAdminBypass) {
-      console.warn('⚠️  DEV_ADMIN_BYPASS=true: الطلبات بدون تسجيل دخول تُعامل كمدير (للتطوير فقط)');
-    }
   });
 }
 
