@@ -9,6 +9,7 @@ import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
 import { registerPaymentRoutes } from './payments.js';
 import { rateLimit } from './rateLimit.js';
+import { applySchema, describeDatabaseUrl } from './db/migrate.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -89,15 +90,23 @@ app.use((err, _req, res, _next) => {
 
 async function start() {
   assertServerConfig();
+  console.log(`🗄️  قاعدة البيانات: ${describeDatabaseUrl(config.databaseUrl)}`);
   try {
     await loadMeta();
+    // قاعدة فارغة (أول نشر، أو لم تعمل خطوة ما قبل النشر): ننشئ الجداول تلقائياً
+    if (!meta.tables.has('auth_users')) {
+      console.log('ℹ️  الجداول غير موجودة — جاري إنشاؤها...');
+      const tables = await applySchema(pool);
+      console.log(`✅ تم إنشاء ${tables.length} جدول`);
+      await loadMeta();
+    }
   } catch (e) {
-    console.error('❌ تعذر الاتصال بقاعدة البيانات. تحقق من DATABASE_URL');
+    console.error('❌ تعذر تجهيز قاعدة البيانات. تحقق من DATABASE_URL');
     console.error('  ', e.message);
     process.exit(1);
   }
   if (!meta.tables.has('auth_users')) {
-    console.error('❌ الجداول غير موجودة. شغّل أولاً: npm run db:init');
+    console.error('❌ الجداول ما زالت غير موجودة بعد محاولة إنشائها');
     process.exit(1);
   }
   app.listen(config.port, config.host, () => {
