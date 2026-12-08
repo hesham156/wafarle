@@ -10,6 +10,7 @@ import { IMAGES, FEATURED, FEATURES, STEPS } from './landing/content';
 import SupportContact from '../ui/SupportContact';
 import { toast } from '../../lib/toast';
 import type { Product, Tier } from './landing/types';
+import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
 
 /** تنقل داخل التطبيق بدون إعادة تحميل (App يستمع لـ popstate) */
 export function navigate(path: string) {
@@ -107,20 +108,30 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   const searchRef = useRef<HTMLInputElement>(null);
   const closeProduct = useCallback(() => {
     setOpenProduct(null);
-    // إغلاق نافذة منتج مشارَك يعيد الرابط للرئيسية
-    if (window.location.pathname.startsWith('/p/')) window.history.replaceState({}, '', '/');
+    // إغلاق نافذة منتج مشارَك يعيد الرابط للرئيسية ووسومها
+    if (window.location.pathname.startsWith('/p/')) {
+      window.history.replaceState({}, '', '/');
+      applySeo({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: '/' });
+    }
   }, []);
 
-  // فتح منتج يحدّث الرابط إلى /p/:id حتى يمكن نسخه ومشاركته
+  // فتح منتج يحدّث الرابط إلى /p/<slug> حتى يمكن نسخه ومشاركته
   const openProductModal = useCallback((p: Product) => {
     setOpenProduct(p);
-    window.history.replaceState({}, '', `/p/${p.id}`);
+    window.history.replaceState({}, '', `/p/${p.slug || p.id}`);
   }, []);
+
+  // عنوان المنتج ووصفه ورابطه في الصفحة أثناء عرض نافذته
+  useEffect(() => {
+    if (!openProduct) return;
+    const seo = productSeo(openProduct.name, openProduct.description);
+    applySeo({ ...seo, path: `/p/${openProduct.slug || openProduct.id}`, ogType: 'product' });
+  }, [openProduct]);
 
   useEffect(() => {
     supabase
       .from('products')
-      .select('id, name, description, category, features, icon, color, is_popular, available_slots, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended, is_active)')
+      .select('id, name, description, category, features, icon, color, is_popular, available_slots, slug, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended, is_active)')
       .order('is_popular', { ascending: false })
       .order('name')
       .then(({ data, error }) => {
@@ -159,7 +170,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
       setTimeout(follow, 30);
     };
     if (productId) {
-      const p = products.find((x) => x.id === productId);
+      const p = products.find((x) => x.id === productId || x.slug === productId);
       if (p) setOpenProduct(p);
       else {
         toast.info('هذا المنتج غير متوفر حالياً. تصفح الاشتراكات المتاحة.');

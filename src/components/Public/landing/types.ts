@@ -11,6 +11,8 @@ export interface Tier {
 
 export interface Product {
   id: string;
+  /** جزء الرابط المقروء (/p/<slug>) — يُستخدم في الروابط القابلة للمشاركة */
+  slug?: string | null;
   name: string;
   description: string;
   category: string;

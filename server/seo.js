@@ -2,68 +2,373 @@
  * ما تحتاجه محركات البحث وروابط المشاركة:
  *   GET /robots.txt   — ما يُسمح بفهرسته
  *   GET /sitemap.xml  — الرئيسية وصفحات المنتجات من قاعدة البيانات
- *   صفحات التطبيق     — حالة 404 حقيقية للروابط غير الموجودة، وعنوان/وصف المنتج لروابط /p/:id
+ *   صفحات التطبيق     — عنوان ووصف وcanonical وOpen Graph وبيانات منظمة (JSON-LD)
+ *                       تُحقن في HTML من الخادم لكل مسار.
+ *
+ * التطبيق React يُصيَّر في المتصفح، فلو تُركت الوسوم في index.html وحدها لَرأى
+ * كلُّ رابط نفسَ العنوان، وزواحف لا تنفّذ JavaScript (WhatsApp وTelegram وX
+ * ومعاينات البحث) لا ترى شيئاً عن المنتج. لذلك تُبنى وسوم <head> هنا لكل طلب،
+ * مع حالة HTTP صحيحة (404 حقيقية) وروابط قديمة تُحوَّل 301 إلى الروابط المقروءة.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pool } from './db.js';
 import { config } from './config.js';
+import { findProduct, ensureProductSlugs, productPath, UUID } from './slug.js';
 
-const UUID = /^[0-9a-f-]{36}$/i;
+const SITE = {
+  name: 'وفرلي',
+  latin: 'wafarle',
+  locale: 'ar_SA',
+  email: 'team@wafarle.com',
+  ogImage: '/og-cover.png',
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  description:
+    'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) عبر حسابات مشتركة بأسعار أقل، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.',
+};
 
-// مسارات التطبيق المعروفة (أي مسار آخر → 404)
-const KNOWN_ROUTES = [
-  /^\/$/,
-  /^\/(login|signup|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile)\/?$/,
-  /^\/admin(\/[\w-]*)?\/?$/,
-];
-const PRODUCT_ROUTE = /^\/p\/([0-9a-f-]{36})\/?$/i;
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/i;
 
-/** الرابط الأساسي: APP_URL إن ضُبط، وإلا نطاق الطلب الحالي (خلف بروكسي Railway) */
-function baseUrl(req) {
-  if (process.env.APP_URL) return config.appUrl;
-  return `${req.protocol}://${req.get('host')}`;
+/**
+ * النطاق العام للموقع. APP_URL قد يكون localhost في بيئة النشر (وهو ما جعل
+ * sitemap.xml يعلن http://localhost:5173)، فلا نثق به إلا إن كان نطاقاً حقيقياً.
+ */
+export function siteBase(req) {
+  const candidates = [
+    process.env.SITE_URL,
+    config.appUrl,
+    process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '',
+    req ? `${req.protocol}://${req.get('host')}` : '',
+    'https://wafarly.store',
+  ];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (!/^https?:$/.test(url.protocol)) continue;
+      if (LOCAL_HOST.test(url.host)) continue;
+      return `${url.protocol}//${url.host}`;
+    } catch {
+      // رابط غير صالح → التالي
+    }
+  }
+  return 'https://wafarly.store';
 }
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** JSON داخل <script> لا يجوز أن يحتوي على </script> */
+const jsonLdScript = (data) =>
+  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+
+const money = (n) => {
+  const v = Number(n || 0);
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+};
+
+// ------------------------------------------------------------------ خريطة الصفحات
+
+/** صفحات عامة تُفهرس: عنوان ووصف لكل واحدة (الرئيسية موجودة أيضاً في index.html للتطوير) */
+const PUBLIC_PAGES = {
+  '/': {
+    title: 'وفرلي | اشتراكات رقمية أصلية بأسعار أوفر',
+    description: SITE.description,
+    changefreq: 'daily',
+    priority: '1.0',
+  },
+  '/services': {
+    title: 'الاشتراكات والباقات والأسعار | وفرلي',
+    description:
+      'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وGemini وLinkedIn وغيرها.',
+    changefreq: 'daily',
+    priority: '0.9',
+  },
+  '/store': {
+    title: 'الاشتراكات والباقات والأسعار | وفرلي',
+    description:
+      'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وGemini وLinkedIn وغيرها.',
+    canonicalPath: '/services',
+    changefreq: 'daily',
+    priority: '0.9',
+  },
+};
+
+/** صفحات لا تُفهرس: حساب ودخول ولوحة إدارة ودفع */
+const PRIVATE_PAGES = {
+  '/login': { title: 'تسجيل الدخول | وفرلي', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
+  '/signup': { title: 'إنشاء حساب | وفرلي', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
+  '/subscriptions': { title: 'اشتراكاتي | وفرلي', description: 'اشتراكاتك الحالية وتواريخ تجديدها.', robots: 'noindex,nofollow' },
+  '/invoices': { title: 'فواتيري | وفرلي', description: 'فواتير اشتراكاتك.', robots: 'noindex,nofollow' },
+  '/profile': { title: 'حسابي | وفرلي', description: 'بيانات حسابك.', robots: 'noindex,nofollow' },
+  '/request-subscription': { title: 'طلب اشتراك | وفرلي', description: 'اطلب اشتراكاً غير معروض.', robots: 'noindex,nofollow' },
+  '/checkout': { title: 'إتمام الطلب | وفرلي', description: 'إتمام الطلب والدفع.', robots: 'noindex,nofollow' },
+  '/payment-success': { title: 'تم الدفع | وفرلي', description: 'تأكيد الدفع.', robots: 'noindex,nofollow' },
+};
+
+const NOT_FOUND = { title: 'الصفحة غير موجودة | وفرلي', description: 'الرابط الذي فتحته غير موجود في وفرلي.', robots: 'noindex,follow' };
+
+const ROUTES = [
+  /^\/$/,
+  /^\/(login|signup|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile)$/,
+  /^\/admin(\/[\w-]*)?$/,
+];
+const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;
+
+// ------------------------------------------------------------------ بناء وسوم الصفحة
+
+function headTags(page, base) {
+  const canonical = page.canonical || `${base}${page.path === '/' ? '/' : page.path}`;
+  const image = `${base}${SITE.ogImage}`;
+  const tags = [
+    `<meta name="robots" content="${esc(page.robots || 'index,follow,max-image-preview:large,max-snippet:-1')}" />`,
+    `<link rel="canonical" href="${esc(canonical)}" />`,
+    `<meta property="og:site_name" content="${esc(SITE.name)}" />`,
+    `<meta property="og:locale" content="${esc(SITE.locale)}" />`,
+    `<meta property="og:type" content="${esc(page.ogType || 'website')}" />`,
+    `<meta property="og:title" content="${esc(page.title)}" />`,
+    `<meta property="og:description" content="${esc(page.description)}" />`,
+    `<meta property="og:url" content="${esc(canonical)}" />`,
+    `<meta property="og:image" content="${esc(image)}" />`,
+    `<meta property="og:image:width" content="${SITE.ogImageWidth}" />`,
+    `<meta property="og:image:height" content="${SITE.ogImageHeight}" />`,
+    `<meta property="og:image:alt" content="${esc(`${SITE.name} — اشتراكات رقمية أصلية بأسعار أوفر`)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${esc(page.title)}" />`,
+    `<meta name="twitter:description" content="${esc(page.description)}" />`,
+    `<meta name="twitter:image" content="${esc(image)}" />`,
+  ];
+  if (page.price) {
+    tags.push(`<meta property="product:price:amount" content="${esc(money(page.price))}" />`);
+    tags.push('<meta property="product:price:currency" content="SAR" />');
+  }
+  for (const block of page.jsonLd || []) tags.push(jsonLdScript(block));
+  return tags.join('\n    ');
+}
+
+/** يستبدل عنوان الصفحة ووصفها وموضع الحقن في قالب index.html */
+function render(template, page, base) {
+  const titleTag = `<title>${esc(page.title)}</title>`;
+  const descTag = `<meta name="description" content="${esc(page.description)}" />`;
+  const tags = headTags(page, base);
+  let html = template
+    .replace(/<title>[\s\S]*?<\/title>/, titleTag)
+    .replace(/<meta name="description" content="[^"]*"\s*\/?>/, descTag);
+  if (!html.includes(titleTag)) html = html.replace('</head>', `    ${titleTag}\n  </head>`);
+  if (!html.includes(descTag)) html = html.replace('</head>', `    ${descTag}\n  </head>`);
+  if (html.includes('<meta name="seo-inject" content="" />')) {
+    html = html.replace('<meta name="seo-inject" content="" />', tags);
+  } else {
+    html = html.replace('</head>', `    ${tags}\n  </head>`);
+  }
+  if (page.noscript) {
+    const block = `<noscript>${page.noscript}</noscript>`;
+    html = html.includes('<div id="root"></div>')
+      ? html.replace('<div id="root"></div>', `<div id="root"></div>\n    ${block}`)
+      : html.replace('</body>', `    ${block}\n  </body>`);
+  }
+  return html;
+}
+
+function organizationLd(base) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': `${base}/#organization`,
+    name: SITE.name,
+    alternateName: SITE.latin,
+    url: `${base}/`,
+    logo: `${base}${SITE.ogImage}`,
+    image: `${base}${SITE.ogImage}`,
+    email: SITE.email,
+    areaServed: { '@type': 'Country', name: 'SA' },
+    contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: SITE.email, availableLanguage: 'ar' },
+  };
+}
+
+function websiteLd(base) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${base}/#website`,
+    name: SITE.name,
+    alternateName: SITE.latin,
+    url: `${base}/`,
+    inLanguage: 'ar',
+    publisher: { '@id': `${base}/#organization` },
+  };
+}
+
+// ------------------------------------------------------------------ محتوى بلا JavaScript
+
+const noscriptStyle =
+  'max-width:1000px;margin:24px auto;padding:28px 24px;background:#fff;border-radius:14px;font-family:system-ui,sans-serif;color:#0f1b3d;line-height:1.9';
+
+function productsNoscript(products, base) {
+  const items = products
+    .map(
+      (p) =>
+        `<li><a href="${esc(base + productPath(p))}">${esc(p.name)}</a> — من ${esc(money(p.min_price))} ر.س</li>`,
+    )
+    .join('');
+  return `<div style="${noscriptStyle}"><h1>${esc(SITE.name)} — اشتراكات رقمية بسعر أوفر</h1><p>${esc(SITE.description)}</p>${
+    items ? `<h2>الاشتراكات المتوفرة</h2><ul>${items}</ul>` : ''
+  }<p><a href="${esc(base)}/services">كل الاشتراكات والأسعار</a></p></div>`;
+}
+
+function productNoscript(product, tiers, base) {
+  const rows = tiers
+    .map(
+      (t) =>
+        `<tr><td>${esc(t.name || `${t.duration_months} شهر`)}</td><td>${esc(t.duration_months)}</td><td>${esc(money(t.price))} ر.س</td></tr>`,
+    )
+    .join('');
+  return `<div style="${noscriptStyle}"><h1>${esc(product.name)} — ${esc(SITE.name)}</h1><p>${esc(product.description)}</p>${
+    rows
+      ? `<table><caption>الباقات والأسعار</caption><thead><tr><th>الباقة</th><th>المدة (شهر)</th><th>السعر</th></tr></thead><tbody>${rows}</tbody></table>`
+      : ''
+  }<p><a href="${esc(base)}/services">بقية الاشتراكات</a></p></div>`;
+}
+
+// ------------------------------------------------------------------ المسارات
+
+/** قائمة المنتجات المعروضة (لها باقة نشطة) — مخزّنة دقيقة واحدة */
+let productsCache = { at: 0, rows: [] };
+
+const LISTED_SQL = `SELECT p.id, p.name, p.slug, min(t.price)::numeric AS min_price
+       FROM products p
+       JOIN pricing_tiers t ON t.product_id = p.id AND t.is_active
+      GROUP BY p.id, p.name, p.slug, p.is_popular
+      ORDER BY p.is_popular DESC, p.name`;
+
+async function listedProducts() {
+  if (Date.now() - productsCache.at < 60_000) return productsCache.rows;
+  let { rows } = await pool.query(LISTED_SQL);
+  // منتج أضافه الأدمن بعد الإقلاع: نولّد رابطه المقروء قبل نشره في الموقع والخريطة
+  if (rows.some((r) => !r.slug)) {
+    await ensureProductSlugs(pool);
+    ({ rows } = await pool.query(LISTED_SQL));
+  }
+  productsCache = { at: Date.now(), rows };
+  return rows;
+}
+
+async function activeTiers(productId) {
+  const { rows } = await pool.query(
+    `SELECT id, name, duration_months, price, original_price, is_recommended
+       FROM pricing_tiers WHERE product_id = $1 AND is_active
+      ORDER BY price`,
+    [productId],
+  );
+  return rows;
+}
+
+function productPage(product, tiers, base) {
+  const path = productPath(product);
+  const lowest = tiers.length ? Math.min(...tiers.map((t) => Number(t.price))) : null;
+  const highest = tiers.length ? Math.max(...tiers.map((t) => Number(t.price))) : null;
+  const description = (product.description || `اشترك في ${product.name} بسعر أوفر عبر وفرلي.`).slice(0, 200);
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description,
+      url: `${base}${path}`,
+      brand: { '@type': 'Brand', name: product.name },
+      image: `${base}${SITE.ogImage}`,
+      offers:
+        lowest == null
+          ? { '@type': 'Offer', priceCurrency: 'SAR', availability: 'https://schema.org/PreOrder', url: `${base}${path}` }
+          : {
+              '@type': 'AggregateOffer',
+              priceCurrency: 'SAR',
+              lowPrice: money(lowest),
+              highPrice: money(highest),
+              offerCount: tiers.length,
+              availability: 'https://schema.org/InStock',
+              url: `${base}${path}`,
+              seller: { '@id': `${base}/#organization` },
+            },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${base}/` },
+        { '@type': 'ListItem', position: 2, name: 'الاشتراكات', item: `${base}/services` },
+        { '@type': 'ListItem', position: 3, name: product.name, item: `${base}${path}` },
+      ],
+    },
+  ];
+  return {
+    path,
+    title: `${product.name} — الباقات والأسعار | ${SITE.name}`,
+    description,
+    ogType: 'product',
+    price: lowest,
+    jsonLd,
+    noscript: productNoscript(product, tiers, base),
+  };
+}
 
 export function registerSeoRoutes(app) {
   app.get('/robots.txt', (req, res) => {
-    res.type('text/plain').send([
-      'User-agent: *',
-      'Allow: /',
-      'Disallow: /admin',
-      'Disallow: /api/',
-      'Disallow: /checkout',
-      'Disallow: /payment-success',
-      'Disallow: /subscriptions',
-      'Disallow: /invoices',
-      'Disallow: /profile',
-      'Disallow: /request-subscription',
-      '',
-      `Sitemap: ${baseUrl(req)}/sitemap.xml`,
-      '',
-    ].join('\n'));
+    const base = siteBase(req);
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('text/plain').send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /admin',
+        'Disallow: /api/',
+        'Disallow: /checkout',
+        'Disallow: /payment-success',
+        'Disallow: /subscriptions',
+        'Disallow: /invoices',
+        'Disallow: /profile',
+        'Disallow: /request-subscription',
+        'Disallow: /login',
+        'Disallow: /signup',
+        '',
+        `Sitemap: ${base}/sitemap.xml`,
+        '',
+      ].join('\n'),
+    );
   });
 
   app.get('/sitemap.xml', async (req, res, next) => {
     try {
-      const base = baseUrl(req);
+      const base = siteBase(req);
+      await ensureProductSlugs(pool);
       const { rows } = await pool.query(
-        `SELECT p.id, p.updated_at FROM products p
-         WHERE EXISTS (SELECT 1 FROM pricing_tiers t WHERE t.product_id = p.id)
-         ORDER BY p.is_popular DESC, p.name`);
+        `SELECT p.id, p.name, p.slug, max(p.updated_at) AS updated_at
+           FROM products p
+          WHERE EXISTS (SELECT 1 FROM pricing_tiers t WHERE t.product_id = p.id AND t.is_active)
+          GROUP BY p.id, p.name, p.slug, p.is_popular
+          ORDER BY p.is_popular DESC, p.name`,
+      );
+      const lastmod = (d) => new Date(d).toISOString().slice(0, 10);
       const urls = [
         `<url><loc>${base}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
-        ...rows.map((r) => `<url><loc>${base}/p/${r.id}</loc><lastmod>${new Date(r.updated_at).toISOString().slice(0, 10)}</lastmod><priority>0.8</priority></url>`),
+        `<url><loc>${base}/services</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+        ...rows.map(
+          (r) =>
+            `<url><loc>${esc(base + productPath(r))}</loc><lastmod>${lastmod(r.updated_at)}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
+        ),
       ];
+      res.setHeader('Cache-Control', 'public, max-age=3600');
       res.type('application/xml').send(
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
-    } catch (e) { next(e); }
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
+      );
+    } catch (e) {
+      next(e);
+    }
   });
 }
 
-/** يرسل index.html بالحالة الصحيحة، مع بيانات المنتج لروابط المشاركة */
+/** يرسل index.html بوسوم الصفحة الصحيحة، وحالة 404 حقيقية للروابط غير الموجودة */
 export function createSpaHandler(distDir) {
   const indexPath = path.join(distDir, 'index.html');
   let template = null;
@@ -71,27 +376,71 @@ export function createSpaHandler(distDir) {
 
   return async (req, res, next) => {
     try {
-      res.setHeader('Cache-Control', 'no-cache');
-      const html = getTemplate();
-      const m = req.path.match(PRODUCT_ROUTE);
-      if (m) {
-        const { rows: [p] } = UUID.test(m[1])
-          ? await pool.query('SELECT name, description FROM products WHERE id = $1', [m[1]])
-          : { rows: [] };
-        if (!p) return res.status(404).type('html').send(html);
-        const title = `${p.name} — وفرلي`;
-        const desc = (p.description || `اشترك في ${p.name} بسعر أوفر عبر وفرلي.`).slice(0, 200);
-        const url = `${baseUrl(req)}/p/${m[1]}`;
-        const tagged = html
-          .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
-          .replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(desc)}$2`)
-          .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(title)}$2`)
-          .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(desc)}$2`)
-          .replace('</head>', `    <meta property="og:url" content="${esc(url)}" />\n    <link rel="canonical" href="${esc(url)}" />\n  </head>`);
-        return res.type('html').send(tagged);
+      const raw = req.path || '/';
+      const queryIndex = req.originalUrl.indexOf('?');
+      const query = queryIndex === -1 ? '' : req.originalUrl.slice(queryIndex);
+      // نسخة واحدة من كل صفحة: الشرطة الأخيرة تُحوَّل 301
+      if (raw.length > 1 && raw.endsWith('/')) {
+        return res.redirect(301, raw.replace(/\/+$/, '') + query);
       }
-      const known = KNOWN_ROUTES.some((re) => re.test(req.path));
-      res.status(known ? 200 : 404).type('html').send(html);
-    } catch (e) { next(e); }
+      res.setHeader('Cache-Control', 'no-cache');
+      const base = siteBase(req);
+      const html = getTemplate();
+      const send = (status, page) => res.status(status).type('html').send(render(html, { path: raw, ...page }, base));
+
+      const productMatch = raw.match(PRODUCT_ROUTE);
+      if (productMatch) {
+        let key = productMatch[1];
+        try {
+          key = decodeURIComponent(key);
+        } catch {
+          // جزء مشوّه في الرابط → غير موجود
+        }
+        const product = UUID.test(key) || /^[a-z0-9-]+$/i.test(key) ? await findProduct(pool, key) : null;
+        if (!product) return send(404, NOT_FOUND);
+        // الرابط القديم بالمعرّف → 301 إلى الرابط المقروء (نفس الصفحة)
+        if (product.slug && key !== product.slug) return res.redirect(301, productPath(product) + query);
+        return send(200, productPage(product, await activeTiers(product.id), base));
+      }
+
+      const isKnown = ROUTES.some((re) => re.test(raw));
+      if (!isKnown) return send(404, NOT_FOUND);
+
+      const isAdmin = raw.startsWith('/admin');
+      if (isAdmin) return send(200, { ...PRIVATE_PAGES['/profile'], title: 'لوحة وفرلي', description: 'لوحة إدارة المتجر.', robots: 'noindex,nofollow' });
+
+      const page = PUBLIC_PAGES[raw];
+      if (page) {
+        const path = page.canonicalPath || raw;
+        const extra = path === '/services'
+          ? {
+              jsonLd: [
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'ItemList',
+                  name: 'الاشتراكات المتوفرة في وفرلي',
+                  itemListElement: (await listedProducts()).map((p, i) => ({
+                    '@type': 'ListItem',
+                    position: i + 1,
+                    name: p.name,
+                    url: `${base}${productPath(p)}`,
+                  })),
+                },
+              ],
+            }
+          : {};
+        return send(200, {
+          path,
+          ...page,
+          ...extra,
+          jsonLd: [organizationLd(base), websiteLd(base), ...(extra.jsonLd || [])],
+          noscript: productsNoscript(await listedProducts(), base),
+        });
+      }
+
+      return send(200, { path: raw, ...(PRIVATE_PAGES[raw] || PRIVATE_PAGES['/profile']) });
+    } catch (e) {
+      next(e);
+    }
   };
 }
