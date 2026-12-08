@@ -22,6 +22,14 @@ import { useProducts, usePurchases } from '../hooks/useSupabase';
 import { Product } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
 
+/** هل المنتج متاح؟ available_slots = null تعني «بلا حد» (خدمة رقمية تُباع دائماً) */
+const isAvailable = (p: { available_slots?: number | null }): boolean =>
+  p.available_slots == null || p.available_slots > 0;
+
+/** نص عدد المقاعد: «غير محدود» عندما لا يوجد حد */
+const slotsLabel = (p: { available_slots?: number | null }): string =>
+  p.available_slots == null ? 'غير محدود' : String(p.available_slots);
+
 const Products: React.FC = () => {
   const { products, loading, error, addProduct, updateProduct, deleteProduct } = useProducts();
   const { purchases, updatePurchase, loading: purchasesLoading } = usePurchases();
@@ -40,7 +48,7 @@ const Products: React.FC = () => {
     icon: 'Package',
     color: 'from-blue-500 to-blue-700',
     is_popular: false,
-    max_users: 1,
+    max_users: 0,
     available_slots: 0,
     selected_purchase_id: ''
   });
@@ -88,9 +96,9 @@ const Products: React.FC = () => {
       return matchesSearch && matchesCategory;
     })
     .sort((a, b) => {
-      // المنتجات المتاحة (available_slots > 0) في الأعلى
-      const aAvailable = (a.available_slots || 0) > 0;
-      const bAvailable = (b.available_slots || 0) > 0;
+      // المنتجات المتاحة في الأعلى
+      const aAvailable = isAvailable(a);
+      const bAvailable = isAvailable(b);
       
       if (aAvailable && !bAvailable) return -1; // a متاح، b مكتمل
       if (!aAvailable && bAvailable) return 1;  // a مكتمل، b متاح
@@ -118,8 +126,8 @@ const Products: React.FC = () => {
       return;
     }
 
-    if (formData.max_users < 1) {
-      toast.auto('عدد المستخدمين يجب أن يكون على الأقل 1');
+    if (formData.max_users < 0) {
+      toast.auto('عدد المستخدمين لا يمكن أن يكون سالباً');
       return;
     }
 
@@ -152,7 +160,7 @@ const Products: React.FC = () => {
         icon: 'Package',
         color: 'from-blue-500 to-blue-700',
         is_popular: false,
-        max_users: 1,
+        max_users: 0,
         available_slots: 0,
         selected_purchase_id: ''
       });
@@ -170,8 +178,8 @@ const Products: React.FC = () => {
       icon: product.icon,
       color: product.color,
       is_popular: product.is_popular,
-      max_users: product.max_users || 1,
-      available_slots: product.available_slots || 0,
+      max_users: product.max_users ?? 0,
+      available_slots: product.available_slots ?? 0,
       selected_purchase_id: ''
     });
     setShowAddModal(true);
@@ -199,8 +207,8 @@ const Products: React.FC = () => {
                  product.category === 'entertainment' ? 'الترفيه' : 'أخرى',
         'السعر': product.price,
         'السمات': product.features?.filter(f => f.trim()).join('، ') || 'لا توجد سمات',
-        'الحد الأقصى للمستخدمين': product.max_users,
-        'المواقع المتاحة': product.available_slots,
+        'الحد الأقصى للمستخدمين': product.max_users > 0 ? product.max_users : 'غير محدود',
+        'المواقع المتاحة': slotsLabel(product),
         'شعبي': product.is_popular ? 'نعم' : 'لا',
         'تاريخ الإنشاء': new Date(product.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
         'آخر تحديث': new Date(product.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')
@@ -332,7 +340,7 @@ const Products: React.FC = () => {
             <div>
               <p className="text-sm font-medium text-gray-600">المنتجات المتاحة</p>
               <p className="text-lg font-bold text-green-600">
-                {products.filter(p => (p.available_slots || 0) > 0).length}
+                {products.filter(isAvailable).length}
               </p>
             </div>
           </div>
@@ -346,7 +354,7 @@ const Products: React.FC = () => {
             <div>
               <p className="text-sm font-medium text-gray-600">المنتجات المكتملة</p>
               <p className="text-lg font-bold text-red-600">
-                {products.filter(p => (p.available_slots || 0) === 0).length}
+                {products.filter(p => !isAvailable(p)).length}
               </p>
             </div>
           </div>
@@ -360,7 +368,7 @@ const Products: React.FC = () => {
           
           return (
             <div key={product.id} className={`bg-white rounded-lg shadow-sm border hover:shadow-md transition-shadow overflow-hidden ${
-              (product.available_slots || 0) > 0 
+              isAvailable(product)
                 ? 'border-green-200' 
                 : 'border-red-200'
             }`}>
@@ -369,11 +377,11 @@ const Products: React.FC = () => {
                 {/* شارة الحالة */}
                 <div className="absolute top-2 left-2">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium flex items-center ${
-                    (product.available_slots || 0) > 0
+                    isAvailable(product)
                       ? 'bg-green-400 text-green-900'
                       : 'bg-red-400 text-red-900'
                   }`}>
-                    {(product.available_slots || 0) > 0 ? (
+                    {isAvailable(product) ? (
                       <>
                         <div className="w-2 h-2 bg-green-600 rounded-full ml-1"></div>
                         متاح
@@ -419,8 +427,8 @@ const Products: React.FC = () => {
                   {/* عرض المستخدمين المتاحين */}
                   <div className="mt-3 flex items-center justify-between text-xs">
                     <span className="text-gray-500">المستخدمين المتاحين:</span>
-                    <span className={`font-medium ${product.available_slots > 0 ? 'text-green-600' : 'text-red-500'}`}>
-                      {product.available_slots || 0}
+                    <span className={`font-medium ${isAvailable(product) ? 'text-green-600' : 'text-red-500'}`}>
+                      {slotsLabel(product)}
                     </span>
                   </div>
                 </div>
@@ -610,18 +618,22 @@ const Products: React.FC = () => {
                   <input
                     type="number"
                     required
-                    min="1"
+                    min="0"
                     value={formData.max_users}
-                    onChange={(e) => setFormData(prev => ({ ...prev, max_users: parseInt(e.target.value) || 1 }))}
+                    onChange={(e) => setFormData(prev => ({ ...prev, max_users: parseInt(e.target.value) || 0 }))}
                     className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                       formData.selected_purchase_id ? 'bg-gray-100' : ''
                     }`}
-                    placeholder="1"
+                    placeholder="0"
                     readOnly={!!formData.selected_purchase_id}
                   />
-                  {formData.selected_purchase_id && (
+                  {formData.selected_purchase_id ? (
                     <p className="text-xs text-gray-500 mt-1">
                       العدد مأخوذ من المشتريات المحددة
+                    </p>
+                  ) : (
+                    <p className="text-xs text-gray-500 mt-1">
+                      0 = غير محدود (خدمة رقمية تُباع بلا حد). ضع رقماً فقط إذا أردت تحديد عدد المقاعد.
                     </p>
                   )}
                 </div>
@@ -716,7 +728,7 @@ const Products: React.FC = () => {
                       icon: 'Package',
                       color: 'from-blue-500 to-blue-700',
                       is_popular: false,
-                      max_users: 1,
+                      max_users: 0,
                       available_slots: 0,
                       selected_purchase_id: ''
                     });
@@ -766,11 +778,11 @@ const Products: React.FC = () => {
                          </span>
                        )}
                        <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                         (selectedProduct.available_slots || 0) > 0
+                         isAvailable(selectedProduct)
                            ? 'bg-green-400 text-green-900'
                            : 'bg-red-400 text-red-900'
                        }`}>
-                         {(selectedProduct.available_slots || 0) > 0 ? 'متاح' : 'مكتمل'}
+                         {isAvailable(selectedProduct) ? 'متاح' : 'مكتمل'}
                        </span>
                      </div>
                    </div>
@@ -855,20 +867,20 @@ const Products: React.FC = () => {
                      <div className="flex justify-between items-center">
                        <span className="text-gray-600">المستخدمين المتاحين:</span>
                        <span className={`text-lg font-semibold ${
-                         (selectedProduct.available_slots || 0) > 0 ? 'text-green-600' : 'text-red-600'
+                         isAvailable(selectedProduct) ? 'text-green-600' : 'text-red-600'
                        }`}>
-                         {selectedProduct.available_slots || 0}
+                         {slotsLabel(selectedProduct)}
                        </span>
                      </div>
                      <div className="flex justify-between items-center">
                        <span className="text-gray-600">المستخدمين المستخدمين:</span>
                        <span className="text-lg font-semibold text-gray-900">
-                         {(selectedProduct.max_users || 0) - (selectedProduct.available_slots || 0)}
+                         {selectedProduct.current_users || 0}
                        </span>
                      </div>
-                     
-                     {/* Progress Bar */}
-                     <div className="mt-3">
+
+                     {/* Progress Bar — يظهر فقط عند وجود حد رقمي */}
+                     <div className={`mt-3 ${(selectedProduct.max_users || 0) > 0 ? '' : 'hidden'}`}>
                        <div className="flex justify-between text-xs text-gray-600 mb-1">
                          <span>معدل الاستخدام</span>
                          <span>{Math.round(((selectedProduct.max_users || 0) - (selectedProduct.available_slots || 0)) / (selectedProduct.max_users || 1) * 100)}%</span>

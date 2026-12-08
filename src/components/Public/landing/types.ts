@@ -17,7 +17,8 @@ export interface Product {
   icon: string;
   color: string;
   is_popular: boolean;
-  available_slots: number;
+  /** عدد المقاعد المتبقية، أو null عندما يكون المنتج بلا حد */
+  available_slots: number | null;
   pricing_tiers: Tier[];
 }
 

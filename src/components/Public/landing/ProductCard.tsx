@@ -6,7 +6,8 @@ import { priceSummary, formatSar, type Product } from './types';
 /** كارت المنتج (Component 35 في التصميم) */
 const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> = ({ product, onOpen }) => {
   const s = priceSummary(product);
-  const available = (product.available_slots ?? 0) > 0;
+  // available_slots = null تعني «بلا حد»: المنتج متاح دائماً
+  const available = product.available_slots == null || product.available_slots > 0;
   return (
     <button
       onClick={() => onOpen(product)}

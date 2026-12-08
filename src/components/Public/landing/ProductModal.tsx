@@ -14,7 +14,8 @@ const ProductModal: React.FC<{
   onSubscribe: (p: Product, t: Tier) => void;
 }> = ({ product, onClose, onSubscribe }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const available = (product.available_slots ?? 0) > 0;
+  // available_slots = null تعني «بلا حد»: المنتج متاح دائماً
+  const available = product.available_slots == null || product.available_slots > 0;
   const tiers = [...product.pricing_tiers].sort((a, b) => a.duration_months - b.duration_months);
 
   const share = async () => {

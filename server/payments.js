@@ -69,7 +69,8 @@ async function priceCart(db, items) {
   const needed = new Map();
   for (const r of rows) needed.set(r.product_id, (needed.get(r.product_id) || 0) + qty.get(r.id));
   for (const r of rows) {
-    if (r.product_id && needed.get(r.product_id) > Number(r.available_slots ?? 0)) {
+    // available_slots = null تعني «بلا حد» (خدمة رقمية تُباع دائماً) فلا نرفض الطلب
+    if (r.product_id && r.available_slots !== null && needed.get(r.product_id) > Number(r.available_slots ?? 0)) {
       const left = Number(r.available_slots ?? 0);
       throw new HttpError(409, left > 0
         ? `المتاح من ${r.product_name} ${left} فقط`
