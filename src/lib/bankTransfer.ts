@@ -1,4 +1,5 @@
 import { apiRequest } from './supabase';
+import { compressImageFile } from './imageCompress';
 
 export interface BankDetails {
   bank_name: string;
@@ -21,8 +22,23 @@ export interface BankOrder {
   customer_phone: string | null;
 }
 
-export const MAX_RECEIPT_BYTES = 1024 * 1024;
+export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+/**
+ * يجهّز الإيصال للرفع: يتحقق من النوع أولاً (كما هو)، يضغط الصور في المتصفح،
+ * ثم يتأكد إن الحجم النهائي داخل الحد. ملفات PDF تُرفع كما هي.
+ */
+export async function prepareReceipt(file: File): Promise<{ file: File } | { error: string }> {
+  if (!RECEIPT_TYPES.includes(file.type)) {
+    return { error: 'الإيصال يجب أن يكون صورة (JPG أو PNG أو WEBP) أو ملف PDF' };
+  }
+  const ready = await compressImageFile(file);
+  if (ready.size > MAX_RECEIPT_BYTES) {
+    return { error: 'حجم الإيصال كبير، الحد الأقصى 10 ميجا' };
+  }
+  return { file: ready };
+}
 
 export const getBankInfo = () =>
   apiRequest<{ enabled: boolean; details?: BankDetails }>('/payments/bank-transfer/info');

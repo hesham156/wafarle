@@ -54,6 +54,9 @@ if (config.cspMode !== 'off') {
   });
 }
 
+// إيصال التحويل البنكي ييجي base64 داخل JSON (ملف 10 ميجا ≈ 13.4 ميجا نص)،
+// فنرفع الحد لهذا المسار وحده وباقي الطلبات تفضل على 2 ميجا.
+app.use('/api/payments/bank-transfer', express.json({ limit: '15mb' }));
 app.use(express.json({ limit: '2mb' }));
 app.use('/api', authenticate);
 

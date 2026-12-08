@@ -18,7 +18,7 @@ import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cartActions } from '../../hooks/useCart';
-import { getBankInfo, submitBankTransfer, fileToBase64, MAX_RECEIPT_BYTES, RECEIPT_TYPES, type BankDetails } from '../../lib/bankTransfer';
+import { getBankInfo, submitBankTransfer, fileToBase64, prepareReceipt, type BankDetails } from '../../lib/bankTransfer';
 import { createCheckoutOrder, capturePayPalOrder, quoteCart, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
 import Ltr from '../ui/Ltr';
 
@@ -317,12 +317,13 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
     getBankInfo().then(r => setBank(r.enabled && r.details ? r.details : null)).catch(() => setBank(null));
   }, [step, user]);
 
-  const pickReceipt = (file: File | null) => {
+  // يضغط الصورة في المتصفح قبل الرفع، فالحد 10 ميجا بيغطي أي صورة من الموبايل
+  const pickReceipt = async (file: File | null) => {
     setError(null);
     if (!file) { setReceiptFile(null); return; }
-    if (!RECEIPT_TYPES.includes(file.type)) { setError('الإيصال يجب أن يكون صورة (JPG أو PNG أو WEBP) أو ملف PDF'); setReceiptFile(null); return; }
-    if (file.size > MAX_RECEIPT_BYTES) { setError('حجم الإيصال كبير، الحد الأقصى 1 ميجا'); setReceiptFile(null); return; }
-    setReceiptFile(file);
+    const ready = await prepareReceipt(file);
+    if ('error' in ready) { setError(ready.error); setReceiptFile(null); return; }
+    setReceiptFile(ready.file);
   };
 
   const submitBank = async () => {
@@ -671,12 +672,12 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 {bank.instructions && <p className="text-white/70 pt-2 border-t border-white/10 whitespace-pre-line">{bank.instructions}</p>}
               </div>
               <label className="block">
-                <span className="block text-sm text-white/70 mb-2">ارفع إيصال التحويل (صورة أو PDF، حتى 1 ميجا)</span>
+                <span className="block text-sm text-white/70 mb-2">ارفع إيصال التحويل (صورة أو PDF، حتى 10 ميجا)</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
                   onChange={e => pickReceipt(e.target.files?.[0] || null)}
                   className="block w-full text-sm text-white/80 file:ml-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-mint file:text-navy file:font-semibold" />
               </label>
-              {receiptFile && <p className="text-xs text-mint">تم اختيار: {receiptFile.name}</p>}
+              {receiptFile && <p className="text-xs text-mint">تم اختيار: {receiptFile.name} ({(receiptFile.size / 1024).toFixed(0)} كيلو)</p>}
               <button onClick={submitBank} disabled={processing || !receiptFile}
                 className="w-full py-3 rounded-lg bg-mint text-navy font-semibold disabled:opacity-50">
                 {processing ? 'جاري الإرسال...' : 'إرسال الطلب مع الإيصال'}
