@@ -333,7 +333,7 @@ const CustomerProfile: React.FC = () => {
           )}
           <button
             onClick={() => setShowPasswordForm(true)}
-            className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center"
+            className="bg-mint text-navy px-4 py-2 rounded-lg hover:bg-mint-500 transition-colors flex items-center"
           >
             <Key className="w-4 h-4 ml-2" />
             تغيير كلمة المرور
@@ -581,7 +581,7 @@ const CustomerProfile: React.FC = () => {
                     type={showCurrentPassword ? 'text' : 'password'}
                     value={passwordForm.currentPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                     placeholder="كلمة المرور الحالية"
                     autoComplete="current-password"
                   />
@@ -605,7 +605,7 @@ const CustomerProfile: React.FC = () => {
                     type={showNewPassword ? 'text' : 'password'}
                     value={passwordForm.newPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                     placeholder="كلمة المرور الجديدة"
                   />
                   <button aria-label={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'} title={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'}
@@ -629,7 +629,7 @@ const CustomerProfile: React.FC = () => {
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={passwordForm.confirmPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                     placeholder="أعد كتابة كلمة المرور"
                   />
                   <button aria-label={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'} title={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
@@ -667,7 +667,7 @@ const CustomerProfile: React.FC = () => {
                 <button
                   onClick={handlePasswordChange}
                   disabled={changingPassword || !passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center"
+                  className="px-4 py-2 bg-mint text-navy rounded-lg hover:bg-mint-500 transition-colors disabled:opacity-50 flex items-center"
                 >
                   {changingPassword ? (
                     <Loader2 className="w-4 h-4 animate-spin ml-2" />

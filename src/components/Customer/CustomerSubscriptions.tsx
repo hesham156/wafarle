@@ -441,12 +441,12 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                   </p>
                 </div>
 
-                <div className="bg-purple-50 p-4 rounded-lg">
+                <div className="bg-navy-700 p-4 rounded-lg">
                   <div className="flex items-center mb-2">
-                    <Calendar className="w-5 h-5 text-purple-600 ml-2" />
-                    <span className="font-medium text-purple-900">تاريخ الانتهاء</span>
+                    <Calendar className="w-5 h-5 text-mint ml-2" />
+                    <span className="font-medium text-white">تاريخ الانتهاء</span>
                   </div>
-                  <p className="text-lg text-purple-800">
+                  <p className="text-lg text-mint">
                     {new Date(selectedSubscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                       weekday: 'long',
                       year: 'numeric',
@@ -455,7 +455,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                     })}
                   </p>
                   {selectedSubscription.status === 'active' && (
-                    <p className="text-sm text-purple-600 mt-1">
+                    <p className="text-sm text-mint mt-1">
                       {getDaysLeft(selectedSubscription.end_date)} يوم متبقي
                     </p>
                   )}

@@ -313,7 +313,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               className="bg-navy-800 rounded-2xl shadow-lg border border-white/10 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group"
             >
               {/* Product Header */}
-              <div className={`bg-gradient-to-br ${product.color} p-6 text-white relative`}>
+              <div className={`bg-gradient-to-br from-navy-800 to-navy-700 p-6 text-white relative border-b border-mint/20`}>
                 {/* Favorite Button */}
                 <button aria-label={favorites.includes(product.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'} title={favorites.includes(product.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'} aria-pressed={favorites.includes(product.id)}
                   onClick={() => toggleFavorite(product.id)}
@@ -464,7 +464,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-navy-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-y-auto">
             {/* Header */}
-            <div className={`bg-gradient-to-r ${selectedProduct.color} text-white p-8 rounded-t-2xl relative`}>
+            <div className={`bg-gradient-to-r from-navy-800 to-navy-700 text-white p-8 rounded-t-2xl relative border-b border-mint/20`}>
               <button aria-label="إغلاق" title="إغلاق"
                 onClick={() => setShowProductModal(false)}
                 className="absolute top-4 left-4 text-white hover:text-white/80 transition-colors p-2 bg-navy-800/10 rounded-full"

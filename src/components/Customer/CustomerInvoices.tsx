@@ -559,21 +559,21 @@ const CustomerInvoices: React.FC = () => {
 
                 <div className={`p-4 rounded-lg ${
                   isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                    ? 'bg-red-500/10' : 'bg-purple-50'
+                    ? 'bg-red-500/10' : 'bg-navy-700'
                 }`}>
                   <div className="flex items-center mb-2">
                     <Calendar className={`w-5 h-5 ml-2 ${
                       isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                        ? 'text-red-400' : 'text-purple-600'
+                        ? 'text-red-400' : 'text-mint'
                     }`} />
                     <span className={`font-medium ${
                       isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                        ? 'text-red-300' : 'text-purple-900'
+                        ? 'text-red-300' : 'text-white'
                     }`}>تاريخ الاستحقاق</span>
                   </div>
                   <p className={
                     isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                      ? 'text-red-300' : 'text-purple-800'
+                      ? 'text-red-300' : 'text-mint'
                   }>
                     {new Date(selectedInvoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>

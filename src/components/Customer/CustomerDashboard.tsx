@@ -447,7 +447,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           </button>
           <button 
             onClick={() => onPageChange('invoices')}
-            className="bg-gradient-to-r from-purple-500 to-navy-700 text-white py-4 px-6 rounded-lg hover:from-purple-600 hover:to-navy-700 transition-all duration-200 flex items-center justify-center shadow-lg"
+            className="bg-gradient-to-r from-navy-800 to-navy-700 text-white py-4 px-6 rounded-lg hover:from-navy-700 hover:to-navy-700 border border-mint/20 transition-all duration-200 flex items-center justify-center shadow-lg"
           >
             <FileText className="w-5 h-5 ml-2" />
             عرض فواتيري

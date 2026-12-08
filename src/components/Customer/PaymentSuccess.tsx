@@ -180,7 +180,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
               ستتلقى فواتير مدفوعة على بريدك الإلكتروني
             </li>
             <li className="flex items-center">
-              <Package className="w-5 h-5 text-purple-600 ml-2" />
+              <Package className="w-5 h-5 text-mint ml-2" />
               يمكنك إدارة اشتراكاتك من لوحة التحكم
             </li>
             <li className="flex items-center">
