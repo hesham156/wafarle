@@ -34,7 +34,8 @@ interface Product {
   color: string;
   is_popular: boolean;
   max_users: number;
-  available_slots: number;
+  /** null = بلا حد */
+  available_slots: number | null;
   pricing_tiers: PricingTier[];
 }
 
@@ -80,7 +81,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
           *,
           pricing_tiers (*)
         `)
-        .gt('available_slots', 0)
+        // available_slots = null تعني «بلا حد»، و > 0 تعني وجود مقاعد متبقية
+        .or('available_slots.gt.0,available_slots.is.null')
         .order('is_popular', { ascending: false });
 
       if (error) throw error;
@@ -362,21 +364,23 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                     <span>متاح:</span>
                   </div>
                   <span className="font-semibold text-green-600">
-                    {product.available_slots} من {product.max_users}
+                    {product.available_slots == null ? 'غير محدود' : `${product.available_slots} من ${product.max_users}`}
                   </span>
                 </div>
 
-                {/* Progress Bar */}
-                <div className="mb-4">
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div 
-                      className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                      style={{
-                        width: `${Math.min((product.available_slots / product.max_users) * 100, 100)}%`
-                      }}
-                    ></div>
+                {/* Progress Bar — يظهر فقط عند وجود حد رقمي */}
+                {product.available_slots != null && product.max_users > 0 && (
+                  <div className="mb-4">
+                    <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div 
+                        className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                        style={{
+                          width: `${Math.min((product.available_slots / product.max_users) * 100, 100)}%`
+                        }}
+                      ></div>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Pricing */}
                 <div className="mb-6">
@@ -473,7 +477,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 {/* Quick Stats */}
                 <div className="flex justify-center items-center space-x-8 space-x-reverse mt-6">
                   <div className="text-center">
-                    <div className="text-2xl font-bold">{selectedProduct.available_slots}</div>
+                    <div className="text-2xl font-bold">{selectedProduct.available_slots == null ? '∞' : selectedProduct.available_slots}</div>
                     <div className="text-sm opacity-75">مكان متاح</div>
                   </div>
                   <div className="text-center">

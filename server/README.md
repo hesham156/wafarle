@@ -42,8 +42,11 @@
 
 تحسبها قاعدة البيانات تلقائياً (triggers في `db/schema.sql`)، وأي قيمة ترسلها الواجهة تُتجاهل:
 
-- `products.current_users` = عدد الاشتراكات النشطة على باقات المنتج، و `available_slots = max_users - current_users`.
-  المتجر يعرض فقط المنتجات التي `available_slots > 0`، والخادم يرفض شراء كمية أكبر من المتاح.
+- `products.max_users` = الحد الأقصى للمقاعد. **0 = غير محدود** (الافتراضي، وهو المناسب للخدمات الرقمية).
+- `products.current_users` = عدد الاشتراكات النشطة على باقات المنتج.
+- `products.available_slots` = `max_users - current_users` عند وجود حد رقمي، و **NULL عند عدم وجود حد**.
+  المتجر يعرض المنتجات التي `available_slots > 0` أو `available_slots IS NULL`، والخادم يرفض شراء كمية
+  أكبر من المتاح فقط عندما يكون `available_slots` رقماً.
 - `purchases.current_users` = عدد العملاء المميزين على الحساب المشترك (بيع أو اشتراك نشط)، والحالة تتبدل بين `active` و `full`.
 
 ## الدفع (PayPal)

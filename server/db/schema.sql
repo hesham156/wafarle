@@ -59,9 +59,11 @@ CREATE TABLE IF NOT EXISTS products (
   icon text NOT NULL DEFAULT '',
   color text NOT NULL DEFAULT '',
   is_popular boolean NOT NULL DEFAULT false,
-  max_users integer NOT NULL DEFAULT 1,
+  -- max_users = 0 يعني «غير محدود» (خدمة رقمية تُباع بلا حد). الحد يُضبط يدوياً عند الحاجة.
+  max_users integer NOT NULL DEFAULT 0,
   current_users integer NOT NULL DEFAULT 0,
-  available_slots integer NOT NULL DEFAULT 0,
+  -- NULL = بلا حد (تُحسب من max_users - current_users عند وجود حد)
+  available_slots integer,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -228,13 +230,24 @@ CREATE TABLE IF NOT EXISTS payment_orders (
 CREATE INDEX IF NOT EXISTS idx_payment_orders_invoice_id ON payment_orders(invoice_id);
 
 -- ============ المقاعد المتاحة (تُحسب تلقائياً) ============
--- الواجهة تعتمد على available_slots (المتجر يعرض فقط ما > 0)، لذا تحسبها قاعدة البيانات دائماً
+-- max_users = 0 (أو NULL) تعني «غير محدود»: المتجر يعرض المنتج دائماً ويبقى قابلاً للبيع
+-- بعد أي عدد من الاشتراكات. عند ضبط حد رقمي: available_slots = max_users - current_users.
+-- available_slots = NULL هي إشارة «بلا حد» للواجهة.
 
--- المنتج: available_slots = max_users - current_users (أي قيمة مرسلة من الواجهة تُتجاهل)
+-- ترقية قواعد موجودة: الافتراضي صار «بلا حد»، و available_slots تقبل NULL
+ALTER TABLE products ALTER COLUMN max_users SET DEFAULT 0;
+ALTER TABLE products ALTER COLUMN available_slots DROP NOT NULL;
+
+-- المنتج: أي قيمة available_slots مرسلة من الواجهة تُتجاهل
 CREATE OR REPLACE FUNCTION products_compute_slots() RETURNS trigger AS $$
 BEGIN
   NEW.current_users := GREATEST(COALESCE(NEW.current_users, 0), 0);
-  NEW.available_slots := GREATEST(COALESCE(NEW.max_users, 0) - NEW.current_users, 0);
+  IF COALESCE(NEW.max_users, 0) <= 0 THEN
+    NEW.max_users := 0;
+    NEW.available_slots := NULL;
+  ELSE
+    NEW.available_slots := GREATEST(NEW.max_users - NEW.current_users, 0);
+  END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

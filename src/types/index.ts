@@ -23,9 +23,11 @@ export interface Product {
   icon: string;
   color: string;
   is_popular: boolean;
+  /** 0 = غير محدود */
   max_users: number;
   current_users: number;
-  available_slots: number;
+  /** null = بلا حد */
+  available_slots: number | null;
   created_at: string;
   updated_at: string;
 }

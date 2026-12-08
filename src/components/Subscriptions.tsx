@@ -530,9 +530,8 @@ const Subscriptions: React.FC = () => {
                 >
                   <option value="">اختر المنتج</option>
                   {products
-                    .filter(product => (product.available_slots || 0) > 0)
+                    .filter(product => product.available_slots == null || product.available_slots > 0)
                     .map(product => {
-                      const availableSlots = product.available_slots || 0;
                       
                       return (
                         <option 
@@ -540,7 +539,7 @@ const Subscriptions: React.FC = () => {
                           value={product.id}
                         >
                           {product.name} - {Number(product.price || 0).toFixed(2)} ريال/شهر 
-                          ({availableSlots} متاح)
+                          ({product.available_slots == null ? 'غير محدود' : `${product.available_slots} متاح`})
                         </option>
                       );
                     })}

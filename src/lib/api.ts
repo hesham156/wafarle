@@ -357,7 +357,8 @@ export class ApiService {
       }
       if (available !== undefined) {
         if (available) {
-          query = query.gt('available_slots', 0);
+          // null = بلا حد، و > 0 = مقاعد متبقية
+          query = query.or('available_slots.gt.0,available_slots.is.null');
         } else {
           query = query.eq('available_slots', 0);
         }
