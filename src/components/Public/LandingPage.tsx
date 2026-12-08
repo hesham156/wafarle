@@ -386,7 +386,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                   <span className="relative">وفــــرلــــــــي</span>
                 </span>
               </h1>
-              <ul className="mt-5 lg:mt-7 space-y-2 lg:space-y-3 text-[clamp(0.95rem,2.1vw,1.6rem)] inline-block text-right">
+              <ul className="mt-5 lg:mt-7 space-y-2 lg:space-y-3 text-[clamp(0.95rem,2.1vw,1.6rem)] inline-block text-right font-medium">
                 <li className="flex items-center gap-3"><img src={IMAGES.heroBullet1} alt="" aria-hidden="true" className="w-[18px] lg:w-[23px]" /> اكتشف أقوى الاشتراكات الرقمية بأفضل الأسعار</li>
                 <li className="flex items-center gap-3"><img src={IMAGES.heroBullet2} alt="" aria-hidden="true" className="w-[18px] lg:w-[23px]" /> تفعيل فوري وخدمة دعم على مدار الساعة</li>
               </ul>
