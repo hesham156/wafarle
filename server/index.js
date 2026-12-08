@@ -10,6 +10,7 @@ import { registerFunctionRoutes } from './functions.js';
 import { registerPaymentRoutes } from './payments.js';
 import { rateLimit } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
+import { ensureProductSlugs } from './slug.js';
 import { applySchema, describeDatabaseUrl } from './db/migrate.js';
 
 const app = express();
@@ -146,6 +147,13 @@ async function start() {
     } catch (e) {
       // لا نُسقط الخادم: الصفحات تعمل، والمشكلة تُسجَّل بوضوح
       console.error('⚠️ تعذر تطبيق المخطط:', e.message);
+    }
+    // روابط المنتجات المقروءة (/p/<slug>): تُولَّد مرة واحدة، والجديد يُولَّد عند الطلب
+    try {
+      const filled = await ensureProductSlugs(pool);
+      if (filled) console.log(`🔗 تم توليد روابط مقروءة لـ ${filled} منتج`);
+    } catch (e) {
+      console.error('⚠️ تعذر توليد روابط المنتجات:', e.message);
     }
   } catch (e) {
     console.error('❌ تعذر تجهيز قاعدة البيانات. تحقق من DATABASE_URL');

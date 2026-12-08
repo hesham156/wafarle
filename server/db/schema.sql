@@ -367,3 +367,8 @@ CREATE TABLE IF NOT EXISTS auth_otp_codes (
 );
 
 CREATE INDEX IF NOT EXISTS auth_otp_codes_user_idx ON auth_otp_codes (auth_user_id, created_at DESC);
+
+-- رابط مقروء لكل منتج (/p/linkedin) بدل المعرّف. يُملأ تلقائياً من الاسم عند
+-- الإقلاع وعند الحاجة (server/slug.js)، ويبقى فريداً.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS slug text;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_products_slug ON products (lower(slug)) WHERE slug IS NOT NULL;

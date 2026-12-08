@@ -19,7 +19,7 @@ const ProductModal: React.FC<{
   const tiers = [...product.pricing_tiers].sort((a, b) => a.duration_months - b.duration_months);
 
   const share = async () => {
-    const url = `${window.location.origin}/p/${product.id}`;
+    const url = `${window.location.origin}/p/${product.slug || product.id}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: product.name, url });

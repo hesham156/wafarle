@@ -7,6 +7,7 @@ import AuthPage from './components/Auth/AuthPage';
 import CustomerAuthPage from './components/Customer/CustomerAuthPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import NotFound from './components/ui/NotFound';
+import { applySeo, HOME_TITLE, HOME_DESCRIPTION, SERVICES_TITLE, SERVICES_DESCRIPTION, NOT_FOUND_TITLE } from './lib/seo';
 
 // صفحات العميل التي تحتاج تسجيل دخول (لزائر يفتحها مباشرة → صفحة الدخول)
 const CUSTOMER_PAGES = new Set(['subscriptions', 'request-subscription', 'checkout', 'payment-success', 'invoices', 'profile']);
@@ -80,6 +81,47 @@ const AppContent: React.FC = () => {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // عنوان الصفحة ووصفها وcanonical مع كل تنقل.
+  // الخادم يحقن نفس الوسوم في HTML الأول (server/seo.js)؛ هذا يحافظ عليها متطابقة
+  // بعد التنقل بلا إعادة تحميل.
+  useEffect(() => {
+    if (isAdmin) {
+      applySeo({ title: 'لوحة وفرلي | إدارة المتجر', description: 'لوحة إدارة متجر وفرلي.', path: '/admin', robots: 'noindex,nofollow' });
+      return;
+    }
+    const privatePages: Record<string, { title: string; description: string; robots: string }> = {
+      checkout: { title: 'إتمام الطلب | وفرلي', description: 'إتمام الطلب والدفع.', robots: 'noindex,nofollow' },
+      'payment-success': { title: 'تم الدفع | وفرلي', description: 'تأكيد الدفع.', robots: 'noindex,nofollow' },
+      subscriptions: { title: 'اشتراكاتي | وفرلي', description: 'اشتراكاتك الحالية وتواريخ تجديدها.', robots: 'noindex,nofollow' },
+      invoices: { title: 'فواتيري | وفرلي', description: 'فواتير اشتراكاتك.', robots: 'noindex,nofollow' },
+      profile: { title: 'حسابي | وفرلي', description: 'بيانات حسابك.', robots: 'noindex,nofollow' },
+      'request-subscription': { title: 'طلب اشتراك | وفرلي', description: 'اطلب اشتراكاً غير معروض.', robots: 'noindex,nofollow' },
+      login: { title: 'تسجيل الدخول | وفرلي', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
+      signup: { title: 'إنشاء حساب | وفرلي', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
+    };
+    const privatePage = privatePages[currentPage];
+    if (privatePage) {
+      applySeo({ ...privatePage, path: `/${currentPage}` });
+      return;
+    }
+    // رابط منتج: صفحة الهبوط تضبط عنوانه بعد تحميل بيانات المنتج
+    if (currentPage.startsWith('p/')) return;
+    if (currentPage === 'dashboard') {
+      applySeo({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: '/' });
+      return;
+    }
+    if (currentPage === 'services' || currentPage === 'store') {
+      applySeo({ title: SERVICES_TITLE, description: SERVICES_DESCRIPTION, path: '/services' });
+      return;
+    }
+    applySeo({
+      title: NOT_FOUND_TITLE,
+      description: 'الرابط الذي فتحته غير موجود في وفرلي.',
+      path: `/${currentPage}`,
+      robots: 'noindex,follow',
+    });
+  }, [currentPage, isAdmin]);
 
   // بعد تسجيل الدخول/إنشاء الحساب من /login أو /signup: إلى صفحة الدفع إن بدأ الزائر شراءً من الرئيسية، وإلا للوحة
   useEffect(() => {

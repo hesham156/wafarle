@@ -15,6 +15,8 @@ export interface Customer {
 
 export interface Product {
   id: string;
+  /** جزء الرابط المقروء (/p/<slug>) */
+  slug?: string | null;
   name: string;
   description: string;
   category: string;
