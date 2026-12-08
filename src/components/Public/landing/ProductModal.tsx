@@ -4,6 +4,7 @@ import { toast } from '../../../lib/toast';
 import ProductArt from './ProductArt';
 import { IMAGES, categoryNames } from './content';
 import { formatSar, type Product, type Tier } from './types';
+import { writtenFeatures } from '../../../lib/features';
 
 const durationLabel = (m: number) => (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهراً`);
 
@@ -80,9 +81,9 @@ const ProductModal: React.FC<{
           </div>
         </div>
 
-        {product.features?.filter(Boolean).length > 0 && (
+        {writtenFeatures(product.features).length > 0 && (
           <ul className="px-6 sm:px-8 grid sm:grid-cols-2 gap-2 mb-4">
-            {product.features.filter(Boolean).map((f, i) => (
+            {writtenFeatures(product.features).map((f, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-white/80">
                 <Check className="w-4 h-4 text-mint shrink-0 mt-0.5" /> {f}
               </li>
