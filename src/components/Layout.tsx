@@ -17,7 +17,8 @@ import {
   Bell,
   Clock,
   KeyRound,
-  Layers
+  Layers,
+  Landmark
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -62,6 +63,7 @@ const menuSections: { title?: string; items: MenuItem[] }[] = [
   {
     title: 'النظام',
     items: [
+      { id: 'payment-settings', label: 'إعدادات الدفع', icon: Landmark },
       { id: 'notifications', label: 'الإشعارات', icon: Bell },
       { id: 'api', label: 'API', icon: Code },
     ],

@@ -8,6 +8,7 @@ import { authenticate, registerAuthRoutes } from './auth.js';
 import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
 import { registerPaymentRoutes } from './payments.js';
+import { registerBankTransferRoutes } from './bankTransfer.js';
 import { rateLimit } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { ensureProductSlugs } from './slug.js';
@@ -78,6 +79,7 @@ app.post('/api/payments/orders/:orderId/capture', rateLimit({ windowMs: 15 * 60 
 registerAuthRoutes(app);
 registerFunctionRoutes(app);
 registerPaymentRoutes(app);
+registerBankTransferRoutes(app);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts

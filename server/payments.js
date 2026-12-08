@@ -19,12 +19,12 @@ import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, pa
 const MAX_LINES = 50;
 const MAX_QTY = 20;
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
 /** يجب تسجيل الدخول لإنشاء طلب دفع أو رابط دفع (كانا مفتوحين للجميع) */
-function requireUser(req, res, next) {
+export function requireUser(req, res, next) {
   const role = req.ctx?.role;
   if (role !== 'customer' && role !== 'admin') {
     return res.status(401).json({ error: { message: 'يجب تسجيل الدخول', status: 401 } });
@@ -36,7 +36,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
 const toUsd = (sar) => Math.max(0.01, round2(sar * config.sarToUsd));
 
 /** سجل العميل الخاص بالمستخدم الحالي (نفس منطق الصلاحيات) */
-async function currentCustomerId(db, ctx) {
+export async function currentCustomerId(db, ctx) {
   if (ctx.role !== 'customer') return null;
   const params = [];
   const P = { add: (v) => { params.push(v); return '$' + params.length; } };
@@ -48,7 +48,7 @@ async function currentCustomerId(db, ctx) {
 }
 
 /** تسعير عناصر السلة من pricing_tiers — السعر القادم من المتصفح يُتجاهل تماماً */
-async function priceCart(db, items) {
+export async function priceCart(db, items) {
   if (!Array.isArray(items) || !items.length) throw new HttpError(400, 'السلة فارغة');
   if (items.length > MAX_LINES) throw new HttpError(400, 'عدد العناصر كبير جداً');
   const qty = new Map();
@@ -145,6 +145,29 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
   }
 }
 
+/** ينشئ الفاتورة المدفوعة + اشتراكاً لكل وحدة لطلب سلة (داخل transaction قائمة) ويُرجع رقم الفاتورة */
+export async function fulfillCart(client, po, note) {
+  const { rows: [inv] } = await client.query(
+    `INSERT INTO invoices (customer_id, amount, total_amount, status, issue_date, due_date, paid_date, notes)
+     VALUES ($1, $2, $2, 'paid', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE, $3) RETURNING id`,
+    [po.customer_id, po.amount_sar, note]);
+  let firstSub = null;
+  for (const line of po.items) {
+    for (let i = 0; i < line.quantity; i++) {
+      const { rows: [sub] } = await client.query(
+        `INSERT INTO subscriptions (customer_id, pricing_tier_id, start_date, end_date, status, final_price)
+         VALUES ($1, $2, CURRENT_DATE, (CURRENT_DATE + make_interval(months => $3))::date, 'active', $4) RETURNING id`,
+        [po.customer_id, line.pricing_tier_id, line.duration_months, line.unit_price]);
+      firstSub ??= sub.id;
+      await client.query(
+        'INSERT INTO invoice_items (invoice_id, subscription_id, amount, description) VALUES ($1, $2, $3, $4)',
+        [inv.id, sub.id, line.unit_price, `${line.product_name} - ${line.tier_name}`.trim()]);
+    }
+  }
+  await client.query('UPDATE invoices SET subscription_id = $1 WHERE id = $2', [firstSub, inv.id]);
+  return inv.id;
+}
+
 /** تنفيذ وتأكيد الدفع ثم التفعيل — آمن عند التكرار ومع الطلبات المتزامنة */
 export async function capturePayment(paypalOrderId) {
   const client = await pool.connect();
@@ -188,26 +211,7 @@ export async function capturePayment(paypalOrderId) {
       await client.query(
         "UPDATE invoices SET status = 'paid', paid_date = CURRENT_DATE WHERE id = $1", [po.invoice_id]);
     } else {
-      // فاتورة مدفوعة + اشتراك لكل وحدة
-      const { rows: [inv] } = await client.query(
-        `INSERT INTO invoices (customer_id, amount, total_amount, status, issue_date, due_date, paid_date, notes)
-         VALUES ($1, $2, $2, 'paid', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE, $3) RETURNING id`,
-        [po.customer_id, po.amount_sar, `PayPal ${capture.id}`]);
-      invoiceId = inv.id;
-      let firstSub = null;
-      for (const line of po.items) {
-        for (let i = 0; i < line.quantity; i++) {
-          const { rows: [sub] } = await client.query(
-            `INSERT INTO subscriptions (customer_id, pricing_tier_id, start_date, end_date, status, final_price)
-             VALUES ($1, $2, CURRENT_DATE, (CURRENT_DATE + make_interval(months => $3))::date, 'active', $4) RETURNING id`,
-            [po.customer_id, line.pricing_tier_id, line.duration_months, line.unit_price]);
-          firstSub ??= sub.id;
-          await client.query(
-            'INSERT INTO invoice_items (invoice_id, subscription_id, amount, description) VALUES ($1, $2, $3, $4)',
-            [inv.id, sub.id, line.unit_price, `${line.product_name} - ${line.tier_name}`.trim()]);
-        }
-      }
-      await client.query('UPDATE invoices SET subscription_id = $1 WHERE id = $2', [firstSub, inv.id]);
+      invoiceId = await fulfillCart(client, po, `PayPal ${capture.id}`);
     }
 
     await client.query(
@@ -237,7 +241,7 @@ function resultPage(ok, title, message) {
 <p style="color:#4b5563">${esc(message)}</p></div></body></html>`;
 }
 
-const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch((e) => {
+export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch((e) => {
   if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
   if (e instanceof PayPalError) {
     console.error('PayPal error:', e.message, JSON.stringify(e.body || {}).slice(0, 500));

@@ -18,6 +18,7 @@ import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cartActions } from '../../hooks/useCart';
+import { getBankInfo, submitBankTransfer, fileToBase64, MAX_RECEIPT_BYTES, RECEIPT_TYPES, type BankDetails } from '../../lib/bankTransfer';
 import { createCheckoutOrder, capturePayPalOrder, quoteCart, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
 import Ltr from '../ui/Ltr';
 
@@ -50,6 +51,10 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   const [step, setStep] = useState<'review' | 'customer' | 'payment'>('review');
   const [loading, setLoading] = useState(true);
+  const [bank, setBank] = useState<BankDetails | null>(null);
+  const [method, setMethod] = useState<'card' | 'bank'>('card');
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [bankDone, setBankDone] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
@@ -306,11 +311,55 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   };
 
   // معالجة فشل الدفع
+  // التحويل البنكي: يُفعَّل من إعدادات الإدارة، وتظهر بياناته بعد الوصول لخطوة الدفع
+  useEffect(() => {
+    if (step !== 'payment' || !user) return;
+    getBankInfo().then(r => setBank(r.enabled && r.details ? r.details : null)).catch(() => setBank(null));
+  }, [step, user]);
+
+  const pickReceipt = (file: File | null) => {
+    setError(null);
+    if (!file) { setReceiptFile(null); return; }
+    if (!RECEIPT_TYPES.includes(file.type)) { setError('الإيصال يجب أن يكون صورة (JPG أو PNG أو WEBP) أو ملف PDF'); setReceiptFile(null); return; }
+    if (file.size > MAX_RECEIPT_BYTES) { setError('حجم الإيصال كبير، الحد الأقصى 1 ميجا'); setReceiptFile(null); return; }
+    setReceiptFile(file);
+  };
+
+  const submitBank = async () => {
+    if (!receiptFile) { setError('أرفق صورة إيصال التحويل أولاً'); return; }
+    setProcessing(true);
+    setError(null);
+    try {
+      const data = await fileToBase64(receiptFile);
+      await submitBankTransfer(
+        cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity })),
+        { name: receiptFile.name, mime: receiptFile.type, data },
+      );
+      cartActions.clear();
+      setBankDone(true);
+    } catch (err) {
+      handlePaymentError(err);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const handlePaymentError = (error: any) => {
     console.error('Payment failed:', error);
     const serverMessage = error instanceof Error && /[؀-ۿ]/.test(error.message) ? error.message : null;
     setError(serverMessage || 'فشل في عملية الدفع. يرجى المحاولة مرة أخرى.');
   };
+
+  if (bankDone) {
+    return (
+      <div className="max-w-xl mx-auto bg-navy-800 rounded-lg border border-white/20 p-8 text-center">
+        <CheckCircle className="w-14 h-14 text-mint mx-auto mb-4" />
+        <h2 className="text-xl font-bold text-white mb-2">استلمنا طلبك والإيصال</h2>
+        <p className="text-white/70 mb-6">سنراجع التحويل ونفعّل اشتراكاتك بعد تأكيد استلام المبلغ.</p>
+        <button onClick={() => onPageChange('subscriptions')} className="px-6 py-2.5 rounded-xl bg-mint text-navy font-semibold">عرض اشتراكاتي</button>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -600,6 +649,44 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             </p>
           </div>
 
+          {bank && (
+            <div className="grid grid-cols-2 gap-3 mb-6" role="radiogroup" aria-label="طريقة الدفع">
+              {([['card', 'بطاقة / PayPal'], ['bank', 'تحويل بنكي']] as const).map(([k, label]) => (
+                <button key={k} role="radio" aria-checked={method === k} onClick={() => { setMethod(k); setError(null); }}
+                  className={`py-3 rounded-lg border text-sm font-semibold transition-colors ${method === k ? 'border-mint bg-mint/10 text-mint' : 'border-white/20 text-white/70 hover:border-mint/40'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {bank && method === 'bank' && (
+            <div className="mb-6 space-y-4">
+              <div className="bg-navy p-4 rounded-lg space-y-2 text-sm">
+                <h3 className="font-semibold text-white mb-1">حوّل المبلغ ر.س {getCartTotal().toFixed(2)} إلى:</h3>
+                {([['البنك', bank.bank_name], ['اسم صاحب الحساب', bank.account_holder], ['الآيبان', bank.iban], ['رقم الحساب', bank.account_number]] as const)
+                  .filter(([, v]) => v).map(([l, v]) => (
+                    <div key={l} className="flex justify-between gap-3"><span className="text-white/60">{l}</span><span className="text-white font-medium select-all" dir="ltr">{v}</span></div>
+                  ))}
+                {bank.instructions && <p className="text-white/70 pt-2 border-t border-white/10 whitespace-pre-line">{bank.instructions}</p>}
+              </div>
+              <label className="block">
+                <span className="block text-sm text-white/70 mb-2">ارفع إيصال التحويل (صورة أو PDF، حتى 1 ميجا)</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={e => pickReceipt(e.target.files?.[0] || null)}
+                  className="block w-full text-sm text-white/80 file:ml-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-mint file:text-navy file:font-semibold" />
+              </label>
+              {receiptFile && <p className="text-xs text-mint">تم اختيار: {receiptFile.name}</p>}
+              <button onClick={submitBank} disabled={processing || !receiptFile}
+                className="w-full py-3 rounded-lg bg-mint text-navy font-semibold disabled:opacity-50">
+                {processing ? 'جاري الإرسال...' : 'إرسال الطلب مع الإيصال'}
+              </button>
+              <p className="text-xs text-white/50">يُفعَّل اشتراكك بعد أن نؤكد استلام التحويل.</p>
+            </div>
+          )}
+
+          {method === 'card' && (
+            <>
           {/* Payment Security Notice */}
           <div className="bg-navy-800 p-4 rounded-lg mb-6">
             <div className="flex items-center mb-3">
@@ -666,6 +753,9 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
               />
             )}
           </div>
+
+            </>
+          )}
 
           {processing && (
             <div className="bg-mint/10 border border-mint/30 rounded-lg p-4 text-center">

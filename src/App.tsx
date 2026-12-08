@@ -33,6 +33,7 @@ import PurchasesSales from './components/PurchasesSales';
 import ProfitLoss from './components/ProfitLoss';
 import ExpiringSubscriptions from './components/ExpiringSubscriptions';
 import ApiPage from './components/ApiPage';
+import PaymentSettings from './components/PaymentSettings';
 import NotificationsPage from './components/NotificationsPage';
 import DailySalesCosts from './components/DailySalesCosts';
 import SubscriptionRequests from './components/SubscriptionRequests';
@@ -234,6 +235,8 @@ const AppContent: React.FC = () => {
         return <NotificationsPage />;
       case 'daily-sales-costs':
         return <DailySalesCosts />;
+      case 'payment-settings':
+        return <PaymentSettings />;
       case 'api':
         return <ApiPage />;
       default:
