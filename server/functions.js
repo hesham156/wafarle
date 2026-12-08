@@ -1,9 +1,11 @@
 /**
  * بدائل Supabase Edge Functions التي تستدعيها الواجهة:
  *   POST /api/functions/create-customer-accounts
+ *   POST /api/functions/reset-customer-password
  *   POST /api/functions/send-expiry-notifications
  */
 import { randomInt } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { pool } from './db.js';
 import { config } from './config.js';
 import { createAuthUser, normalizePhone, requireAdmin } from './auth.js';
@@ -38,6 +40,9 @@ async function createCustomerAccounts(req, res) {
         metadata: { auth_type: 'phone', customer_name: customer.name },
         name: customer.name,
       }, client);
+      // الحساب الذي ينشئه المدير مفعّل من البداية: لا توجد قناة إيميل/SMS لإرسال رمز تحقق،
+      // والمدير هو من يسلّم بيانات الدخول للعميل بنفسه.
+      await client.query('UPDATE auth_users SET otp_verified = true WHERE id = $1', [user.id]);
       const upd = await client.query(
         'UPDATE customers SET auth_user_id = $1, phone_auth = $2 WHERE id = $3',
         [user.id, phone, customer.id],
@@ -62,6 +67,47 @@ async function createCustomerAccounts(req, res) {
       successful: results.filter((r) => r.success).length,
       failed: results.filter((r) => !r.success).length,
     },
+  });
+}
+
+/**
+ * إعادة تعيين كلمة مرور حساب عميل موجود.
+ * كلمة المرور التي تُولَّد عند إنشاء الحساب تُعرض مرة واحدة في صفحة الإنشاء وتضيع بعدها،
+ * فلا توجد طريقة لاستعادة بيانات الدخول بعد ذلك. هنا تتولّد كلمة جديدة على الخادم،
+ * تُحفظ مشفّرة على نفس حساب المصادقة، وتُعاد في الرد مرة واحدة ليأخذها المدير.
+ */
+async function resetCustomerPassword(req, res) {
+  const customerId = String(req.body?.customerId || '');
+  if (!/^[0-9a-f-]{36}$/i.test(customerId)) return res.status(400).json({ error: 'معرّف عميل غير صالح' });
+
+  const { rows: [customer] } = await pool.query(
+    'SELECT id, name, phone, auth_user_id FROM customers WHERE id = $1',
+    [customerId],
+  );
+  if (!customer) return res.status(404).json({ error: 'العميل غير موجود' });
+  if (!customer.auth_user_id) return res.status(400).json({ error: 'العميل ليس لديه حساب دخول — أنشئ حساباً أولاً' });
+
+  const password = generateCustomerPassword();
+  const hash = await bcrypt.hash(password, 10);
+  // token_version يزيد فتُقطع أي جلسة قديمة على الحساب، وotp_verified = true
+  // لأن المدير يسلّم بيانات الدخول بنفسه ولا توجد قناة لرمز تحقق.
+  const upd = await pool.query(
+    `UPDATE auth_users
+        SET password_hash = $1, otp_verified = true,
+            token_version = token_version + 1, updated_at = now()
+      WHERE id = $2
+      RETURNING id, phone, email`,
+    [hash, customer.auth_user_id],
+  );
+  if (!upd.rowCount) return res.status(404).json({ error: 'حساب الدخول غير موجود' });
+
+  const authUser = upd.rows[0];
+  res.json({
+    success: true,
+    customerId: customer.id,
+    customerName: customer.name,
+    phone: authUser.phone || customer.phone || authUser.email || '',
+    password,
   });
 }
 
@@ -135,5 +181,6 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(nex
 
 export function registerFunctionRoutes(app) {
   app.post('/api/functions/create-customer-accounts', requireAdmin, wrap(createCustomerAccounts));
+  app.post('/api/functions/reset-customer-password', requireAdmin, wrap(resetCustomerPassword));
   app.post('/api/functions/send-expiry-notifications', requireAdmin, wrap(sendExpiryNotifications));
 }

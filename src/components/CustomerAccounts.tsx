@@ -13,7 +13,8 @@ import {
   AlertTriangle,
   CheckCircle,
   Eye,
-  EyeOff
+  EyeOff,
+  KeyRound
 } from 'lucide-react';
 import { useCustomers } from '../hooks/useSupabase';
 import { supabase } from '../lib/supabase';
@@ -89,6 +90,38 @@ const CustomerAccounts: React.FC = () => {
     }
   };
 
+  // إعادة تعيين كلمة المرور لحساب موجود: الكلمة القديمة غير قابلة للاستعادة،
+  // فتُولَّد كلمة جديدة على الخادم وتظهر هنا مرة واحدة.
+  const resetCustomerPassword = async (customer: any) => {
+    const ok = await confirmDialog({
+      title: 'إعادة تعيين كلمة المرور',
+      message: `هتتولّد كلمة مرور جديدة لحساب ${customer.name}، والكلمة القديمة مش هتشتغل بعد كده. نكمل؟`,
+      confirmText: 'إعادة التعيين'
+    });
+    if (!ok) return;
+
+    setProcessing(customer.id);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke('reset-customer-password', {
+        body: { customerId: customer.id }
+      });
+      if (invokeError) throw invokeError;
+      if (data?.error) throw new Error(typeof data.error === 'string' ? data.error : data.error.message);
+
+      setCreatedAccounts(prev => ({
+        ...prev,
+        [customer.id]: { email: data.phone, password: data.password }
+      }));
+      setShowPassword(prev => ({ ...prev, [customer.id]: true }));
+      toast.auto('✅ تم تعيين كلمة مرور جديدة — انسخها الآن، مش هتظهر تاني');
+    } catch (error) {
+      console.error('Error resetting customer password:', error);
+      toast.auto(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
+    } finally {
+      setProcessing(null);
+    }
+  };
+
   // نسخ بيانات تسجيل الدخول
   const copyLoginDetails = async (customerId: string) => {
     const account = createdAccounts[customerId];
@@ -112,7 +145,7 @@ ${window.location.origin}
 4. استخدم كلمة المرور الموضحة أعلاه
 
 🛡️ ملاحظة:
-- كلمة المرور تُولَّد تلقائياً لكل حساب وتظهر هنا فقط
+- كلمة المرور تُولَّد عند إنشاء الحساب أو إعادة تعيينه، وتظهر هنا مرة واحدة فقط
 - رقم الهاتف هو اسم المستخدم الخاص بك
 - يمكنك تغيير كلمة المرور من الملف الشخصي
 
@@ -410,6 +443,18 @@ ${contactTextLines()}
                           <div className="flex items-center">
                             <CheckCircle className="w-4 h-4 text-green-600" />
                             <span className="text-xs text-green-600 mr-1">مُفعل</span>
+                            <button
+                              onClick={() => resetCustomerPassword(customer)}
+                              disabled={processing === customer.id}
+                              className="text-amber-600 hover:text-amber-800 hover:bg-amber-50 p-2 rounded transition-colors disabled:opacity-50 mr-1"
+                              title="إعادة تعيين كلمة المرور"
+                            >
+                              {processing === customer.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <KeyRound className="w-4 h-4" />
+                              )}
+                            </button>
                           </div>
                         )}
 
