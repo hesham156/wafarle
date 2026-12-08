@@ -20,11 +20,13 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
 // ترويسات أمان أساسية
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  // ردود الـ API فيها بيانات العملاء والفواتير: لا تُحفظ في كاش المتصفح أو الوسيط
+  if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
   if (config.isProd) res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
   next();
 });
