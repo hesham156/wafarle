@@ -7,6 +7,8 @@ import AuthPage from './components/Auth/AuthPage';
 import CustomerAuthPage from './components/Customer/CustomerAuthPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import NotFound from './components/ui/NotFound';
+import CartPage from './components/Public/CartPage';
+import GuestStorefront from './components/Public/GuestStorefront';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, SERVICES_TITLE, SERVICES_DESCRIPTION, NOT_FOUND_TITLE } from './lib/seo';
 
 // صفحات العميل التي تحتاج تسجيل دخول (لزائر يفتحها مباشرة → صفحة الدخول)
@@ -149,11 +151,15 @@ const AppContent: React.FC = () => {
     );
   }
 
+  // السلة عامة: الزائر يضيف ويعدّل بدون تسجيل، والحساب مطلوب عند الدفع فقط
+  if (currentPage === 'cart') return <CartPage />;
+
   if (!user) {
     if (isAdmin) return <AuthPage />;
     // زائر: الرئيسية والمتجر وروابط المنتجات متاحة بدون تسجيل
     if (currentPage === 'dashboard') return <LandingPage />;
-    if (currentPage === 'services' || currentPage === 'store') return <LandingPage section="plans" />;
+    // الزائر يتصفّح المتجر كاملاً ويضيف للسلة؛ الحساب مطلوب عند الدفع فقط
+    if (currentPage === 'services' || currentPage === 'store') return <GuestStorefront onPageChange={handlePageChange} />;
     if (currentPage.startsWith('p/')) return <LandingPage productId={currentPage.slice(2)} />;
     if (currentPage === 'signup') return <CustomerAuthPage initialMode="signup" />;
     // صفحات تحتاج حساباً → الدخول، وأي رابط آخر → «غير موجودة»
