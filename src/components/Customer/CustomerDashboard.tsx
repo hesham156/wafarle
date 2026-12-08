@@ -270,7 +270,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/10 hover:shadow-md transition-shadow">
+        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/20 hover:shadow-md transition-shadow">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2.5 sm:p-3 bg-mint/15 rounded-lg self-start sm:self-auto">
               <Package className="w-6 h-6 text-mint" />
@@ -282,7 +282,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           </div>
         </div>
 
-        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/10 hover:shadow-md transition-shadow">
+        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/20 hover:shadow-md transition-shadow">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2.5 sm:p-3 bg-navy-700 rounded-lg self-start sm:self-auto">
               <DollarSign className="w-6 h-6 text-mint" />
@@ -294,7 +294,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           </div>
         </div>
 
-        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/10 hover:shadow-md transition-shadow">
+        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/20 hover:shadow-md transition-shadow">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2.5 sm:p-3 bg-amber-500/15 rounded-lg self-start sm:self-auto">
               <FileText className="w-6 h-6 text-amber-300" />
@@ -306,7 +306,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           </div>
         </div>
 
-        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/10 hover:shadow-md transition-shadow">
+        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/20 hover:shadow-md transition-shadow">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2.5 sm:p-3 bg-red-500/15 rounded-lg self-start sm:self-auto">
               <AlertTriangle className="w-6 h-6 text-red-400" />
@@ -322,7 +322,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
       {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Recent Subscriptions */}
-        <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/20">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold text-white flex items-center">
               <Package className="w-5 h-5 ml-2 text-mint" />
@@ -332,7 +332,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           <div className="space-y-4">
             {recentSubscriptions.length > 0 ? (
               recentSubscriptions.map((subscription) => (
-                <div key={subscription.id} className="flex items-center justify-between py-3 border-b border-white/10 last:border-b-0">
+                <div key={subscription.id} className="flex items-center justify-between py-3 border-b border-white/20 last:border-b-0">
                   <div className="flex items-center">
                     <div className="w-10 h-10 bg-mint/15 rounded-full flex items-center justify-center ml-3">
                       <Package className="w-5 h-5 text-mint" />
@@ -374,7 +374,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
         </div>
 
         {/* Recent Invoices */}
-        <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/20">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold text-white flex items-center">
               <FileText className="w-5 h-5 ml-2 text-mint" />
@@ -384,7 +384,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           <div className="space-y-4">
             {recentInvoices.length > 0 ? (
               recentInvoices.map((invoice) => (
-                <div key={invoice.id} className="flex items-center justify-between py-3 border-b border-white/10 last:border-b-0">
+                <div key={invoice.id} className="flex items-center justify-between py-3 border-b border-white/20 last:border-b-0">
                   <div className="flex items-center">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center ml-3 ${
                       invoice.status === 'paid' ? 'bg-mint/15' : 
@@ -428,7 +428,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
       </div>
 
       {/* Quick Actions */}
-      <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/10">
+      <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/20">
         <h3 className="text-lg font-semibold text-white mb-6">إجراءات سريعة</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button 
@@ -498,7 +498,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
 
       {/* Welcome Message for New Customers */}
       {stats.activeSubscriptions === 0 && (
-        <div className="bg-navy-800 border border-white/10 rounded-lg p-6">
+        <div className="bg-navy-800 border border-white/20 rounded-lg p-6">
           <div className="text-center">
             <Package className="w-16 h-16 text-mint mx-auto mb-4" />
             <h4 className="font-semibold text-white mb-2">مرحباً بك!</h4>

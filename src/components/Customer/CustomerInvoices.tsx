@@ -330,7 +330,7 @@ const CustomerInvoices: React.FC = () => {
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/20">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2 bg-navy-700 rounded-lg self-start sm:self-auto sm:ml-3">
               <FileText className="w-5 h-5 text-mint" />
@@ -342,7 +342,7 @@ const CustomerInvoices: React.FC = () => {
           </div>
         </div>
         
-        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/20">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2 bg-mint/15 rounded-lg self-start sm:self-auto sm:ml-3">
               <CheckCircle className="w-5 h-5 text-mint" />
@@ -355,7 +355,7 @@ const CustomerInvoices: React.FC = () => {
           </div>
         </div>
         
-        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/20">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2 bg-amber-500/15 rounded-lg self-start sm:self-auto sm:ml-3">
               <Clock className="w-5 h-5 text-amber-300" />
@@ -368,7 +368,7 @@ const CustomerInvoices: React.FC = () => {
           </div>
         </div>
         
-        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/20">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2 bg-red-500/15 rounded-lg self-start sm:self-auto sm:ml-3">
               <AlertTriangle className="w-5 h-5 text-red-400" />
@@ -383,13 +383,13 @@ const CustomerInvoices: React.FC = () => {
 
       {/* Invoices List */}
       {invoices.length === 0 ? (
-        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-12 text-center">
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-12 text-center">
           <FileText className="w-16 h-16 text-white/45 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">لا توجد فواتير</h3>
           <p className="text-white/70">لم يتم إصدار أي فواتير لك بعد</p>
         </div>
       ) : (
-        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 overflow-hidden">
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-white/10">
               <thead className="bg-navy">
@@ -620,7 +620,7 @@ const CustomerInvoices: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/10">
+            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/20">
               <div className="flex justify-end">
                 <button
                   onClick={() => setShowDetailsModal(false)}
@@ -638,7 +638,7 @@ const CustomerInvoices: React.FC = () => {
       {showPaymentModal && payingInvoice && (
         <div className="fixed inset-0 bg-navy-700 bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-navy-800 rounded-xl shadow-2xl w-full max-w-lg">
-            <div className="p-6 border-b border-white/10">
+            <div className="p-6 border-b border-white/20">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-bold text-white">دفع الفاتورة</h2>
                 <button

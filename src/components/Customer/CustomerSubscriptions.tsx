@@ -257,7 +257,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/20">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2 bg-mint/15 rounded-lg self-start sm:self-auto sm:ml-3">
               <CheckCircle className="w-5 h-5 text-mint" />
@@ -271,7 +271,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
           </div>
         </div>
         
-        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/20">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2 bg-red-500/15 rounded-lg self-start sm:self-auto sm:ml-3">
               <AlertTriangle className="w-5 h-5 text-red-400" />
@@ -285,7 +285,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
           </div>
         </div>
         
-        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/20">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
             <div className="p-2 bg-navy-700 rounded-lg self-start sm:self-auto sm:ml-3">
               <Package className="w-5 h-5 text-mint" />
@@ -300,7 +300,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
       {/* Subscriptions Grid */}
       {subscriptions.length === 0 ? (
-        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-12 text-center">
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-12 text-center">
           <Package className="w-16 h-16 text-white/45 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">لا توجد اشتراكات</h3>
           <p className="text-white/70 mb-6">لم تقم بطلب أي اشتراكات بعد</p>
@@ -323,7 +323,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                 className={`bg-navy-800 rounded-lg shadow-sm border hover:shadow-md transition-shadow overflow-hidden ${
                   subscription.status === 'active' 
                     ? isExpiringSoon ? 'border-yellow-300' : 'border-mint/30'
-                    : 'border-white/10'
+                    : 'border-white/20'
                 }`}
               >
                 {/* Product Header */}
@@ -373,7 +373,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-4 border-t border-white/10">
+                  <div className="mt-4 pt-4 border-t border-white/20">
                     <button
                       onClick={() => handleShowDetails(subscription)}
                       className="w-full bg-mint text-navy py-2 px-4 rounded-lg hover:bg-mint-500 transition-colors flex items-center justify-center"
@@ -518,7 +518,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
             </div>
 
             {/* Footer */}
-            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/10">
+            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/20">
               <div className="flex justify-end">
                 <button
                   onClick={() => setShowDetailsModal(false)}

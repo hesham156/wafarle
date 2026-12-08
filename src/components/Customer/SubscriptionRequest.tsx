@@ -298,7 +298,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                       className={`border-2 rounded-lg p-6 cursor-pointer transition-all ${
                         selectedTier === tier.id
                           ? 'border-mint/50 bg-navy-800'
-                          : 'border-white/10 hover:border-white/15'
+                          : 'border-white/20 hover:border-white/15'
                       } ${tier.is_recommended ? 'ring-2 ring-orange-200' : ''}`}
                       onClick={() => setSelectedTier(tier.id)}
                       role="radio"
@@ -374,7 +374,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
               value={preferredStartDate}
               onChange={(e) => setPreferredStartDate(e.target.value)}
               min={new Date().toISOString().split('T')[0]}
-              className="w-full px-3 py-2 border border-white/15 rounded-lg focus:ring-2 focus:ring-mint focus:border-mint/50"
+              className="w-full px-3 py-2 border border-white/25 rounded-lg focus:ring-2 focus:ring-mint focus:border-mint/50"
               required
             />
           </div>
@@ -388,14 +388,14 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 border border-white/15 rounded-lg focus:ring-2 focus:ring-mint focus:border-mint/50"
+              className="w-full px-3 py-2 border border-white/25 rounded-lg focus:ring-2 focus:ring-mint focus:border-mint/50"
               placeholder="أضف أي ملاحظات أو طلبات خاصة..."
             />
           </div>
 
           {/* Summary */}
           {selectedTierData && (
-            <div className="bg-navy-800 border border-white/10 rounded-lg p-4">
+            <div className="bg-navy-800 border border-white/20 rounded-lg p-4">
               <h3 className="font-semibold text-white mb-2">ملخص الطلب:</h3>
               <div className="space-y-1 text-sm text-white">
                 <p><strong>الباقة:</strong> {selectedTierData.name}</p>
@@ -412,7 +412,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             <button
               type="button"
               onClick={() => onPageChange('dashboard')}
-              className="flex-1 px-6 py-3 border border-white/15 text-white/80 rounded-lg hover:bg-navy transition-colors"
+              className="flex-1 px-6 py-3 border border-white/25 text-white/80 rounded-lg hover:bg-navy transition-colors"
             >
               إلغاء
             </button>

@@ -372,7 +372,7 @@ const CustomerProfile: React.FC = () => {
       )}
 
       {/* Profile Card */}
-      <div className="bg-navy-800 rounded-xl shadow-sm border border-white/10 overflow-hidden">
+      <div className="bg-navy-800 rounded-xl shadow-sm border border-white/20 overflow-hidden">
         {/* Header */}
         <div className="bg-gradient-to-r from-navy-800 to-navy-700 p-6 text-white">
           <div className="flex items-center">
@@ -405,7 +405,7 @@ const CustomerProfile: React.FC = () => {
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                        className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                        className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                         placeholder="أحمد محمد"
                       />
                     </div>
@@ -447,7 +447,7 @@ const CustomerProfile: React.FC = () => {
                         type="tel"
                         value={formData.phone}
                         onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                        className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                        className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                         placeholder="+966501234567"
                       />
                     </div>
@@ -471,7 +471,7 @@ const CustomerProfile: React.FC = () => {
                         value={formData.address}
                         onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
                         rows={3}
-                        className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                        className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                         placeholder="الرياض، المملكة العربية السعودية"
                       />
                     </div>
@@ -527,7 +527,7 @@ const CustomerProfile: React.FC = () => {
 
             {/* Action Buttons */}
             {editing && (
-              <div className="flex justify-end space-x-3 space-x-reverse pt-6 border-t border-white/10">
+              <div className="flex justify-end space-x-3 space-x-reverse pt-6 border-t border-white/20">
                 <button
                   onClick={handleCancel}
                   disabled={saving}
@@ -558,7 +558,7 @@ const CustomerProfile: React.FC = () => {
       {showPasswordForm && (
         <div className="fixed inset-0 bg-navy-700 bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-navy-800 rounded-xl shadow-2xl w-full max-w-md">
-            <div className="p-6 border-b border-white/10">
+            <div className="p-6 border-b border-white/20">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-bold text-white">تغيير كلمة المرور</h2>
                 <button aria-label="إغلاق" title="إغلاق"
@@ -581,7 +581,7 @@ const CustomerProfile: React.FC = () => {
                     type={showCurrentPassword ? 'text' : 'password'}
                     value={passwordForm.currentPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                    className="w-full pl-12 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                     placeholder="كلمة المرور الحالية"
                     autoComplete="current-password"
                   />
@@ -605,7 +605,7 @@ const CustomerProfile: React.FC = () => {
                     type={showNewPassword ? 'text' : 'password'}
                     value={passwordForm.newPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                    className="w-full pl-12 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                     placeholder="كلمة المرور الجديدة"
                   />
                   <button aria-label={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'} title={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'}
@@ -629,7 +629,7 @@ const CustomerProfile: React.FC = () => {
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={passwordForm.confirmPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                    className="w-full pl-12 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                     placeholder="أعد كتابة كلمة المرور"
                   />
                   <button aria-label={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'} title={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
@@ -655,7 +655,7 @@ const CustomerProfile: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/10">
+            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/20">
               <div className="flex justify-end space-x-3 space-x-reverse">
                 <button
                   onClick={handleCancelPasswordChange}
@@ -684,7 +684,7 @@ const CustomerProfile: React.FC = () => {
 
       {/* Support Section — يظهر فقط عند ضبط بيانات التواصل */}
       {hasContact && (
-        <div className="bg-navy-800 border border-white/10 rounded-lg p-6">
+        <div className="bg-navy-800 border border-white/20 rounded-lg p-6">
           <h3 className="text-lg font-semibold text-white mb-4">الدعم الفني</h3>
           <p className="text-white mb-4">
             هل تحتاج مساعدة في إدارة حسابك أو اشتراكاتك؟ نحن هنا لمساعدتك!

@@ -158,7 +158,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
-              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
+              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="000000"
               dir="ltr"
             />
@@ -223,7 +223,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
                 const formatted = formatPhoneForDisplay(e.target.value);
                 setFormData(prev => ({ ...prev, phone: formatted }));
               }}
-              className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
+              className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="05xxxxxxxx"
               dir="ltr"
             />
@@ -244,7 +244,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
               required
               value={formData.password}
               onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-              className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
+              className="w-full pl-12 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="••••••••"
             />
             <button aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}

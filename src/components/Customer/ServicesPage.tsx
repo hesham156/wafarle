@@ -235,7 +235,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/10">
+      <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/20">
         <div className="flex flex-col lg:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
@@ -246,7 +246,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 placeholder="ابحث عن الخدمة المناسبة..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint text-lg"
+                className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint text-lg"
               />
             </div>
           </div>
@@ -256,7 +256,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-4 py-3 border border-white/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint"
+              className="px-4 py-3 border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint"
             >
               <option value="popular">الأكثر شعبية</option>
               <option value="name">اسم الخدمة</option>
@@ -310,7 +310,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
           return (
             <div
               key={product.id}
-              className="bg-navy-800 rounded-2xl shadow-lg border border-white/10 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group"
+              className="bg-navy-800 rounded-2xl shadow-lg border border-white/20 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group"
             >
               {/* Product Header */}
               <div className={`bg-gradient-to-br from-navy-800 to-navy-700 p-6 text-white relative border-b border-mint/20`}>
@@ -430,7 +430,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       {/* Empty State */}
       {sortedProducts.length === 0 && (
         <div className="text-center py-16">
-          <div className="bg-navy-800 rounded-2xl p-12 shadow-lg border border-white/10">
+          <div className="bg-navy-800 rounded-2xl p-12 shadow-lg border border-white/20">
             <Package className="w-20 h-20 text-white/45 mx-auto mb-6" />
             <h3 className="text-2xl font-bold text-white mb-4">لا توجد خدمات</h3>
             <p className="text-white/70 text-lg mb-6">
@@ -528,7 +528,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       className={`relative border-2 rounded-2xl p-6 transition-all duration-300 hover:shadow-2xl hover:scale-105 ${
                         tier.is_recommended 
                           ? 'border-mint/50 bg-navy shadow-lg' 
-                          : 'border-white/10 bg-navy-800 hover:border-mint/30'
+                          : 'border-white/20 bg-navy-800 hover:border-mint/30'
                       }`}
                     >
                       {tier.is_recommended && (
@@ -634,7 +634,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   {/* Cart Items */}
                   <div className="space-y-4">
                     {cart.map((item) => (
-                      <div key={`${item.product_id}-${item.pricing_tier_id}`} className="flex items-center justify-between gap-3 p-4 bg-navy rounded-xl border border-white/10">
+                      <div key={`${item.product_id}-${item.pricing_tier_id}`} className="flex items-center justify-between gap-3 p-4 bg-navy rounded-xl border border-white/20">
                         <div className="flex-1">
                           <h4 className="font-bold text-white">{item.product_name}</h4>
                           <p className="text-sm text-white/70">{item.tier_name}</p>
@@ -643,7 +643,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                             <span>{item.duration_months} شهر</span>
                           </div>
                           <div className="flex items-center gap-2 mt-3">
-                            <div className="inline-flex items-center rounded-lg border border-white/15 bg-navy-800">
+                            <div className="inline-flex items-center rounded-lg border border-white/25 bg-navy-800">
                               <button
                                 onClick={() => updateQuantity(item.product_id, item.pricing_tier_id, item.quantity - 1)}
                                 className="p-1.5 text-white/70 hover:text-white disabled:opacity-40"

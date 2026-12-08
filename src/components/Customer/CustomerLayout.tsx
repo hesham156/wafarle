@@ -147,7 +147,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
         lg:translate-x-0 lg:static lg:inset-0
         ${sidebarOpen ? 'translate-x-0' : 'translate-x-full'}
       `}>
-        <div className="flex items-center justify-between h-16 px-6 border-b border-white/10 bg-gradient-to-r from-navy-800 to-navy-700">
+        <div className="flex items-center justify-between h-16 px-6 border-b border-white/20 bg-gradient-to-r from-navy-800 to-navy-700">
           <div className="flex items-center space-x-2 space-x-reverse">
             <User className="w-8 h-8 text-white" />
             <span className="text-xl font-bold text-white">بوابة العملاء</span>
@@ -181,8 +181,8 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
 
         {/* Support Section — يظهر فقط عند ضبط بيانات التواصل */}
         {hasContact && (
-          <div className="absolute bottom-20 left-0 right-0 p-6 border-t border-white/10 bg-navy">
-            <div className="bg-navy-800 p-4 rounded-lg border border-white/10">
+          <div className="absolute bottom-20 left-0 right-0 p-6 border-t border-white/20 bg-navy">
+            <div className="bg-navy-800 p-4 rounded-lg border border-white/20">
               <div className="flex items-center mb-2">
                 <Phone className="w-5 h-5 text-mint ml-2" />
                 <span className="text-sm font-medium text-white">الدعم الفني</span>
@@ -196,7 +196,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
         )}
 
         {/* User Info and Sign Out */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-white/10 bg-navy">
+        <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-white/20 bg-navy">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
               <div className="w-8 h-8 bg-mint rounded-full flex items-center justify-center">
@@ -229,7 +229,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="bg-navy-800 shadow-sm border-b border-white/10">
+        <header className="bg-navy-800 shadow-sm border-b border-white/20">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
             <button
               className="lg:hidden p-2 -m-2 text-white/70 hover:text-white rounded-lg"
