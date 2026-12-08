@@ -9,7 +9,7 @@ import Reveal from './landing/Reveal';
 import { IMAGES, FEATURED, FEATURES, STEPS } from './landing/content';
 import SupportContact from '../ui/SupportContact';
 import { toast } from '../../lib/toast';
-import type { Product, Tier } from './landing/types';
+import { priceSummary, type Product, type Tier } from './landing/types';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
 
 /** تنقل داخل التطبيق بدون إعادة تحميل (App يستمع لـ popstate) */
@@ -124,7 +124,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   // عنوان المنتج ووصفه ورابطه في الصفحة أثناء عرض نافذته
   useEffect(() => {
     if (!openProduct) return;
-    const seo = productSeo(openProduct.name, openProduct.description);
+    const seo = productSeo(openProduct.name, openProduct.description, priceSummary(openProduct)?.price);
     applySeo({ ...seo, path: `/p/${openProduct.slug || openProduct.id}`, ogType: 'product' });
   }, [openProduct]);
 

@@ -264,11 +264,20 @@ async function activeTiers(productId) {
   return rows;
 }
 
+/** وصف الصفحة: وصف الأدمن إن كان كافياً، وإلا جملة تُكمل الاسم والسعر (وصف قصير جداً لا يفيد البحث) */
+function productDescription(product, lowest) {
+  const own = String(product.description || '').trim();
+  if (own.length >= 90) return own.slice(0, 200);
+  const offer = lowest == null ? 'باقات مرنة تناسب استخدامك' : `باقات تبدأ من ${money(lowest)} ر.س`;
+  const sentence = `${offer} في وفرلي، مع تفعيل سريع ودفع آمن عبر PayPal ودعم على مدار الساعة.`;
+  return (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
+}
+
 function productPage(product, tiers, base) {
   const path = productPath(product);
   const lowest = tiers.length ? Math.min(...tiers.map((t) => Number(t.price))) : null;
   const highest = tiers.length ? Math.max(...tiers.map((t) => Number(t.price))) : null;
-  const description = (product.description || `اشترك في ${product.name} بسعر أوفر عبر وفرلي.`).slice(0, 200);
+  const description = productDescription(product, lowest);
   const jsonLd = [
     {
       '@context': 'https://schema.org',
