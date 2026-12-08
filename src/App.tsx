@@ -98,6 +98,7 @@ const AppContent: React.FC = () => {
       'payment-success': { title: 'تم الدفع | وفرلي', description: 'تأكيد الدفع.', robots: 'noindex,nofollow' },
       subscriptions: { title: 'اشتراكاتي | وفرلي', description: 'اشتراكاتك الحالية وتواريخ تجديدها.', robots: 'noindex,nofollow' },
       invoices: { title: 'فواتيري | وفرلي', description: 'فواتير اشتراكاتك.', robots: 'noindex,nofollow' },
+      cart: { title: 'سلة المشتريات | وفرلي', description: 'سلة مشترياتك في وفرلي.', robots: 'noindex,nofollow' },
       profile: { title: 'حسابي | وفرلي', description: 'بيانات حسابك.', robots: 'noindex,nofollow' },
       'request-subscription': { title: 'طلب اشتراك | وفرلي', description: 'اطلب اشتراكاً غير معروض.', robots: 'noindex,nofollow' },
       login: { title: 'تسجيل الدخول | وفرلي', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
