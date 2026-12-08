@@ -9,6 +9,7 @@ import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
 import GuestStorefront from './components/Public/GuestStorefront';
+import PageTransition from './motion/PageTransition';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, SERVICES_TITLE, SERVICES_DESCRIPTION, NOT_FOUND_TITLE } from './lib/seo';
 
 // صفحات العميل التي تحتاج تسجيل دخول (لزائر يفتحها مباشرة → صفحة الدخول)
@@ -153,29 +154,33 @@ const AppContent: React.FC = () => {
     );
   }
 
+  // كل صفحة تدخل بحركة قصيرة (src/motion/PageTransition) — لا انتظار قبل عرضها
+  const pageKey = `${isAdmin ? 'admin' : userType}:${currentPage}`;
+  const page = (node: React.ReactNode) => <PageTransition pageKey={pageKey}>{node}</PageTransition>;
+
   // السلة عامة: الزائر يضيف ويعدّل بدون تسجيل، والحساب مطلوب عند الدفع فقط
-  if (currentPage === 'cart') return <CartPage />;
+  if (currentPage === 'cart') return page(<CartPage />);
 
   if (!user) {
-    if (isAdmin) return <AuthPage />;
+    if (isAdmin) return page(<AuthPage />);
     // زائر: الرئيسية والمتجر وروابط المنتجات متاحة بدون تسجيل
-    if (currentPage === 'dashboard') return <LandingPage />;
+    if (currentPage === 'dashboard') return page(<LandingPage />);
     // الزائر يتصفّح المتجر كاملاً ويضيف للسلة؛ الحساب مطلوب عند الدفع فقط
-    if (currentPage === 'services' || currentPage === 'store') return <GuestStorefront onPageChange={handlePageChange} />;
-    if (currentPage.startsWith('p/')) return <LandingPage productId={currentPage.slice(2)} />;
-    if (currentPage === 'signup') return <CustomerAuthPage initialMode="signup" />;
+    if (currentPage === 'services' || currentPage === 'store') return page(<GuestStorefront onPageChange={handlePageChange} />);
+    if (currentPage.startsWith('p/')) return page(<LandingPage productId={currentPage.slice(2)} />);
+    if (currentPage === 'signup') return page(<CustomerAuthPage initialMode="signup" />);
     // صفحات تحتاج حساباً → الدخول، وأي رابط آخر → «غير موجودة»
-    if (currentPage === 'login' || CUSTOMER_PAGES.has(currentPage)) return <CustomerAuthPage initialMode="login" />;
-    return <NotFound variant="dark" onHome={() => handlePageChange('dashboard')} />;
+    if (currentPage === 'login' || CUSTOMER_PAGES.has(currentPage)) return page(<CustomerAuthPage initialMode="login" />);
+    return page(<NotFound variant="dark" onHome={() => handlePageChange('dashboard')} />);
   } else if (isAdmin && userType === 'customer') {
     // عميل يحاول الوصول لصفحة الإدارة
-    return <CustomerAuthPage />;
+    return page(<CustomerAuthPage />);
   } else if (!isAdmin && userType === 'admin') {
     // مدير يحاول الوصول لصفحة العملاء
-    return <AuthPage />;
+    return page(<AuthPage />);
   } else if (userType === 'unknown') {
     // نوع مستخدم غير معروف
-    return isAdmin ? <AuthPage /> : <CustomerAuthPage />;
+    return page(isAdmin ? <AuthPage /> : <CustomerAuthPage />);
   }
   const renderCustomerPage = () => {
     switch (currentPage) {
@@ -247,15 +252,17 @@ const AppContent: React.FC = () => {
 
   return (
     <ErrorBoundary>
-      {isAdmin ? (
-        <Layout currentPage={currentPage} onPageChange={handlePageChange}>
-          {renderAdminPage()}
-        </Layout>
-      ) : (
-        <CustomerLayout currentPage={currentPage} onPageChange={handlePageChange}>
-          {renderCustomerPage()}
-        </CustomerLayout>
-      )}
+      <PageTransition pageKey={pageKey}>
+        {isAdmin ? (
+          <Layout currentPage={currentPage} onPageChange={handlePageChange}>
+            {renderAdminPage()}
+          </Layout>
+        ) : (
+          <CustomerLayout currentPage={currentPage} onPageChange={handlePageChange}>
+            {renderCustomerPage()}
+          </CustomerLayout>
+        )}
+      </PageTransition>
     </ErrorBoundary>
   );
 };

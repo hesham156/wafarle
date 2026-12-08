@@ -6,23 +6,29 @@ import Logo from './landing/Logo';
 import ProductCard from './landing/ProductCard';
 import ProductModal from './landing/ProductModal';
 import Reveal from './landing/Reveal';
+import HeroCanvas from './landing/HeroCanvas';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
 import SupportContact from '../ui/SupportContact';
 import { toast } from '../../lib/toast';
 import type { Product, Tier } from './landing/types';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
 import { matchesSearch } from '../../lib/search';
+import { useSmoothScroll } from '../../motion/useSmoothScroll';
+import { useScrollMotion } from '../../motion/useScrollMotion';
+import { scrollToElement, scrollToY } from '../../motion/smoothScroll';
 
 /** تنقل داخل التطبيق بدون إعادة تحميل (App يستمع لـ popstate) */
 export function navigate(path: string) {
   window.history.pushState({}, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
-  window.scrollTo({ top: 0 });
+  // فوري: صفحة جديدة تبدأ من أعلاها، ولا نحرّك تمريراً متحركاً فوقها
+  scrollToY(0, true);
 }
 
 export const AFTER_AUTH_KEY = 'wafarle.afterAuth';
 
-const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+// 96px = نفس هامش scroll-mt-24 في الأقسام، حتى يبقى القسم تحت الشريط
+const scrollToId = (id: string) => scrollToElement(document.getElementById(id), 96);
 
 // قناع التلاشي للبانر الرئيسي (hero-mask.svg)
 const HERO_MASK: React.CSSProperties = {
@@ -67,13 +73,14 @@ const Banner: React.FC<{ image: string; children: React.ReactNode; label: string
   <Reveal>
     <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8" aria-label={label}>
       {/* على الجوال: الصورة بنسبتها الكاملة ثم النص تحتها. على الشاشات الكبيرة: النص فوق الصورة بنسبة التصميم */}
-      <div className="relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy lg:aspect-[1520/676] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]">
+      <div data-parallax-scope className="relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy lg:aspect-[1520/676] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]">
         <img
           src={image}
           alt=""
           aria-hidden="true"
           loading="lazy"
           decoding="async"
+          data-parallax="6"
           className="block w-full h-auto lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover"
         />
         {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
@@ -107,6 +114,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   const { getItemsCount } = useCart();
   const cartCount = getItemsCount();
   const searchRef = useRef<HTMLInputElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  // تمرير ناعم على الأجهزة القادرة، وحركة مرتبطة بالتمرير (انظر src/motion)
+  useSmoothScroll();
+  useScrollMotion(pageRef);
   const closeProduct = useCallback(() => {
     setOpenProduct(null);
     // إغلاق نافذة منتج مشارَك يعيد الرابط للرئيسية ووسومها
@@ -163,7 +174,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         if (stopped) return;
         const el = document.getElementById('plans');
         if (el && Math.abs(el.getBoundingClientRect().top - 80) > 4) {
-          window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: 'instant' as ScrollBehavior });
+          scrollToY(el.getBoundingClientRect().top + window.scrollY - 80, true);
         }
         if (performance.now() - started < 3000) setTimeout(follow, 120);
         else events.forEach((e) => window.removeEventListener(e, stop));
@@ -182,6 +193,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
       goToPlans();
     }
   }, [loading, productId, section]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ارتفاع الصفحة يتغيّر بعد وصول المنتجات: أخبر حركة التمرير لتعيد حساب مواضعها
+  useEffect(() => {
+    window.dispatchEvent(new Event('wafarle:layout'));
+  }, [products]);
 
   const allShown = useMemo(() => products.filter((p) => matchesSearch(p, query)), [products, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const designProducts = useMemo(() => products.filter((p) => p.category === 'design'), [products]);
@@ -256,7 +272,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   );
 
   return (
-    <div className="relative min-h-screen bg-navy text-white overflow-x-hidden font-display" dir="rtl">
+    <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-hidden font-display" dir="rtl">
       {/* ===== الشريط العلوي ===== */}
       <header className="absolute top-0 inset-x-0 z-30">
         {/* القوس الفاتح أعلى الصفحة (Ellipse 469) */}
@@ -342,7 +358,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
       <main>
         {/* ===== البانر الرئيسي ===== */}
-        <section className="relative lg:min-h-[1000px] pt-24 lg:pt-0 overflow-hidden">
+        <section data-hero className="relative lg:min-h-[1000px] pt-24 lg:pt-0 overflow-hidden">
           <img
             src={IMAGES.heroBg}
             alt=""
@@ -352,9 +368,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             className="lg:absolute lg:top-[90px] lg:left-1/2 lg:-translate-x-[46%] lg:w-[2290px] lg:max-w-none w-full aspect-[2290/1040] object-cover object-left lg:rounded-[55px]"
             style={HERO_MASK}
           />
+          {/* هالات الضوء: نسخة CSS خفيفة تعمل على كل جهاز، وفوقها نسخة Three.js
+              تتبع المؤشر على الأجهزة المكتبية القادرة (تُحمَّل بعد أول رسم) */}
+          <div aria-hidden="true" className="hero-aurora pointer-events-none absolute inset-0 z-0 overflow-hidden">
+            <span className="hero-aurora-blob hero-aurora-a" />
+            <span className="hero-aurora-blob hero-aurora-b" />
+          </div>
+          <HeroCanvas className="pointer-events-none absolute inset-0 z-0 h-full w-full mix-blend-screen opacity-80" />
           {/* على الشاشات الكبيرة الصورة بتتقص عند آخر القسم، فالتدرج ده بيخلي آخر صف لون الصفحة نفسه ومفيش خط */}
           <div aria-hidden="true" className="hidden lg:block pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-navy via-navy/85 to-transparent" />
-          <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
+          <div data-hero-text className="relative z-[1] mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
             <div className="hero-in text-center lg:text-right lg:max-w-[701px] lg:mr-0 lg:ml-auto">
               <h1 className="text-[clamp(1.5rem,7.2vw,4.8rem)] leading-[1.6] lg:leading-[1.65]">
                 <span className="block">مرحبـــا فـــي عالــــم</span>
@@ -549,7 +572,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <div className="relative">
             <SectionTitle kicker="من الاختيار إلى الاستلام" title="كيـــف يعمـــل وفـــرلـــي ؟" sub="اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي." />
             <ol className="relative mt-12 lg:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-4">
-              <span aria-hidden="true" className="hidden lg:block absolute top-[34px] right-[12%] left-[12%] h-[2px] bg-mint/70" />
+              <span aria-hidden="true" data-steps-line className="hidden lg:block absolute top-[34px] right-[12%] left-[12%] h-[2px] bg-mint/70" />
               {STEPS.map((s, i) => (
                 <Reveal as="li" key={s.title} delay={i * 90} className="relative text-center">
                   <span className="relative mx-auto flex items-center justify-center w-[68px] h-[68px] rounded-full bg-navy">

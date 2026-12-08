@@ -25,6 +25,8 @@ import { matchesSearch } from '../../lib/search';
 import { useCart } from '../../hooks/useCart';
 import { toast } from '../../lib/toast';
 import { writtenFeatures } from '../../lib/features';
+import { useSmoothScroll } from '../../motion/useSmoothScroll';
+import { lockScroll, unlockScroll } from '../../motion/smoothScroll';
 
 interface Product {
   id: string;
@@ -69,6 +71,15 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   const [showProductModal, setShowProductModal] = useState(false);
   const [showCartModal, setShowCartModal] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
+  // نفس التمرير الناعم المستخدم في الرئيسية (سطح المكتب القادر فقط)
+  useSmoothScroll();
+
+  // نافذة مفتوحة: أوقف تمرير الصفحة خلفها، وأعد التمرير الأصلي داخل النافذة
+  useEffect(() => {
+    if (!showProductModal && !showCartModal) return;
+    lockScroll();
+    return () => unlockScroll();
+  }, [showProductModal, showCartModal]);
 
   useEffect(() => {
     fetchProducts();
@@ -304,7 +315,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
 
       {/* Products Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {sortedProducts.map((product) => {
+        {sortedProducts.map((product, index) => {
           const tiers = product.pricing_tiers || [];
           const lowestPrice = tiers.length ? Math.min(...tiers.map(t => t.price)) : null;
           const isFavorite = favorites.includes(product.id);
@@ -312,7 +323,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
           return (
             <div
               key={product.id}
-              className="bg-navy-800 rounded-2xl shadow-lg border border-white/20 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group"
+              style={{ animationDelay: `${Math.min(index, 11) * 45}ms` }}
+              className="card-in bg-navy-800 rounded-2xl shadow-lg border border-white/20 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group"
             >
               {/* Product Header */}
               <div className={`bg-gradient-to-br from-navy-800 to-navy-700 p-6 text-white relative border-b border-mint/20`}>
@@ -471,8 +483,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
 
       {/* Product Details Modal */}
       {showProductModal && selectedProduct && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-navy-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-y-auto">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div data-lenis-prevent className="bg-navy-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-y-auto">
             {/* Header */}
             <div className={`bg-gradient-to-r from-navy-800 to-navy-700 text-white p-8 rounded-t-2xl relative border-b border-mint/20`}>
               <button aria-label="إغلاق" title="إغلاق"
@@ -622,7 +634,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       {/* Shopping Cart Modal */}
       {showCartModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-navy-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div data-lenis-prevent className="bg-navy-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className="bg-gradient-to-r from-navy-800 to-navy-700 text-white p-6 rounded-t-2xl">
               <div className="flex justify-between items-center">
