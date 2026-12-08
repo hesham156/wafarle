@@ -110,12 +110,18 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   useEffect(() => {
     supabase
       .from('products')
-      .select('id, name, description, category, features, icon, color, is_popular, available_slots, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended)')
+      .select('id, name, description, category, features, icon, color, is_popular, available_slots, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended, is_active)')
       .order('is_popular', { ascending: false })
       .order('name')
       .then(({ data, error }) => {
         if (error) setLoadError(true);
-        else setProducts(((data as Product[]) || []).filter((p) => p.pricing_tiers?.length));
+        else {
+          // الباقات الموقوفة لا تظهر في المتجر
+          const list = ((data as Product[]) || [])
+            .map((p) => ({ ...p, pricing_tiers: (p.pricing_tiers || []).filter((t) => t.is_active !== false) }))
+            .filter((p) => p.pricing_tiers.length);
+          setProducts(list);
+        }
         setLoading(false);
       });
   }, []);

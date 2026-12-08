@@ -16,7 +16,8 @@ import {
   Code,
   Bell,
   Clock,
-  KeyRound
+  KeyRound,
+  Layers
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -47,6 +48,7 @@ const menuSections: { title?: string; items: MenuItem[] }[] = [
     title: 'المنتجات والمخزون',
     items: [
       { id: 'products', label: 'المنتجات', icon: Package },
+      { id: 'pricing-tiers', label: 'الباقات', icon: Layers },
       { id: 'purchases-sales', label: 'المشتريات والمبيعات', icon: ShoppingBag },
     ],
   },

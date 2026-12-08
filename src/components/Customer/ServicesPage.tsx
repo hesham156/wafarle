@@ -43,6 +43,7 @@ interface PricingTier {
   id: string;
   name: string;
   duration_months: number;
+  is_active?: boolean;
   price: number;
   original_price?: number;
   discount_percentage?: number;
@@ -86,7 +87,11 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         .order('is_popular', { ascending: false });
 
       if (error) throw error;
-      setProducts(data || []);
+      // الباقات الموقوفة لا تظهر في المتجر
+      setProducts((data || []).map((p: any) => ({
+        ...p,
+        pricing_tiers: (p.pricing_tiers || []).filter((t: any) => t.is_active !== false)
+      })));
     } catch (err) {
       console.error('Error fetching products:', err);
       setError('حدث خطأ في تحميل الخدمات');

@@ -78,10 +78,13 @@ CREATE TABLE IF NOT EXISTS pricing_tiers (
   discount_percentage numeric(5,2) DEFAULT 0,
   features text[] NOT NULL DEFAULT '{}',
   is_recommended boolean NOT NULL DEFAULT false,
+  is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_pricing_tiers_product_id ON pricing_tiers(product_id);
+-- ترقية قواعد موجودة: عمود حالة الباقة (الباقة الموقوفة لا تُعرض ولا تُشترى)
+ALTER TABLE pricing_tiers ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL DEFAULT true;
 
 CREATE TABLE IF NOT EXISTS purchases (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

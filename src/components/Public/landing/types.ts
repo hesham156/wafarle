@@ -6,6 +6,7 @@ export interface Tier {
   discount_percentage?: number | null;
   duration_months: number;
   is_recommended: boolean;
+  is_active?: boolean;
 }
 
 export interface Product {
