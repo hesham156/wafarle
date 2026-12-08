@@ -263,7 +263,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
             <p className="text-white/70 text-lg">إدارة اشتراكاتك ومتابعة فواتيرك بكل سهولة</p>
           </div>
           <div className="hidden md:block">
-            <User className="w-24 h-24 text-blue-200" />
+            <User className="w-24 h-24 text-white/70" />
           </div>
         </div>
       </div>
@@ -332,7 +332,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           <div className="space-y-4">
             {recentSubscriptions.length > 0 ? (
               recentSubscriptions.map((subscription) => (
-                <div key={subscription.id} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+                <div key={subscription.id} className="flex items-center justify-between py-3 border-b border-white/10 last:border-b-0">
                   <div className="flex items-center">
                     <div className="w-10 h-10 bg-mint/15 rounded-full flex items-center justify-center ml-3">
                       <Package className="w-5 h-5 text-mint" />
@@ -384,7 +384,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           <div className="space-y-4">
             {recentInvoices.length > 0 ? (
               recentInvoices.map((invoice) => (
-                <div key={invoice.id} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-b-0">
+                <div key={invoice.id} className="flex items-center justify-between py-3 border-b border-white/10 last:border-b-0">
                   <div className="flex items-center">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center ml-3 ${
                       invoice.status === 'paid' ? 'bg-mint/15' : 
@@ -433,14 +433,14 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button 
             onClick={() => onPageChange('services')}
-            className="bg-gradient-to-r from-blue-500 to-navy-700 text-white py-4 px-6 rounded-lg hover:from-navy-800 hover:to-navy-700 transition-all duration-200 flex items-center justify-center shadow-lg"
+            className="bg-gradient-to-r from-navy-700 to-navy-700 text-white py-4 px-6 rounded-lg hover:from-navy-800 hover:to-navy-700 transition-all duration-200 flex items-center justify-center shadow-lg"
           >
             <ShoppingCart className="w-5 h-5 ml-2" />
             تصفح خدماتنا
           </button>
           <button 
             onClick={() => onPageChange('subscriptions')}
-            className="bg-gradient-to-r from-blue-500 to-blue-600 text-white py-4 px-6 rounded-lg hover:from-navy-800 hover:to-navy-700 transition-all duration-200 flex items-center justify-center shadow-lg"
+            className="bg-gradient-to-r from-navy-700 to-navy-700 text-white py-4 px-6 rounded-lg hover:from-navy-800 hover:to-navy-700 transition-all duration-200 flex items-center justify-center shadow-lg"
           >
             <Package className="w-5 h-5 ml-2" />
             عرض اشتراكاتي

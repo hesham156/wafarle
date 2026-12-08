@@ -224,7 +224,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               </div>
             </div>
             <div className="hidden md:block">
-              <Package className="w-32 h-32 text-blue-200 opacity-50" />
+              <Package className="w-32 h-32 text-white/70 opacity-50" />
             </div>
           </div>
         </div>
@@ -415,7 +415,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleProductView(product)}
-                    className="flex-1 bg-gradient-to-r from-navy-800 to-navy-700 text-white py-3 px-4 rounded-xl hover:from-blue-700 hover:to-navy-700 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105"
+                    className="flex-1 bg-gradient-to-r from-navy-800 to-navy-700 text-white py-3 px-4 rounded-xl hover:from-navy-800 hover:to-navy-700 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105"
                   >
                     <Eye className="w-4 h-4 ml-2" />
                     عرض التفاصيل
@@ -506,7 +506,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               </div>
 
               {/* Features */}
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl">
+              <div className="bg-gradient-to-r from-navy-800 to-navy-800 p-6 rounded-xl">
                 <h3 className="text-xl font-bold text-white mb-4">✨ الميزات المتاحة</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {selectedProduct.features.filter(f => f.trim()).map((feature, index) => (
@@ -580,7 +580,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                         className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 flex items-center justify-center ${
                           tier.is_recommended
                             ? 'bg-gradient-to-r from-navy-800 to-navy-700 text-white shadow-lg hover:shadow-xl'
-                            : 'bg-gray-800 text-white hover:bg-gray-900 shadow-md hover:shadow-lg'
+                            : 'bg-navy-800 text-white hover:bg-navy-800 shadow-md hover:shadow-lg'
                         }`}
                       >
                         <Plus className="w-4 h-4 ml-2" />
@@ -680,7 +680,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   </div>
 
                   {/* Cart Total */}
-                  <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-6 rounded-xl border border-mint/30">
+                  <div className="bg-gradient-to-r from-navy-800 to-navy-800 p-6 rounded-xl border border-mint/30">
                     <div className="flex justify-between items-center text-xl font-bold">
                       <span className="text-white">الإجمالي:</span>
                       <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
@@ -696,7 +696,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       setShowCartModal(false);
                       onPageChange('checkout');
                     }}
-                    className="w-full bg-gradient-to-r from-navy-800 to-navy-700 text-white py-4 px-6 rounded-xl hover:from-blue-700 hover:to-navy-700 transition-all duration-300 flex items-center justify-center text-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                    className="w-full bg-gradient-to-r from-navy-800 to-navy-700 text-white py-4 px-6 rounded-xl hover:from-navy-800 hover:to-navy-700 transition-all duration-300 flex items-center justify-center text-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
                   >
                     <CreditCard className="w-5 h-5 ml-3" />
                     إتمام الشراء الآن ({getItemsCount()} منتج)

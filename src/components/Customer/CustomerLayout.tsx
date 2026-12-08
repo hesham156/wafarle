@@ -170,7 +170,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
               }}
               className={`
                 w-full flex items-center px-6 py-3 text-right hover:bg-navy transition-colors
-                ${activeMenuId === item.id ? 'bg-navy-800 text-mint border-l-4 border-blue-600' : 'text-white/80'}
+                ${activeMenuId === item.id ? 'bg-navy-800 text-mint border-l-4 border-mint' : 'text-white/80'}
               `}
             >
               <item.icon className="w-5 h-5 ml-3" />
@@ -200,7 +200,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
           <div className="flex items-center justify-between">
             <div className="flex items-center">
               <div className="w-8 h-8 bg-mint rounded-full flex items-center justify-center">
-                <span className="text-white text-sm font-medium">
+                <span className="text-navy text-sm font-semibold">
                   {user?.email?.charAt(0).toUpperCase() || 'ع'}
                 </span>
               </div>

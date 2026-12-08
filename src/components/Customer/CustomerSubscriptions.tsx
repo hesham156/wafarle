@@ -373,7 +373,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-4 border-t border-gray-100">
+                  <div className="mt-4 pt-4 border-t border-white/10">
                     <button
                       onClick={() => handleShowDetails(subscription)}
                       className="w-full bg-mint text-navy py-2 px-4 rounded-lg hover:bg-mint-500 transition-colors flex items-center justify-center"

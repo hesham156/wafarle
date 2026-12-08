@@ -228,7 +228,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-mint mx-auto mb-4"></div>
           <p className="text-white/70">جاري تحميل البيانات...</p>
         </div>
       </div>
@@ -419,7 +419,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             <button
               type="submit"
               disabled={!selectedTier || submitting || !customer}
-              className="flex-1 px-6 py-3 bg-mint text-navy rounded-lg hover:bg-mint-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+              className="flex-1 px-6 py-3 bg-mint text-navy rounded-lg hover:bg-mint-500 disabled:bg-navy-700 disabled:cursor-not-allowed transition-colors"
             >
               {submitting ? 'جاري الإرسال...' : 'إرسال الطلب'}
             </button>
