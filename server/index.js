@@ -109,16 +109,23 @@ app.use((err, _req, res, _next) => {
   if ((err.status ?? err.statusCode) === 404 && !(err instanceof ApiError)) return res.status(404).end();
   const isPg = typeof err.code === 'string' && /^[0-9A-Z]{5}$/.test(err.code) && !(err instanceof ApiError);
   const status = err instanceof ApiError ? err.status : isPg ? (err.code === '23505' ? 409 : 400) : 500;
-  if (status === 500) console.error(err);
+  if (status === 500 || isPg) console.error(err);
+  // رسائل قاعدة البيانات لا تصل إلى العميل: تحتوي أسماء الجداول والأعمدة.
+  // نُبقي الرمز (code) لأن الواجهة تعتمد عليه (مثل 23505 = صف مكرر)، والتفاصيل في السجل.
+  const isApi = err instanceof ApiError;
   res.status(status).json({
     data: null,
     count: null,
     status,
     error: {
-      message: status === 500 && config.isProd ? 'Internal server error' : err.message,
-      code: err.code || null,
-      details: err.details || err.detail || null,
-      hint: err.hint || null,
+      message: isApi
+        ? err.message
+        : status === 500
+          ? 'Internal server error'
+          : 'تعذر تنفيذ الطلب',
+      code: isApi ? (err.code || null) : (isPg ? err.code : null),
+      details: null,
+      hint: null,
     },
   });
 });
@@ -128,12 +135,17 @@ async function start() {
   console.log(`🗄️  قاعدة البيانات: ${describeDatabaseUrl(config.databaseUrl)}`);
   try {
     await loadMeta();
-    // قاعدة فارغة (أول نشر، أو لم تعمل خطوة ما قبل النشر): ننشئ الجداول تلقائياً
-    if (!meta.tables.has('auth_users')) {
-      console.log('ℹ️  الجداول غير موجودة — جاري إنشاؤها...');
+    // المخطط يُطبَّق في كل إقلاع، وليس فقط على قاعدة فارغة.
+    // السبب: أي إضافة لاحقة (عمود أو جدول) لا تصل إلى قاعدة قائمة إن اعتمدنا على
+    // خطوة ما قبل النشر وحدها — وهو ما حدث فعلاً وترك التسجيل معطلاً على قاعدة الإنتاج.
+    // applySchema آمن عند التكرار (IF NOT EXISTS) ويأخذ قفلاً، فتكراره في كل إقلاع لا يضر.
+    try {
       const tables = await applySchema(pool);
-      console.log(`✅ تم إنشاء ${tables.length} جدول`);
+      console.log(`✅ تم تطبيق المخطط (${tables.length} جدول)`);
       await loadMeta();
+    } catch (e) {
+      // لا نُسقط الخادم: الصفحات تعمل، والمشكلة تُسجَّل بوضوح
+      console.error('⚠️ تعذر تطبيق المخطط:', e.message);
     }
   } catch (e) {
     console.error('❌ تعذر تجهيز قاعدة البيانات. تحقق من DATABASE_URL');
