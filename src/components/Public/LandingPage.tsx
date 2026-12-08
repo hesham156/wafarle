@@ -64,7 +64,7 @@ const SectionTitle: React.FC<{ kicker?: string; title: React.ReactNode; sub?: st
   <div className={align === 'center' ? 'text-center' : 'text-center lg:text-right'}>
     {kicker && <p className="font-display text-mint text-sm sm:text-lg lg:text-[26px] leading-[1.7]">{kicker}</p>}
     <h2 className="font-display text-white text-[clamp(1.35rem,4.2vw,2.2rem)] leading-[1.6] mt-1">{title}</h2>
-    {sub && <p className="font-display text-white/70 text-sm sm:text-base lg:text-lg leading-[1.8] mt-2">{sub}</p>}
+    {sub && <p className="text-white/70 text-sm sm:text-base lg:text-lg leading-[1.8] mt-2">{sub}</p>}
   </div>
 );
 
@@ -272,7 +272,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   );
 
   return (
-    <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-hidden font-display" dir="rtl">
+    <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-hidden display-headings" dir="rtl">
       {/* ===== الشريط العلوي ===== */}
       <header className="absolute top-0 inset-x-0 z-30">
         {/* القوس الفاتح أعلى الصفحة (Ellipse 469) */}
