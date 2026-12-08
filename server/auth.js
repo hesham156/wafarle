@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { pool } from './db.js';
 import { config } from './config.js';
+import { sendOtp, verifyOtp, pickChannel, pruneOtps } from './otp.js';
 
 // نفس منطق normalizePhone في الواجهة (AuthContext)
 export const normalizePhone = (phone) => {
@@ -14,6 +15,18 @@ export const normalizePhone = (phone) => {
 };
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
+/**
+ * سياسة كلمة المرور: 8 أحرف على الأقل، مع حرف واحد ورقم واحد على الأقل.
+ * (كانت 6 أحرف بلا أي شرط — انظر تقرير الفحص الأمني)
+ */
+export function passwordProblem(password) {
+  const p = String(password || '');
+  if (p.length < 8) return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+  if (!/[A-Za-z\u0600-\u06FF]/.test(p)) return 'كلمة المرور يجب أن تحتوي على حرف واحد على الأقل';
+  if (!/[0-9]/.test(p)) return 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل';
+  return null;
+}
 
 /** شكل كائن المستخدم كما كانت تُرجعه Supabase، لتبقى الواجهة كما هي */
 export function toPublicUser(row) {
@@ -29,15 +42,21 @@ export function toPublicUser(row) {
   };
 }
 
+/**
+ * التوكن يحمل رقم إصدار الجلسة (ver). أي تغيير في كلمة المرور أو تسجيل خروج
+ * يرفع token_version في القاعدة، فتصبح كل التوكنات القديمة غير صالحة فوراً.
+ */
 function issueSession(row) {
-  const access_token = jwt.sign({ sub: row.id }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+  const ver = row.token_version ?? 0;
+  const access_token = jwt.sign({ sub: row.id, ver }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
   const { exp } = jwt.decode(access_token);
   return { access_token, token_type: 'bearer', expires_at: exp, user: toPublicUser(row) };
 }
 
 export async function createAuthUser({ email, phone, password, metadata = {}, role = 'user', name }, db = pool) {
-  if (!password || String(password).length < 6) {
-    const err = new Error('Password should be at least 6 characters');
+  const pwProblem = passwordProblem(password);
+  if (pwProblem) {
+    const err = new Error(pwProblem);
     err.status = 422;
     throw err;
   }
@@ -51,7 +70,9 @@ export async function createAuthUser({ email, phone, password, metadata = {}, ro
   const hash = await bcrypt.hash(String(password), 10);
   try {
     const { rows } = await db.query(
-      `INSERT INTO auth_users (email, phone, password_hash, user_metadata) VALUES ($1, $2, $3, $4) RETURNING *`,
+      // otp_verified = false: الحساب لا يعمل قبل تأكيد الرمز (الحسابات القديمة كلها true)
+      `INSERT INTO auth_users (email, phone, password_hash, user_metadata, otp_verified)
+       VALUES ($1, $2, $3, $4, false) RETURNING *`,
       [em, ph, hash, JSON.stringify(metadata)],
     );
     const user = rows[0];
@@ -80,13 +101,15 @@ export async function authenticate(req, _res, next) {
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (token) {
     try {
-      const { sub } = jwt.verify(token, config.jwtSecret);
+      const payload = jwt.verify(token, config.jwtSecret);
       const { rows } = await pool.query(
         `SELECT a.*, u.role, u.is_active FROM auth_users a LEFT JOIN users u ON u.auth_user_id = a.id WHERE a.id = $1`,
-        [sub],
+        [payload.sub],
       );
       const row = rows[0];
-      if (row && row.is_active !== false) {
+      const tokenVersion = payload.ver ?? 0;
+      // توكن صادر قبل تغيير كلمة المرور أو تسجيل الخروج → مرفوض
+      if (row && row.is_active !== false && (row.token_version ?? 0) === tokenVersion && row.otp_verified !== false) {
         req.user = row;
         req.ctx = {
           role: row.role === 'admin' ? 'admin' : 'customer',
@@ -107,34 +130,109 @@ export function requireAdmin(req, res, next) {
   next();
 }
 
-const authError = (res, status, message) => res.status(status).json({ error: { message, status } });
+const authError = (res, status, message, extra = {}) => res.status(status).json({ error: { message, status, ...extra } });
+
+/** يجد المستخدم بالبريد أو الهاتف كما في تسجيل الدخول */
+async function findUser({ email, phone }) {
+  const { rows } = email
+    ? await pool.query('SELECT * FROM auth_users WHERE email = $1', [normalizeEmail(email)])
+    : await pool.query('SELECT * FROM auth_users WHERE phone = $1', [normalizePhone(phone)]);
+  return rows[0] || null;
+}
 
 export function registerAuthRoutes(app) {
+  // ---------------------------------------------------------------- تسجيل حساب جديد
+  // لا يُصدر جلسة: يُرسل رمز تحقق أولاً، والجلسة تأتي من /verify-otp فقط.
   app.post('/api/auth/signup', async (req, res, next) => {
+    let user = null;
     try {
       const { email, phone, password, data } = req.body || {};
-      const user = await createAuthUser({ email, phone, password, metadata: data || {} });
-      res.json(issueSession(user));
+      user = await createAuthUser({ email, phone, password, metadata: data || {} });
+      const picked = pickChannel(user);
+      if (!picked) return authError(res, 422, 'Email or phone is required');
+      const sent = await sendOtp({ authUserId: user.id, ...picked, purpose: 'signup' });
+      res.status(202).json({
+        pending_verification: true,
+        user: toPublicUser(user),
+        channel: sent.channel,
+        target: sent.target,
+        expires_in_minutes: sent.expires_in_minutes,
+      });
+    } catch (e) {
+      // فشل الإرسال: لا نُبقي حساباً لا يستطيع صاحبه تأكيده (وإلا احتُجز الرقم)
+      if (user && (e.status === 503 || e.status === 429)) {
+        await pool.query('DELETE FROM auth_users WHERE id = $1', [user.id]).catch(() => {});
+      }
+      if (e.status) return authError(res, e.status, e.message);
+      next(e);
+    }
+  });
+
+  // ---------------------------------------------------------------- تأكيد الرمز
+  app.post('/api/auth/verify-otp', async (req, res, next) => {
+    try {
+      const { email, phone, code } = req.body || {};
+      const user = await findUser({ email, phone });
+      if (!user) return authError(res, 400, 'الرمز غير صحيح');
+      if (user.otp_verified !== false) return authError(res, 400, 'الحساب مؤكَّد بالفعل، سجّل الدخول');
+      await verifyOtp({ authUserId: user.id, code });
+      const { rows: [updated] } = await pool.query(
+        'UPDATE auth_users SET otp_verified = true, updated_at = now() WHERE id = $1 RETURNING *', [user.id]);
+      pruneOtps();
+      res.json(issueSession(updated));
     } catch (e) {
       if (e.status) return authError(res, e.status, e.message);
       next(e);
     }
   });
 
+  // ---------------------------------------------------------------- إعادة إرسال الرمز
+  app.post('/api/auth/resend-otp', async (req, res, next) => {
+    try {
+      const { email, phone } = req.body || {};
+      const user = await findUser({ email, phone });
+      // نفس الرد سواء وُجد الحساب أم لا (لا نكشف الأرقام المسجلة)
+      if (!user || user.otp_verified !== false) return res.json({ sent: true });
+      const picked = pickChannel(user);
+      if (!picked) return authError(res, 422, 'Email or phone is required');
+      const sent = await sendOtp({ authUserId: user.id, ...picked, purpose: 'signup' });
+      res.json({ sent: true, channel: sent.channel, target: sent.target, expires_in_minutes: sent.expires_in_minutes });
+    } catch (e) {
+      if (e.status) return authError(res, e.status, e.message);
+      next(e);
+    }
+  });
+
+  // ---------------------------------------------------------------- تسجيل الدخول
   app.post('/api/auth/login', async (req, res, next) => {
     try {
       const { email, phone, password } = req.body || {};
-      const { rows } = email
-        ? await pool.query('SELECT * FROM auth_users WHERE email = $1', [normalizeEmail(email)])
-        : await pool.query('SELECT * FROM auth_users WHERE phone = $1', [normalizePhone(phone)]);
-      const user = rows[0];
+      const user = await findUser({ email, phone });
       const ok = user && (await bcrypt.compare(String(password || ''), user.password_hash));
       if (!ok) return authError(res, 400, 'Invalid login credentials');
       const { rows: [u] } = await pool.query('SELECT is_active FROM users WHERE auth_user_id = $1', [user.id]);
       if (u && u.is_active === false) return authError(res, 400, 'Invalid login credentials');
+      if (user.otp_verified === false) {
+        const picked = pickChannel(user) || { channel: null, target: null };
+        return authError(res, 403, 'الحساب غير مؤكَّد، أدخل رمز التحقق', {
+          code: 'unverified',
+          channel: picked.channel,
+          target: picked.target ? String(picked.target).replace(/.(?=.{2})/g, '*') : null,
+        });
+      }
       await pool.query('UPDATE auth_users SET last_sign_in_at = now() WHERE id = $1', [user.id]);
       await pool.query('UPDATE users SET last_login = now() WHERE auth_user_id = $1', [user.id]);
       res.json(issueSession(user));
+    } catch (e) { next(e); }
+  });
+
+  // ---------------------------------------------------------------- تسجيل الخروج (خادم)
+  // يرفع token_version → كل التوكنات السابقة تصبح غير صالحة، حتى لو نُسخت.
+  app.post('/api/auth/logout', async (req, res, next) => {
+    try {
+      if (!req.user) return res.json({ success: true }); // خروج محلي على أي حال
+      await pool.query('UPDATE auth_users SET token_version = token_version + 1 WHERE id = $1', [req.user.id]);
+      res.json({ success: true });
     } catch (e) { next(e); }
   });
 
@@ -143,14 +241,22 @@ export function registerAuthRoutes(app) {
     res.json({ user: toPublicUser(req.user), role: req.ctx.role });
   });
 
+  // ---------------------------------------------------------------- تغيير كلمة المرور
+  // يتطلب كلمة المرور الحالية، ويُبطل كل الجلسات الأخرى، ويُرجع جلسة جديدة لهذا الجهاز.
   app.put('/api/auth/user', async (req, res, next) => {
     try {
       if (!req.user) return authError(res, 401, 'Not authenticated');
-      const { password } = req.body || {};
-      if (!password || String(password).length < 6) return authError(res, 422, 'Password should be at least 6 characters');
+      const { password, current_password: currentPassword } = req.body || {};
+      const pwProblem = passwordProblem(password);
+      if (pwProblem) return authError(res, 422, pwProblem);
+      if (!currentPassword) return authError(res, 422, 'كلمة المرور الحالية مطلوبة');
+      const ok = await bcrypt.compare(String(currentPassword), req.user.password_hash);
+      if (!ok) return authError(res, 400, 'كلمة المرور الحالية غير صحيحة');
       const hash = await bcrypt.hash(String(password), 10);
-      const { rows } = await pool.query('UPDATE auth_users SET password_hash = $1 WHERE id = $2 RETURNING *', [hash, req.user.id]);
-      res.json({ user: toPublicUser(rows[0]) });
+      const { rows: [updated] } = await pool.query(
+        `UPDATE auth_users SET password_hash = $1, token_version = token_version + 1, updated_at = now()
+         WHERE id = $2 RETURNING *`, [hash, req.user.id]);
+      res.json(issueSession(updated));
     } catch (e) { next(e); }
   });
 }

@@ -8,7 +8,7 @@ interface CustomerLoginFormProps {
 }
 
 const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) => {
-  const { signIn } = useAuth();
+  const { signIn, verifyOtp, resendOtp } = useAuth();
   const [formData, setFormData] = useState({
     phone: '',
     password: '',
@@ -16,6 +16,10 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // حساب سجّل ولم يؤكّد رمز التحقق: نعرض خطوة الرمز هنا بدل رسالة خطأ مغلقة
+  const [needVerify, setNeedVerify] = useState(false);
+  const [code, setCode] = useState('');
+  const [resending, setResending] = useState(false);
 
   const validatePhone = (phone: string) => {
     const cleanPhone = phone.replace(/[^0-9+]/g, '');
@@ -83,15 +87,111 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
       return;
     }
     const { error } = await signIn(phone, password, true);
-    
+
     if (error) {
-      setError(error.message === 'Invalid login credentials' 
-        ? 'رقم الهاتف أو كلمة المرور غير صحيحة' 
-        : 'حدث خطأ في تسجيل الدخول');
+      if ((error as any)?.code === 'unverified') {
+        setNeedVerify(true);
+        setError('حسابك لم يُؤكَّد بعد. أدخل رمز التحقق المرسل إلى رقمك، أو أرسل رمزاً جديداً.');
+      } else {
+        setError(error.message === 'Invalid login credentials'
+          ? 'رقم الهاتف أو كلمة المرور غير صحيحة'
+          : 'حدث خطأ في تسجيل الدخول');
+      }
     }
-    
+
     setLoading(false);
   };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const { error: verifyError } = await verifyOtp(code.trim(), formData.phone.trim(), true);
+      if (verifyError) {
+        setError(verifyError.message || 'الرمز غير صحيح');
+      } else {
+        setNeedVerify(false);
+      }
+    } catch (err) {
+      console.error('Error verifying code:', err);
+      setError('تعذر التحقق من الرمز');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    setError(null);
+    try {
+      const { error: resendError } = await resendOtp(formData.phone.trim(), true);
+      if (resendError) setError(resendError.message || 'تعذر إرسال رمز جديد');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (needVerify) {
+    return (
+      <div className="w-full max-w-md mx-auto">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">تأكيد رقم الهاتف</h2>
+          <p className="text-gray-600">
+            أدخل الرمز المرسل إلى <span dir="ltr">{normalizePhone(formData.phone.trim())}</span>
+          </p>
+        </div>
+
+        <form onSubmit={handleVerify} className="space-y-6">
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <p className="text-red-800 text-sm">{error}</p>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">رمز التحقق</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="000000"
+              dir="ltr"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || code.length < 6}
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          >
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending}
+            className="w-full text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+          >
+            {resending ? 'جاري الإرسال...' : 'إرسال رمز جديد'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setNeedVerify(false); setCode(''); setError(null); }}
+            className="w-full text-gray-500 hover:text-gray-700 text-sm"
+          >
+            رجوع لتسجيل الدخول
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md mx-auto">

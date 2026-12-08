@@ -236,13 +236,23 @@ const CustomerProfile: React.FC = () => {
         return;
       }
 
-      if (passwordForm.newPassword.length < 6) {
-        setError('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
+      if (passwordForm.newPassword.length < 8) {
+        setError('كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل');
+        return;
+      }
+
+      if (!/[A-Za-z\u0600-\u06FF]/.test(passwordForm.newPassword) || !/[0-9]/.test(passwordForm.newPassword)) {
+        setError('كلمة المرور الجديدة يجب أن تحتوي على حرف ورقم');
+        return;
+      }
+
+      if (!passwordForm.currentPassword) {
+        setError('أدخل كلمة المرور الحالية أولاً');
         return;
       }
 
       // تغيير كلمة المرور
-      const { error } = await changePassword(passwordForm.newPassword);
+      const { error } = await changePassword(passwordForm.newPassword, passwordForm.currentPassword);
 
       if (error) {
         if (error.message.includes('password')) {
@@ -563,6 +573,30 @@ const CustomerProfile: React.FC = () => {
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
+                  كلمة المرور الحالية
+                </label>
+                <div className="relative">
+                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <input
+                    type={showCurrentPassword ? 'text' : 'password'}
+                    value={passwordForm.currentPassword}
+                    onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                    className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    placeholder="كلمة المرور الحالية"
+                    autoComplete="current-password"
+                  />
+                  <button aria-label={showCurrentPassword ? 'إخفاء كلمة المرور الحالية' : 'إظهار كلمة المرور الحالية'} title={showCurrentPassword ? 'إخفاء كلمة المرور الحالية' : 'إظهار كلمة المرور الحالية'}
+                    type="button"
+                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showCurrentPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   كلمة المرور الجديدة
                 </label>
                 <div className="relative">
@@ -582,7 +616,7 @@ const CustomerProfile: React.FC = () => {
                     {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">6 أحرف على الأقل</p>
+                <p className="text-xs text-gray-500 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
               </div>
 
               <div>
@@ -614,8 +648,8 @@ const CustomerProfile: React.FC = () => {
                   <span className="font-medium text-blue-900">متطلبات كلمة المرور</span>
                 </div>
                 <ul className="text-sm text-blue-800 space-y-1">
-                  <li>• على الأقل 6 أحرف</li>
-                  <li>• استخدم مزيج من الأحرف والأرقام</li>
+                  <li>• على الأقل 8 أحرف</li>
+                  <li>• حرف واحد ورقم واحد على الأقل</li>
                   <li>• تجنب كلمات المرور السهلة</li>
                 </ul>
               </div>
@@ -632,7 +666,7 @@ const CustomerProfile: React.FC = () => {
                 </button>
                 <button
                   onClick={handlePasswordChange}
-                  disabled={changingPassword || !passwordForm.newPassword || !passwordForm.confirmPassword}
+                  disabled={changingPassword || !passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword}
                   className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center"
                 >
                   {changingPassword ? (

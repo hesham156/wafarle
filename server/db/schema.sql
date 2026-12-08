@@ -329,3 +329,25 @@ BEGIN
     EXECUTE format('CREATE TRIGGER trg_%1$s_updated_at BEFORE UPDATE ON %1$I FOR EACH ROW EXECUTE FUNCTION set_updated_at()', t);
   END LOOP;
 END $$;
+
+-- ===== ترقية أمنية: تأكيد التسجيل برمز تحقق + إبطال الجلسات =====
+-- otp_verified افتراضياً true حتى لا تُقفل الحسابات الموجودة قبل الترقية؛
+-- الحسابات الجديدة تُدرَج بـ false ولا تعمل قبل تأكيد الرمز.
+ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS otp_verified boolean NOT NULL DEFAULT true;
+-- رقم إصدار الجلسة: يرفعه تسجيل الخروج أو تغيير كلمة المرور فتُبطل كل التوكنات القديمة
+ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS token_version integer NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS auth_otp_codes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  auth_user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+  purpose text NOT NULL DEFAULT 'signup',
+  channel text NOT NULL CHECK (channel IN ('email', 'sms')),
+  target text NOT NULL,
+  code_hash text NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  consumed_at timestamptz,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS auth_otp_codes_user_idx ON auth_otp_codes (auth_user_id, created_at DESC);

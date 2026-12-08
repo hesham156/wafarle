@@ -7,7 +7,7 @@ interface SignUpFormProps {
 }
 
 const SignUpForm: React.FC<SignUpFormProps> = ({ onToggleMode }) => {
-  const { signUp } = useAuth();
+  const { signUp, verifyOtp, resendOtp } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -18,6 +18,11 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onToggleMode }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // خطوة تأكيد البريد برمز تحقق
+  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [code, setCode] = useState('');
+  const [resending, setResending] = useState(false);
+  const [pending, setPending] = useState<{ channel: string; target: string; email: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,20 +62,117 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onToggleMode }) => {
       return;
     }
 
-    const { error } = await signUp(email, password);
-    
+    const { error, data } = await signUp(email, password);
+
     if (error) {
       if (error.message.includes('already registered')) {
         setError('هذا البريد الإلكتروني مسجل مسبقاً');
       } else {
-        setError('حدث خطأ في إنشاء الحساب');
+        setError(error.message || 'حدث خطأ في إنشاء الحساب');
       }
-    } else {
-      setSuccess(true);
+      setLoading(false);
+      return;
     }
-    
+
+    if (data?.pending) {
+      setPending({ channel: data.channel || 'email', target: data.target || email, email });
+      setStep('otp');
+      setLoading(false);
+      return;
+    }
+
+    setSuccess(true);
     setLoading(false);
   };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const { error: verifyError } = await verifyOtp(code.trim(), pending?.email || formData.email, false);
+      if (verifyError) {
+        setError(verifyError.message || 'الرمز غير صحيح');
+        setLoading(false);
+        return;
+      }
+      setSuccess(true);
+    } catch (err) {
+      console.error('Error verifying code:', err);
+      setError('تعذر التحقق من الرمز');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    setError(null);
+    try {
+      const { error: resendError, data } = await resendOtp(pending?.email || formData.email, false);
+      if (resendError) {
+        setError(resendError.message || 'تعذر إرسال رمز جديد');
+      } else if (data?.target) {
+        setPending(prev => (prev ? { ...prev, target: data.target } : prev));
+      }
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (step === 'otp') {
+    return (
+      <div className="w-full max-w-md mx-auto">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">تأكيد البريد الإلكتروني</h2>
+          <p className="text-gray-600">
+            أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr">{pending?.target || formData.email}</span>
+          </p>
+        </div>
+
+        <form onSubmit={handleVerify} className="space-y-6">
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <p className="text-red-800 text-sm">{error}</p>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">رمز التحقق</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="000000"
+              dir="ltr"
+            />
+            <p className="text-xs text-gray-500 mt-2">الرمز صالح لمدة 10 دقائق</p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || code.length < 6}
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          >
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending}
+            className="w-full text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+          >
+            {resending ? 'جاري الإرسال...' : 'لم يصلك الرمز؟ إعادة الإرسال'}
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -79,9 +181,9 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onToggleMode }) => {
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <UserPlus className="w-8 h-8 text-green-600" />
           </div>
-          <h3 className="text-lg font-semibold text-green-900 mb-2">تم إنشاء الحساب بنجاح!</h3>
+          <h3 className="text-lg font-semibold text-green-900 mb-2">تم تأكيد حسابك بنجاح!</h3>
           <p className="text-green-700 text-sm">
-            يمكنك الآن تسجيل الدخول باستخدام بياناتك
+            حسابك جاهز، ويمكنك تسجيل الدخول باستخدام بياناتك
           </p>
         </div>
         <button

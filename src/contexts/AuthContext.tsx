@@ -26,9 +26,11 @@ interface AuthContextType {
   isCustomer: boolean;
   userType: 'admin' | 'customer' | 'unknown';
   signUp: (emailOrPhone: string, password: string, isPhone?: boolean) => Promise<{ error: any; data?: any }>;
+  verifyOtp: (code: string, emailOrPhone: string, isPhone?: boolean) => Promise<{ error: any; data?: any }>;
+  resendOtp: (emailOrPhone: string, isPhone?: boolean) => Promise<{ error: any; data?: any }>;
   signIn: (emailOrPhone: string, password: string, isPhone?: boolean) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
-  changePassword: (newPassword: string) => Promise<{ error: any }>;
+  changePassword: (newPassword: string, currentPassword: string) => Promise<{ error: any }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -145,6 +147,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // تأكيد رمز التسجيل (يُصدر الجلسة)
+  const verifyOtp = async (code: string, emailOrPhone: string, isPhone: boolean = false) => {
+    const params = isPhone
+      ? { phone: normalizePhone(emailOrPhone), code }
+      : { email: emailOrPhone.trim().toLowerCase(), code };
+    const { error, data } = await supabase.auth.verifyOtp(params);
+    return { error, data };
+  };
+
+  // إعادة إرسال رمز التحقق
+  const resendOtp = async (emailOrPhone: string, isPhone: boolean = false) => {
+    const params = isPhone
+      ? { phone: normalizePhone(emailOrPhone) }
+      : { email: emailOrPhone.trim().toLowerCase() };
+    const { error, data } = await supabase.auth.resendOtp(params);
+    return { error, data };
+  };
+
   const signIn = async (emailOrPhone: string, password: string, isPhone: boolean = false) => {
     if (isPhone) {
       const normalizedPhone = normalizePhone(emailOrPhone);
@@ -171,10 +191,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUserType('unknown');
   };
 
-  const changePassword = async (newPassword: string) => {
+  const changePassword = async (newPassword: string, currentPassword: string) => {
     try {
+      // الخادم يتحقق من كلمة المرور الحالية ويُبطل الجلسات الأخرى
       const { error } = await supabase.auth.updateUser({
-        password: newPassword
+        password: newPassword,
+        current_password: currentPassword,
       });
       return { error };
     } catch (err) {
@@ -189,6 +211,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isCustomer: userType === 'customer',
     userType,
     signUp,
+    verifyOtp,
+    resendOtp,
     signIn,
     signOut,
     changePassword,
