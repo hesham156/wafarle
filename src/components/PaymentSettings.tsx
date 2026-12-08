@@ -82,7 +82,7 @@ const PaymentSettings: React.FC = () => {
             <Landmark className="w-6 h-6 text-mint" />
             <div>
               <h2 className="text-lg font-bold text-white">التحويل البنكي</h2>
-              <p className="text-sm text-white/60">يظهر للعميل في صفحة الدفع مع خانة رفع الإيصال.</p>
+              <p className="text-sm text-white/70">يظهر للعميل في صفحة الدفع مع خانة رفع الإيصال.</p>
             </div>
           </div>
           <button
@@ -111,7 +111,7 @@ const PaymentSettings: React.FC = () => {
       <section className="bg-navy-800 rounded-xl border border-white/20 p-6">
         <h2 className="text-lg font-bold text-white mb-4">طلبات التحويل البنكي</h2>
         {orders.length === 0 ? (
-          <p className="text-white/60 text-sm">لا توجد طلبات بعد.</p>
+          <p className="text-white/70 text-sm">لا توجد طلبات بعد.</p>
         ) : (
           <div className="space-y-3">
             {orders.map(o => {
@@ -119,7 +119,7 @@ const PaymentSettings: React.FC = () => {
               return (
                 <div key={o.id} className="rounded-lg border border-white/10 bg-navy p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-white font-medium">{o.customer_name || 'عميل'} <span className="text-white/50 text-sm" dir="ltr">{o.customer_phone}</span></div>
+                    <div className="text-white font-medium">{o.customer_name || 'عميل'} <span className="text-white/65 text-sm" dir="ltr">{o.customer_phone}</span></div>
                     <span className={`text-xs px-3 py-1 rounded-full ${st.cls}`}>{st.label}</span>
                   </div>
                   <div className="text-sm text-white/70 mt-2">
@@ -127,7 +127,7 @@ const PaymentSettings: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
                     <div className="text-mint font-bold">ر.س {Number(o.amount_sar).toFixed(2)}
-                      <span className="text-white/40 text-xs font-normal mr-3">{new Date(o.created_at).toLocaleString('ar-EG')}</span>
+                      <span className="text-white/60 text-xs font-normal mr-3">{new Date(o.created_at).toLocaleString('ar-EG')}</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button onClick={() => view(o.id)} disabled={busy === o.id} className="px-3 py-1.5 rounded-lg bg-navy-700 text-white text-sm flex items-center gap-1 disabled:opacity-50"><Eye className="w-4 h-4" />الإيصال</button>

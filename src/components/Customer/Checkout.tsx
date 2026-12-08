@@ -375,7 +375,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
       {/* Progress Steps */}
       <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-6">
         <div className="flex items-center justify-between">
-          <div className={`flex items-center ${step === 'review' ? 'text-mint' : 'text-white/45'}`}>
+          <div className={`flex items-center ${step === 'review' ? 'text-mint' : 'text-white/65'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
               step === 'review' ? 'bg-navy-700' : 'bg-navy-700'
             }`}>
@@ -384,7 +384,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <span className="font-medium">مراجعة الطلب</span>
           </div>
           
-          <div className={`flex items-center ${step === 'customer' ? 'text-mint' : 'text-white/45'}`}>
+          <div className={`flex items-center ${step === 'customer' ? 'text-mint' : 'text-white/65'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
               step === 'customer' ? 'bg-navy-700' : 'bg-navy-700'
             }`}>
@@ -393,7 +393,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <span className="font-medium">بيانات العميل</span>
           </div>
           
-          <div className={`flex items-center ${step === 'payment' ? 'text-mint' : 'text-white/45'}`}>
+          <div className={`flex items-center ${step === 'payment' ? 'text-mint' : 'text-white/65'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
               step === 'payment' ? 'bg-navy-700' : 'bg-navy-700'
             }`}>
@@ -427,11 +427,11 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   <div>
                     <h4 className="font-medium text-white">{item.product_name}</h4>
                     <p className="text-sm text-white/70">{item.tier_name} - {item.duration_months} شهر</p>
-                    <p className="text-sm text-white/60">الكمية: {item.quantity}</p>
+                    <p className="text-sm text-white/70">الكمية: {item.quantity}</p>
                   </div>
                   <div className="text-right">
                     <p className="font-bold text-mint">ر.س {(item.price * item.quantity).toFixed(2)}</p>
-                    <p className="text-sm text-white/60">ر.س {item.price} × {item.quantity}</p>
+                    <p className="text-sm text-white/70">ر.س {item.price} × {item.quantity}</p>
                   </div>
                 </div>
               ))}
@@ -535,7 +535,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 الاسم الكامل
               </label>
               <div className="relative">
-                <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                 <input
                   type="text"
                   required
@@ -549,10 +549,10 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
             <div>
               <label className="block text-sm font-medium text-white/80 mb-2">
-                البريد الإلكتروني <span className="text-white/45 font-normal">(اختياري)</span>
+                البريد الإلكتروني <span className="text-white/65 font-normal">(اختياري)</span>
               </label>
               <div className="relative">
-                <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                 <input
                   type="email"
                   value={customerForm.email}
@@ -568,7 +568,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 رقم الهاتف
               </label>
               <div className="relative">
-                <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                 <input
                   type="tel"
                   required
@@ -585,7 +585,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 العنوان (اختياري)
               </label>
               <div className="relative">
-                <MapPin className="absolute right-3 top-3 text-white/45 w-5 h-5" />
+                <MapPin className="absolute right-3 top-3 text-white/65 w-5 h-5" />
                 <textarea
                   value={customerForm.address}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, address: e.target.value }))}
@@ -666,7 +666,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 <h3 className="font-semibold text-white mb-1">حوّل المبلغ ر.س {getCartTotal().toFixed(2)} إلى:</h3>
                 {([['البنك', bank.bank_name], ['اسم صاحب الحساب', bank.account_holder], ['الآيبان', bank.iban], ['رقم الحساب', bank.account_number]] as const)
                   .filter(([, v]) => v).map(([l, v]) => (
-                    <div key={l} className="flex justify-between gap-3"><span className="text-white/60">{l}</span><span className="text-white font-medium select-all" dir="ltr">{v}</span></div>
+                    <div key={l} className="flex justify-between gap-3"><span className="text-white/70">{l}</span><span className="text-white font-medium select-all" dir="ltr">{v}</span></div>
                   ))}
                 {bank.instructions && <p className="text-white/70 pt-2 border-t border-white/10 whitespace-pre-line">{bank.instructions}</p>}
               </div>
@@ -681,7 +681,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 className="w-full py-3 rounded-lg bg-mint text-navy font-semibold disabled:opacity-50">
                 {processing ? 'جاري الإرسال...' : 'إرسال الطلب مع الإيصال'}
               </button>
-              <p className="text-xs text-white/50">يُفعَّل اشتراكك بعد أن نؤكد استلام التحويل.</p>
+              <p className="text-xs text-white/65">يُفعَّل اشتراكك بعد أن نؤكد استلام التحويل.</p>
             </div>
           )}
 

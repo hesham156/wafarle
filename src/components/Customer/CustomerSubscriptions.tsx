@@ -301,7 +301,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
       {/* Subscriptions Grid */}
       {subscriptions.length === 0 ? (
         <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-12 text-center">
-          <Package className="w-16 h-16 text-white/45 mx-auto mb-4" />
+          <Package className="w-16 h-16 text-white/65 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">لا توجد اشتراكات</h3>
           <p className="text-white/70 mb-6">لم تقم بطلب أي اشتراكات بعد</p>
           <button 

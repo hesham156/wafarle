@@ -77,7 +77,7 @@ const ProductModal: React.FC<{
           <div className="text-center sm:text-right">
             <p className="text-mint text-sm mb-1">{categoryNames[product.category] || product.category}</p>
             <h2 id="product-title" className="font-display text-3xl">{product.name}</h2>
-            {product.description && <p className="mt-2 text-white/60 text-sm leading-relaxed">{product.description}</p>}
+            {product.description && <p className="mt-2 text-white/70 text-sm leading-relaxed">{product.description}</p>}
           </div>
         </div>
 
@@ -105,17 +105,17 @@ const ProductModal: React.FC<{
                     {t.name}
                     {t.is_recommended && <span className="text-[10px] font-semibold text-navy bg-mint px-2 py-0.5 rounded-full">موصى بها</span>}
                   </p>
-                  <p className="text-xs text-white/50 mt-0.5">{durationLabel(t.duration_months)}</p>
+                  <p className="text-xs text-white/65 mt-0.5">{durationLabel(t.duration_months)}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-left tabular-nums">
                     <p className="font-bold text-mint">{formatSar(Number(t.price))}</p>
-                    {original && <p className="text-xs text-white/50 line-through">{formatSar(original)}</p>}
+                    {original && <p className="text-xs text-white/65 line-through">{formatSar(original)}</p>}
                   </div>
                   <button
                     onClick={() => onSubscribe(product, t)}
                     disabled={!available}
-                    className="px-4 py-2 rounded-xl bg-mint text-navy font-semibold text-sm transition-all duration-200 hover:bg-mint-500 hover:shadow-[0_8px_20px_-8px_rgba(56,223,174,0.8)] disabled:bg-white/10 disabled:text-white/40 disabled:shadow-none"
+                    className="px-4 py-2 rounded-xl bg-mint text-navy font-semibold text-sm transition-all duration-200 hover:bg-mint-500 hover:shadow-[0_8px_20px_-8px_rgba(56,223,174,0.8)] disabled:bg-white/10 disabled:text-white/60 disabled:shadow-none"
                     aria-label={available ? `اشترك في ${product.name} — ${t.name}` : `${product.name} غير متاح حالياً`}
                   >
                     {available ? 'اشترك' : 'مكتمل'}

@@ -29,7 +29,7 @@ const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> 
         {s && (
           <p className="text-[12.5px] tabular-nums flex items-center justify-center gap-2" dir="rtl">
             <span className="text-mint">{formatSar(s.price)}</span>
-            {s.original && <span className="text-white/60 line-through">{formatSar(s.original)}</span>}
+            {s.original && <span className="text-white/70 line-through">{formatSar(s.original)}</span>}
           </p>
         )}
       </div>

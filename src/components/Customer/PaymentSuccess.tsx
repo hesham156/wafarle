@@ -147,7 +147,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
                       </div>
                       <div className="text-right">
                         <p className="font-bold text-mint">ر.س {(item.price * item.quantity).toFixed(2)}</p>
-                        <p className="text-sm text-white/60">الكمية: {item.quantity}</p>
+                        <p className="text-sm text-white/70">الكمية: {item.quantity}</p>
                       </div>
                     </div>
                   ))}

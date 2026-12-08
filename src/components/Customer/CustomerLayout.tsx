@@ -206,18 +206,18 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
               </div>
               <div className="mr-3">
                 {loadingCustomer ? (
-                  <div className="text-sm text-white/60">جاري التحميل...</div>
+                  <div className="text-sm text-white/70">جاري التحميل...</div>
                 ) : (
                   <p className="text-sm font-medium text-white truncate max-w-32">
                     {customerName || user?.email || 'عميل'}
                   </p>
                 )}
-                <p className="text-xs text-white/60">عميل</p>
+                <p className="text-xs text-white/70">عميل</p>
               </div>
             </div>
             <button
               onClick={handleSignOut}
-              className="p-2 text-white/60 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg transition-colors"
+              className="p-2 text-white/70 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg transition-colors"
               title="تسجيل الخروج"
             >
               <LogOut className="w-4 h-4" />
@@ -244,7 +244,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
             <div className="flex items-center gap-2 sm:gap-4">
               <button
                 onClick={() => onPageChange(cartCount > 0 ? 'checkout' : 'services')}
-                className={`relative p-2 rounded-lg transition-colors ${currentPage === 'checkout' ? 'text-mint bg-navy-800' : 'text-white/60 hover:text-mint hover:bg-navy-800'}`}
+                className={`relative p-2 rounded-lg transition-colors ${currentPage === 'checkout' ? 'text-mint bg-navy-800' : 'text-white/70 hover:text-mint hover:bg-navy-800'}`}
                 aria-label={cartCount > 0 ? `السلة: ${cartCount} منتج — إتمام الشراء` : 'السلة فارغة — تصفح المتجر'}
                 title={cartCount > 0 ? 'إتمام الشراء' : 'السلة فارغة'}
               >
@@ -260,7 +260,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
               </span>
               <button aria-label="تسجيل الخروج" title="تسجيل الخروج"
                 onClick={handleSignOut}
-                className="lg:hidden p-2 text-white/60 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg transition-colors"
+                className="lg:hidden p-2 text-white/70 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg transition-colors"
               >
                 <LogOut className="w-5 h-5" />
               </button>

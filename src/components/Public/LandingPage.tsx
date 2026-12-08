@@ -57,7 +57,7 @@ const SectionTitle: React.FC<{ kicker?: string; title: React.ReactNode; sub?: st
   <div className={align === 'center' ? 'text-center' : 'text-center lg:text-right'}>
     {kicker && <p className="font-display text-mint text-sm sm:text-lg lg:text-[26px] leading-[1.7]">{kicker}</p>}
     <h2 className="font-display text-white text-[clamp(1.35rem,4.2vw,2.2rem)] leading-[1.6] mt-1">{title}</h2>
-    {sub && <p className="font-display text-white/55 text-sm sm:text-base lg:text-lg leading-[1.8] mt-2">{sub}</p>}
+    {sub && <p className="font-display text-white/70 text-sm sm:text-base lg:text-lg leading-[1.8] mt-2">{sub}</p>}
   </div>
 );
 
@@ -286,7 +286,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               value={query}
               onChange={(e) => { setQuery(e.target.value); if (e.target.value) scrollToId('plans'); }}
               placeholder="ابحث عن الاشتراك"
-              className="w-full h-full bg-transparent px-6 text-[22px] text-white placeholder:text-white/40 outline-none"
+              className="w-full h-full bg-transparent px-6 text-[22px] text-white placeholder:text-white/60 outline-none"
               type="search"
             />
             <img src={IMAGES.search} alt="" aria-hidden="true" className="absolute left-5 w-5 h-5" />
@@ -323,7 +323,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               onChange={(e) => { setQuery(e.target.value); if (e.target.value) scrollToId('plans'); }}
               placeholder="ابحث عن الاشتراك"
               aria-label="ابحث عن الاشتراك"
-              className="w-full h-12 rounded-xl bg-navy-800 border border-white/50 px-4 text-white placeholder:text-white/40 outline-none"
+              className="w-full h-12 rounded-xl bg-navy-800 border border-white/50 px-4 text-white placeholder:text-white/60 outline-none"
               type="search"
             />
           </div>
@@ -403,7 +403,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                   <div className="hover-lift relative overflow-hidden rounded-[25px] bg-navy-800 border border-white/10 p-6 lg:p-7 min-h-[180px] lg:min-h-[208px] flex items-start gap-4 hover:border-mint/30 hover:bg-navy-700/70 hover:shadow-[0_22px_50px_-26px_rgba(56,223,174,0.45)]">
                     <div className="flex-1 min-w-0">
                       <h3 className="text-lg lg:text-xl text-white">{f.title}</h3>
-                      <p className="mt-2 text-[13.5px] lg:text-sm leading-[1.9] text-white/60 font-sans">{f.text}</p>
+                      <p className="mt-2 text-[13.5px] lg:text-sm leading-[1.9] text-white/70 font-sans">{f.text}</p>
                     </div>
                     <div className="relative w-[72px] h-[72px] lg:w-[82px] lg:h-[82px] shrink-0 mt-1">
                       <img src={IMAGES.featureGlow} alt="" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[191px] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
@@ -462,7 +462,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         <section id="plans" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 lg:pt-20 scroll-mt-24">
           <div className="text-center mb-10">
             <h2 className="text-[clamp(1.4rem,3.4vw,1.9rem)]">الاشتراكات</h2>
-            <p className="text-white/60 text-sm mt-1">( تسوق الآن )</p>
+            <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             {query && (
               <p className="mt-3 text-sm text-white/70">
                 نتائج البحث عن «{query}» ·{' '}
@@ -471,13 +471,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             )}
           </div>
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-16 text-white/60"><Loader2 className="w-5 h-5 animate-spin" /> جاري تحميل الاشتراكات...</div>
+            <div className="flex items-center justify-center gap-2 py-16 text-white/70"><Loader2 className="w-5 h-5 animate-spin" /> جاري تحميل الاشتراكات...</div>
           ) : loadError ? (
-            <p className="text-center py-16 text-white/60">تعذر تحميل الاشتراكات الآن. حاول تحديث الصفحة.</p>
+            <p className="text-center py-16 text-white/70">تعذر تحميل الاشتراكات الآن. حاول تحديث الصفحة.</p>
           ) : allShown.length === 0 ? (
             <div className="text-center py-16">
               <Package className="w-12 h-12 text-white/20 mx-auto mb-3" />
-              <p className="text-white/60">{query ? 'لا توجد نتائج مطابقة.' : 'لا توجد اشتراكات متاحة حالياً.'}</p>
+              <p className="text-white/70">{query ? 'لا توجد نتائج مطابقة.' : 'لا توجد اشتراكات متاحة حالياً.'}</p>
             </div>
           ) : (
             <>
@@ -514,7 +514,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12" aria-label="اشتراكات التصميم">
             <div className="text-center mb-8">
               <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]">اشتراكات التصميم</h2>
-              <p className="text-white/60 text-sm mt-1">( تسوق الآن )</p>
+              <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             </div>
             {grid(designProducts)}
           </section>
@@ -540,7 +540,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12" aria-label="اشتراكات الذكاء الاصطناعي">
             <div className="text-center mb-8">
               <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]">اشتراكات الذكاء الاصطناعي</h2>
-              <p className="text-white/60 text-sm mt-1">( تسوق الآن )</p>
+              <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             </div>
             {grid(aiProducts)}
           </section>
@@ -560,7 +560,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                     <span className="relative font-numbers text-[30px] lg:text-[34px] leading-none">{String(i + 1).padStart(2, '0')}</span>
                   </span>
                   <h3 className="mt-4 text-lg lg:text-[24px]">{s.title}</h3>
-                  <p className="mt-1 text-white/55 text-sm lg:text-base leading-[1.8]">{s.text}</p>
+                  <p className="mt-1 text-white/70 text-sm lg:text-base leading-[1.8]">{s.text}</p>
                 </Reveal>
               ))}
             </ol>
@@ -608,7 +608,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                     </h3>
                     <div id={`faq-${i}`} className={`faq-answer ${open ? 'open' : ''}`} aria-hidden={!open}>
                       <div>
-                        <p className="px-5 lg:px-8 pb-6 -mt-2 text-white/60 text-base lg:text-lg leading-[1.9]">{f.a}</p>
+                        <p className="px-5 lg:px-8 pb-6 -mt-2 text-white/70 text-base lg:text-lg leading-[1.9]">{f.a}</p>
                       </div>
                     </div>
                   </div>
@@ -625,7 +625,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             <div className="relative">
               <p className="text-mint text-xl lg:text-[26px]">جاهز تبدأ؟</p>
               <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.6]">أدوات أكثــر. إنجــاز أكثــر. <span className="text-mint">مع وفـــرلـــي.</span></h2>
-              <p className="text-white/60 text-base lg:text-xl">اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي.</p>
+              <p className="text-white/70 text-base lg:text-xl">اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي.</p>
               <MintButton size="md" className="mt-6" onClick={() => scrollToId('plans')}>تصفح الاشتراكات</MintButton>
             </div>
           </div>
@@ -658,7 +658,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <div className="lg:col-span-2 max-w-md">
             <Logo className="w-[130px]" />
             <h3 className="font-display text-mint text-lg mt-4">ماذا عنا</h3>
-            <p className="mt-2 text-white/60 text-sm leading-7">
+            <p className="mt-2 text-white/70 text-sm leading-7">
               وفرلي منصة للاشتراكات الرقمية: اختر الخدمة والباقة المناسبة، وادفع بأمان، وتابع اشتراكاتك وفواتيرك من لوحة واحدة.
             </p>
           </div>
@@ -677,10 +677,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <li><SupportContact className="space-y-2" itemClassName="inline-flex items-center gap-2 hover:text-white" /></li>
               <li className="pt-2"><button onClick={() => navigate('/login')} className="hover:text-white">تسجيل الدخول</button> · <button onClick={() => navigate('/signup')} className="hover:text-white">إنشاء حساب</button></li>
             </ul>
-            <p className="mt-4 text-xs text-white/50">الدفع الآمن بالبطاقة عبر PayPal</p>
+            <p className="mt-4 text-xs text-white/65">الدفع الآمن بالبطاقة عبر PayPal</p>
           </div>
         </div>
-        <div className="border-t border-white/5 py-5 text-center text-xs text-white/50 font-sans">
+        <div className="border-t border-white/5 py-5 text-center text-xs text-white/65 font-sans">
           © {new Date().getFullYear()} وفرلي. جميع الحقوق محفوظة
         </div>
       </footer>
