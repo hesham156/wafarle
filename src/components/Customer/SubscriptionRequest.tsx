@@ -216,7 +216,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
           <p className="text-white/70 mb-4">
             شكراً لك {customer?.name}، سيتم مراجعة طلبك والرد عليك قريباً
           </p>
-          <div className="text-sm text-white/60">
+          <div className="text-sm text-white/70">
             جاري التحويل إلى لوحة التحكم...
           </div>
         </div>
@@ -285,8 +285,8 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             
             {pricingTiers.length === 0 ? (
               <div className="text-center py-8">
-                <AlertCircle className="w-12 h-12 text-white/45 mx-auto mb-4" />
-                <p className="text-white/60">لا توجد باقات متاحة حالياً</p>
+                <AlertCircle className="w-12 h-12 text-white/65 mx-auto mb-4" />
+                <p className="text-white/70">لا توجد باقات متاحة حالياً</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -328,7 +328,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                       <div className="mb-4">
                         <div className="flex items-baseline">
                           {!!tier.original_price && tier.original_price > tier.price && (
-                            <span className="text-sm text-white/45 line-through ml-2">
+                            <span className="text-sm text-white/65 line-through ml-2">
                               {tier.original_price} ر.س
                             </span>
                           )}
@@ -336,7 +336,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                             {tier.price} ر.س
                           </span>
                         </div>
-                        <p className="text-sm text-white/60">
+                        <p className="text-sm text-white/70">
                           لمدة {tier.duration_months} شهر
                         </p>
                         {(tier.discount_percentage ?? 0) > 0 && (

@@ -41,14 +41,14 @@ const CartPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <ShoppingCart className="w-6 h-6 text-mint" />
           <h1 className="text-2xl sm:text-3xl">سلة المشتريات</h1>
-          {getItemsCount() > 0 && <span className="text-sm text-white/60">({getItemsCount()} عنصر)</span>}
+          {getItemsCount() > 0 && <span className="text-sm text-white/70">({getItemsCount()} عنصر)</span>}
         </div>
 
         {cart.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-white/10 bg-navy-800/60 p-8 text-center">
             <ShoppingCart className="w-12 h-12 text-white/20 mx-auto mb-3" />
             <p className="text-lg">السلة فاضية</p>
-            <p className="text-white/60 text-sm mt-1">اختار الاشتراك اللي يناسبك وأضفه للسلة، وتقدر ترجع تكمل بعدين.</p>
+            <p className="text-white/70 text-sm mt-1">اختار الاشتراك اللي يناسبك وأضفه للسلة، وتقدر ترجع تكمل بعدين.</p>
             <button
               onClick={() => navigate('/services')}
               className="mt-5 inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-mint text-navy text-sm hover:bg-mint-500 transition-colors"
@@ -65,12 +65,12 @@ const CartPage: React.FC = () => {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="font-semibold text-base sm:text-lg">{item.product_name}</h2>
-                      <p className="text-sm text-white/60 mt-1">{item.tier_name} · {item.duration_months} شهر</p>
+                      <p className="text-sm text-white/70 mt-1">{item.tier_name} · {item.duration_months} شهر</p>
                       <p className="text-sm text-mint mt-1">{formatSar(item.price)} للوحدة</p>
                     </div>
                     <button
                       onClick={() => removeFromCart(item.product_id, item.pricing_tier_id)}
-                      className="text-white/50 hover:text-red-400 p-2 rounded-lg hover:bg-white/5 transition-colors"
+                      className="text-white/65 hover:text-red-400 p-2 rounded-lg hover:bg-white/5 transition-colors"
                       aria-label={`حذف ${item.product_name} من السلة`}
                       title="حذف من السلة"
                     >
@@ -118,7 +118,7 @@ const CartPage: React.FC = () => {
                 <span>الإجمالي</span>
                 <span className="text-mint tabular-nums">{formatSar(getTotal())}</span>
               </div>
-              <p className="text-xs text-white/50 mt-2">الأسعار بالريال السعودي، وتُحسب نهائيًا على الخادم وقت الدفع.</p>
+              <p className="text-xs text-white/65 mt-2">الأسعار بالريال السعودي، وتُحسب نهائيًا على الخادم وقت الدفع.</p>
 
               <button
                 onClick={goCheckout}
@@ -128,7 +128,7 @@ const CartPage: React.FC = () => {
                 {!user && <LogIn className="w-4 h-4" />}
               </button>
               {!user && (
-                <p className="text-xs text-white/60 mt-2 text-center">
+                <p className="text-xs text-white/70 mt-2 text-center">
                   السلة محفوظة على جهازك. محتاج حساب عشان نكمل الدفع — بيانات السلة بتفضل زي ما هي بعد الدخول.
                 </p>
               )}

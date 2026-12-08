@@ -400,7 +400,7 @@ const CustomerProfile: React.FC = () => {
                   </label>
                   {editing ? (
                     <div className="relative">
-                      <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                      <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                       <input
                         type="text"
                         value={formData.name}
@@ -411,7 +411,7 @@ const CustomerProfile: React.FC = () => {
                     </div>
                   ) : (
                     <div className="flex items-center p-3 bg-navy rounded-lg">
-                      <User className="w-5 h-5 text-white/45 ml-3" />
+                      <User className="w-5 h-5 text-white/65 ml-3" />
                       <span className="text-white">{profile?.name || 'غير محدد'}</span>
                     </div>
                   )}
@@ -424,14 +424,14 @@ const CustomerProfile: React.FC = () => {
                   </label>
                   <div className="flex items-center p-3 bg-navy rounded-lg">
                     {profile?.phone_auth ? (
-                      <Phone className="w-5 h-5 text-white/45 ml-3" />
+                      <Phone className="w-5 h-5 text-white/65 ml-3" />
                     ) : (
-                      <Mail className="w-5 h-5 text-white/45 ml-3" />
+                      <Mail className="w-5 h-5 text-white/65 ml-3" />
                     )}
                     <span className="text-white">
                       <Ltr>{profile?.phone_auth || profile?.email || 'غير محدد'}</Ltr>
                     </span>
-                    <span className="mr-2 text-xs text-white/60">(لا يمكن تعديله)</span>
+                    <span className="mr-2 text-xs text-white/70">(لا يمكن تعديله)</span>
                   </div>
                 </div>
 
@@ -442,7 +442,7 @@ const CustomerProfile: React.FC = () => {
                   </label>
                   {editing ? (
                     <div className="relative">
-                      <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                      <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                       <input
                         type="tel"
                         value={formData.phone}
@@ -453,7 +453,7 @@ const CustomerProfile: React.FC = () => {
                     </div>
                   ) : (
                     <div className="flex items-center p-3 bg-navy rounded-lg">
-                      <Phone className="w-5 h-5 text-white/45 ml-3" />
+                      <Phone className="w-5 h-5 text-white/65 ml-3" />
                       <span className="text-white"><Ltr>{profile?.phone || 'غير محدد'}</Ltr></span>
                     </div>
                   )}
@@ -466,7 +466,7 @@ const CustomerProfile: React.FC = () => {
                   </label>
                   {editing ? (
                     <div className="relative">
-                      <MapPin className="absolute right-3 top-3 text-white/45 w-5 h-5" />
+                      <MapPin className="absolute right-3 top-3 text-white/65 w-5 h-5" />
                       <textarea
                         value={formData.address}
                         onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
@@ -477,7 +477,7 @@ const CustomerProfile: React.FC = () => {
                     </div>
                   ) : (
                     <div className="flex items-start p-3 bg-navy rounded-lg">
-                      <MapPin className="w-5 h-5 text-white/45 ml-3 mt-0.5" />
+                      <MapPin className="w-5 h-5 text-white/65 ml-3 mt-0.5" />
                       <span className="text-white">{profile?.address || 'غير محدد'}</span>
                     </div>
                   )}
@@ -494,7 +494,7 @@ const CustomerProfile: React.FC = () => {
                     تاريخ إنشاء الحساب
                   </label>
                   <div className="flex items-center p-3 bg-navy rounded-lg">
-                    <User className="w-5 h-5 text-white/45 ml-3" />
+                    <User className="w-5 h-5 text-white/65 ml-3" />
                     <span className="text-white">
                       {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                         weekday: 'long',
@@ -511,7 +511,7 @@ const CustomerProfile: React.FC = () => {
                     آخر تحديث
                   </label>
                   <div className="flex items-center p-3 bg-navy rounded-lg">
-                    <Edit className="w-5 h-5 text-white/45 ml-3" />
+                    <Edit className="w-5 h-5 text-white/65 ml-3" />
                     <span className="text-white">
                       {profile?.updated_at ? new Date(profile.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                         weekday: 'long',
@@ -563,7 +563,7 @@ const CustomerProfile: React.FC = () => {
                 <h2 className="text-xl font-bold text-white">تغيير كلمة المرور</h2>
                 <button aria-label="إغلاق" title="إغلاق"
                   onClick={handleCancelPasswordChange}
-                  className="text-white/45 hover:text-white/70"
+                  className="text-white/65 hover:text-white/70"
                 >
                   <X className="w-6 h-6" />
                 </button>
@@ -576,7 +576,7 @@ const CustomerProfile: React.FC = () => {
                   كلمة المرور الحالية
                 </label>
                 <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                   <input
                     type={showCurrentPassword ? 'text' : 'password'}
                     value={passwordForm.currentPassword}
@@ -588,7 +588,7 @@ const CustomerProfile: React.FC = () => {
                   <button aria-label={showCurrentPassword ? 'إخفاء كلمة المرور الحالية' : 'إظهار كلمة المرور الحالية'} title={showCurrentPassword ? 'إخفاء كلمة المرور الحالية' : 'إظهار كلمة المرور الحالية'}
                     type="button"
                     onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/65 hover:text-white/70"
                   >
                     {showCurrentPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -600,7 +600,7 @@ const CustomerProfile: React.FC = () => {
                   كلمة المرور الجديدة
                 </label>
                 <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={passwordForm.newPassword}
@@ -611,12 +611,12 @@ const CustomerProfile: React.FC = () => {
                   <button aria-label={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'} title={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'}
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/65 hover:text-white/70"
                   >
                     {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
-                <p className="text-xs text-white/60 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
+                <p className="text-xs text-white/70 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
               </div>
 
               <div>
@@ -624,7 +624,7 @@ const CustomerProfile: React.FC = () => {
                   تأكيد كلمة المرور الجديدة
                 </label>
                 <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={passwordForm.confirmPassword}
@@ -635,7 +635,7 @@ const CustomerProfile: React.FC = () => {
                   <button aria-label={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'} title={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/65 hover:text-white/70"
                   >
                     {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>

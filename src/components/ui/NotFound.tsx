@@ -11,7 +11,7 @@ const NotFound: React.FC<{ variant?: 'dark' | 'light'; onHome: () => void; homeL
       <div className="text-center max-w-md">
         <p className={`text-7xl sm:text-8xl font-bold ${dark ? 'text-mint' : 'text-mint'}`} aria-hidden="true">404</p>
         <h1 className="mt-4 text-2xl sm:text-3xl font-bold">الصفحة غير موجودة</h1>
-        <p className={`mt-3 ${dark ? 'text-white/60' : 'text-white/70'}`}>
+        <p className={`mt-3 ${dark ? 'text-white/70' : 'text-white/70'}`}>
           الرابط الذي فتحته غير صحيح أو تم نقله. تأكد من الرابط أو ارجع للصفحة الرئيسية.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">

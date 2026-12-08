@@ -339,7 +339,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                     </div>
                     <div>
                       <p className="font-medium text-white">{subscription.pricing_tier?.product?.name || 'غير محدد'}</p>
-                      <p className="text-sm text-white/60">{subscription.pricing_tier?.name}</p>
+                      <p className="text-sm text-white/70">{subscription.pricing_tier?.name}</p>
                     </div>
                   </div>
                   <div className="text-left">
@@ -351,7 +351,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                       {subscription.status === 'active' ? 'نشط' : 
                        subscription.status === 'expired' ? 'منتهي' : 'ملغي'}
                     </span>
-                    <p className="text-sm text-white/60 flex items-center mt-1">
+                    <p className="text-sm text-white/70 flex items-center mt-1">
                       <Calendar className="w-3 h-3 ml-1" />
                       {new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                     </p>
@@ -359,8 +359,8 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                 </div>
               ))
             ) : (
-              <div className="text-center py-8 text-white/60">
-                <Package className="w-12 h-12 mx-auto mb-3 text-white/45" />
+              <div className="text-center py-8 text-white/70">
+                <Package className="w-12 h-12 mx-auto mb-3 text-white/65" />
                 <p>لا توجد اشتراكات</p>
                 <button 
                   onClick={() => onPageChange('request-subscription')}
@@ -399,7 +399,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                       <p className="font-medium text-white">
                         فاتورة #{invoice.id.slice(-8)}
                       </p>
-                      <p className="text-sm text-white/60">
+                      <p className="text-sm text-white/70">
                         {new Date(invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                       </p>
                     </div>
@@ -418,8 +418,8 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                 </div>
               ))
             ) : (
-              <div className="text-center py-8 text-white/60">
-                <FileText className="w-12 h-12 mx-auto mb-3 text-white/45" />
+              <div className="text-center py-8 text-white/70">
+                <FileText className="w-12 h-12 mx-auto mb-3 text-white/65" />
                 <p>لا توجد فواتير</p>
               </div>
             )}

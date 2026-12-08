@@ -241,7 +241,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
           {/* Search */}
           <div className="flex-1">
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+              <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
               <input
                 type="text"
                 placeholder="ابحث عن الخدمة المناسبة..."
@@ -361,14 +361,14 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       ))}
                     </ul>
                     {writtenFeatures(product.features).length > 3 && (
-                      <p className="text-xs text-white/60 mt-2">+{writtenFeatures(product.features).length - 3} ميزات أخرى</p>
+                      <p className="text-xs text-white/70 mt-2">+{writtenFeatures(product.features).length - 3} ميزات أخرى</p>
                     )}
                   </div>
                 )}
 
                 {/* Availability */}
                 <div className="flex items-center justify-between mb-4 text-sm">
-                  <div className="flex items-center text-white/60">
+                  <div className="flex items-center text-white/70">
                     <Users className="w-4 h-4 ml-1" />
                     <span>متاح:</span>
                   </div>
@@ -400,12 +400,12 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       ) : (
                         <>
                           <span className="text-2xl font-bold text-white">ر.س {lowestPrice}</span>
-                          <span className="text-white/60 text-sm mr-1">/ تبدأ من</span>
+                          <span className="text-white/70 text-sm mr-1">/ تبدأ من</span>
                         </>
                       )}
                     </div>
                     <div className="text-right">
-                      <span className="text-xs text-white/60">
+                      <span className="text-xs text-white/70">
                         {tiers.length ? `${tiers.length} باقة متاحة` : 'قريباً'}
                       </span>
                     </div>
@@ -441,7 +441,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       {sortedProducts.length === 0 && (
         <div className="text-center py-16">
           <div className="bg-navy-800 rounded-2xl p-12 shadow-lg border border-white/20">
-            <Package className="w-20 h-20 text-white/45 mx-auto mb-6" />
+            <Package className="w-20 h-20 text-white/65 mx-auto mb-6" />
             <h3 className="text-2xl font-bold text-white mb-4">لا توجد خدمات</h3>
             <p className="text-white/70 text-lg mb-6">
               {searchTerm 
@@ -540,7 +540,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 {!selectedProduct.pricing_tiers?.length && (
                   <div className="text-center bg-navy p-8 rounded-xl border border-white/10">
                     <p className="text-white/70 mb-4">لا توجد باقات متاحة لهذه الخدمة حالياً</p>
-                    <button disabled aria-disabled="true" className="px-6 py-3 rounded-xl bg-navy-700 text-white/40 cursor-not-allowed">
+                    <button disabled aria-disabled="true" className="px-6 py-3 rounded-xl bg-navy-700 text-white/60 cursor-not-allowed">
                       الحجز غير متاح
                     </button>
                   </div>
@@ -568,7 +568,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                         <div className="mb-3">
                           {!!tier.original_price && tier.original_price > tier.price && (
                             <div className="flex items-center justify-center gap-2">
-                              <span className="text-white/60 line-through text-lg">
+                              <span className="text-white/70 line-through text-lg">
                                 ر.س {tier.original_price}
                               </span>
                               <span className="bg-red-500/100 text-white px-2 py-1 rounded-full text-xs font-bold">
@@ -643,7 +643,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             <div className="p-6">
               {cart.length === 0 ? (
                 <div className="text-center py-12">
-                  <ShoppingCart className="w-20 h-20 text-white/45 mx-auto mb-6" />
+                  <ShoppingCart className="w-20 h-20 text-white/65 mx-auto mb-6" />
                   <h3 className="text-xl font-bold text-white mb-3">السلة فارغة</h3>
                   <p className="text-white/70 mb-6">أضف خدمات رائعة للسلة لبدء رحلتك معنا</p>
                   <button
@@ -662,7 +662,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                         <div className="flex-1">
                           <h4 className="font-bold text-white">{item.product_name}</h4>
                           <p className="text-sm text-white/70">{item.tier_name}</p>
-                          <div className="flex items-center text-sm text-white/60 mt-1">
+                          <div className="flex items-center text-sm text-white/70 mt-1">
                             <Calendar className="w-4 h-4 ml-1" />
                             <span>{item.duration_months} شهر</span>
                           </div>
@@ -687,7 +687,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                             </div>
                             <button
                               onClick={() => removeFromCart(item.product_id, item.pricing_tier_id)}
-                              className="p-1.5 text-white/45 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg"
+                              className="p-1.5 text-white/65 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg"
                               aria-label={`حذف ${item.product_name} من السلة`}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -697,7 +697,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                         
                         <div className="text-right">
                           <p className="text-lg font-bold text-mint">ر.س {(item.price * item.quantity).toFixed(2)}</p>
-                          <p className="text-sm text-white/60">ر.س {item.price} × {item.quantity}</p>
+                          <p className="text-sm text-white/70">ر.س {item.price} × {item.quantity}</p>
                         </div>
                       </div>
                     ))}

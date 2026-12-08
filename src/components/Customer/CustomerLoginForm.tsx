@@ -184,7 +184,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
           <button
             type="button"
             onClick={() => { setNeedVerify(false); setCode(''); setError(null); }}
-            className="w-full text-white/60 hover:text-white/80 text-sm"
+            className="w-full text-white/70 hover:text-white/80 text-sm"
           >
             رجوع لتسجيل الدخول
           </button>
@@ -212,7 +212,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
             رقم الهاتف
           </label>
           <div className="relative">
-            <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+            <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
             <input
               type="tel"
               required
@@ -228,7 +228,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
               dir="ltr"
             />
           </div>
-          <p className="text-xs text-white/60 mt-1">
+          <p className="text-xs text-white/70 mt-1">
             أدخل رقم هاتفك السعودي (مثال: 0501234567)
           </p>
         </div>
@@ -238,7 +238,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
             كلمة المرور
           </label>
           <div className="relative">
-            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
+            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
             <input
               type={showPassword ? 'text' : 'password'}
               required
@@ -250,7 +250,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
             <button aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/65 hover:text-white/70"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>

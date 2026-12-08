@@ -384,7 +384,7 @@ const CustomerInvoices: React.FC = () => {
       {/* Invoices List */}
       {invoices.length === 0 ? (
         <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-12 text-center">
-          <FileText className="w-16 h-16 text-white/45 mx-auto mb-4" />
+          <FileText className="w-16 h-16 text-white/65 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">لا توجد فواتير</h3>
           <p className="text-white/70">لم يتم إصدار أي فواتير لك بعد</p>
         </div>
@@ -394,13 +394,13 @@ const CustomerInvoices: React.FC = () => {
             <table className="min-w-full divide-y divide-white/10">
               <thead className="bg-navy">
                 <tr>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">رقم الفاتورة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">المنتج</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">المبلغ</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">تاريخ الإصدار</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">تاريخ الاستحقاق</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">الحالة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">الإجراءات</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/70 uppercase tracking-wider">رقم الفاتورة</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/70 uppercase tracking-wider">المنتج</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/70 uppercase tracking-wider">المبلغ</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/70 uppercase tracking-wider">تاريخ الإصدار</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/70 uppercase tracking-wider">تاريخ الاستحقاق</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/70 uppercase tracking-wider">الحالة</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/70 uppercase tracking-wider">الإجراءات</th>
                 </tr>
               </thead>
               <tbody className="bg-navy-800 divide-y divide-white/10">
@@ -411,7 +411,7 @@ const CustomerInvoices: React.FC = () => {
                     <tr key={invoice.id} className="hover:bg-navy">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <FileText className="w-5 h-5 text-white/45 ml-3" />
+                          <FileText className="w-5 h-5 text-white/65 ml-3" />
                           <span className="text-sm font-medium text-white">
                             #{invoice.id.slice(-8)}
                           </span>
@@ -646,7 +646,7 @@ const CustomerInvoices: React.FC = () => {
                     setShowPaymentModal(false);
                     setPayingInvoice(null);
                   }}
-                  className="text-white/45 hover:text-white/70"
+                  className="text-white/65 hover:text-white/70"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -672,7 +672,7 @@ const CustomerInvoices: React.FC = () => {
                     <span>المبلغ:</span>
                     <span className="text-mint">ر.س {Number(payingInvoice.total_amount || payingInvoice.amount).toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-xs text-white/60">
+                  <div className="flex justify-between text-xs text-white/70">
                     <span>بالدولار:</span>
                     <span>${convertSARToUSD(Number(payingInvoice.total_amount || payingInvoice.amount)).toFixed(2)} USD</span>
                   </div>
