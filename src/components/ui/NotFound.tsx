@@ -7,22 +7,22 @@ const NotFound: React.FC<{ variant?: 'dark' | 'light'; onHome: () => void; homeL
 }) => {
   const dark = variant === 'dark';
   return (
-    <div className={`${dark ? 'min-h-screen bg-navy text-white font-display' : 'py-16 text-gray-900'} flex items-center justify-center px-4`} dir="rtl">
+    <div className={`${dark ? 'min-h-screen bg-navy text-white font-display' : 'py-16 text-white'} flex items-center justify-center px-4`} dir="rtl">
       <div className="text-center max-w-md">
-        <p className={`text-7xl sm:text-8xl font-bold ${dark ? 'text-mint' : 'text-blue-600'}`} aria-hidden="true">404</p>
+        <p className={`text-7xl sm:text-8xl font-bold ${dark ? 'text-mint' : 'text-mint'}`} aria-hidden="true">404</p>
         <h1 className="mt-4 text-2xl sm:text-3xl font-bold">الصفحة غير موجودة</h1>
-        <p className={`mt-3 ${dark ? 'text-white/60' : 'text-gray-600'}`}>
+        <p className={`mt-3 ${dark ? 'text-white/60' : 'text-white/70'}`}>
           الرابط الذي فتحته غير صحيح أو تم نقله. تأكد من الرابط أو ارجع للصفحة الرئيسية.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
           <button
             onClick={onHome}
-            className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold ${dark ? 'bg-mint text-navy hover:bg-mint-500' : 'bg-blue-600 text-white hover:bg-blue-700'}`}
+            className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold ${dark ? 'bg-mint text-navy hover:bg-mint-500' : 'bg-mint text-navy hover:bg-mint-500'}`}
           >
             <Home className="w-5 h-5" /> {homeLabel}
           </button>
           {dark && (
-            <a href="/#plans" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-white/30 hover:bg-white/5">
+            <a href="/#plans" className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-white/30 hover:bg-navy-800/5">
               <Search className="w-5 h-5" /> تصفح الاشتراكات
             </a>
           )}

@@ -227,21 +227,21 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
     return (
       <div className="w-full max-w-md mx-auto">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">تأكيد رقم الهاتف</h2>
-          <p className="text-gray-600">
+          <h2 className="text-3xl font-bold text-white mb-2">تأكيد رقم الهاتف</h2>
+          <p className="text-white/70">
             أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr">{pending?.target || formData.phone}</span>
           </p>
         </div>
 
         <form onSubmit={handleVerify} className="space-y-6">
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-red-800 text-sm">{error}</p>
+            <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+              <p className="text-red-300 text-sm">{error}</p>
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">رمز التحقق</label>
+            <label className="block text-sm font-medium text-white/80 mb-2">رمز التحقق</label>
             <input
               type="text"
               inputMode="numeric"
@@ -249,17 +249,17 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
-              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="000000"
               dir="ltr"
             />
-            <p className="text-xs text-gray-500 mt-2">الرمز صالح لمدة 10 دقائق</p>
+            <p className="text-xs text-white/60 mt-2">الرمز صالح لمدة 10 دقائق</p>
           </div>
 
           <button
             type="submit"
             disabled={loading || code.length < 6}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            className="w-full bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 focus:outline-none focus:ring-2 focus:ring-mint focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
           </button>
@@ -268,7 +268,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="w-full text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+            className="w-full text-mint hover:text-mint-500 text-sm font-medium disabled:opacity-50"
           >
             {resending ? 'جاري الإرسال...' : 'لم يصلك الرمز؟ إعادة الإرسال'}
           </button>
@@ -276,7 +276,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
           <button
             type="button"
             onClick={() => { setStep('form'); setCode(''); setError(null); }}
-            className="w-full text-gray-500 hover:text-gray-700 text-sm"
+            className="w-full text-white/60 hover:text-white/80 text-sm"
           >
             تغيير رقم الهاتف
           </button>
@@ -288,18 +288,18 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
   if (success) {
     return (
       <div className="w-full max-w-md mx-auto text-center">
-        <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-6">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <UserPlus className="w-8 h-8 text-green-600" />
+        <div className="bg-mint/10 border border-mint/30 rounded-lg p-6 mb-6">
+          <div className="w-16 h-16 bg-mint/15 rounded-full flex items-center justify-center mx-auto mb-4">
+            <UserPlus className="w-8 h-8 text-mint" />
           </div>
-          <h3 className="text-lg font-semibold text-green-900 mb-2">تم تأكيد حسابك بنجاح!</h3>
-          <p className="text-green-700 text-sm">
+          <h3 className="text-lg font-semibold text-mint mb-2">تم تأكيد حسابك بنجاح!</h3>
+          <p className="text-mint text-sm">
             حسابك جاهز، ويمكنك تسجيل الدخول برقم هاتفك وكلمة المرور
           </p>
         </div>
         <button
           onClick={onToggleMode}
-          className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors"
+          className="w-full bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 transition-colors"
         >
           تسجيل الدخول
         </button>
@@ -310,40 +310,40 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
   return (
     <div className="w-full max-w-md mx-auto">
       <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900 mb-2">انضم إلينا</h2>
-        <p className="text-gray-600">أنشئ حسابك برقم هاتفك</p>
+        <h2 className="text-3xl font-bold text-white mb-2">انضم إلينا</h2>
+        <p className="text-white/70">أنشئ حسابك برقم هاتفك</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800 text-sm">{error}</p>
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+            <p className="text-red-300 text-sm">{error}</p>
           </div>
         )}
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             الاسم الكامل
           </label>
           <div className="relative">
-            <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
             <input
               type="text"
               required
               value={formData.name}
               onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="أحمد محمد"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             رقم الهاتف
           </label>
           <div className="relative">
-            <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
             <input
               type="tel"
               required
@@ -354,91 +354,91 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
                 const formatted = formatPhoneForDisplay(e.target.value);
                 setFormData(prev => ({ ...prev, phone: formatted }));
               }}
-              className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="0501234567"
               dir="ltr"
             />
           </div>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-white/60 mt-1">
             رقم هاتفك السعودي (مطلوب للدخول)
           </p>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             البريد الإلكتروني (اختياري)
           </label>
           <div className="relative">
-            <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
             <input
               type="email"
               value={formData.email}
               onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-              className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="example@domain.com (اختياري)"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             العنوان (اختياري)
           </label>
           <div className="relative">
-            <MapPin className="absolute right-3 top-3 text-gray-400 w-5 h-5" />
+            <MapPin className="absolute right-3 top-3 text-white/45 w-5 h-5" />
             <textarea
               value={formData.address}
               onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
               rows={2}
-              className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="الرياض، المملكة العربية السعودية"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             كلمة المرور
           </label>
           <div className="relative">
-            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
             <input
               type={showPassword ? 'text' : 'password'}
               required
               value={formData.password}
               onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-              className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="••••••••"
             />
             <button aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          <p className="text-xs text-gray-500 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
+          <p className="text-xs text-white/60 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             تأكيد كلمة المرور
           </label>
           <div className="relative">
-            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
             <input
               type={showConfirmPassword ? 'text' : 'password'}
               required
               value={formData.confirmPassword}
               onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-              className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="••••••••"
             />
             <button aria-label={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'} title={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
             >
               {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
@@ -448,7 +448,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="w-full bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 focus:outline-none focus:ring-2 focus:ring-mint focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
         >
           {loading ? (
             <Loader2 className="w-5 h-5 animate-spin" />
@@ -462,11 +462,11 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
       </form>
 
       <div className="mt-6 text-center">
-        <p className="text-gray-600">
+        <p className="text-white/70">
           لديك حساب بالفعل؟{' '}
           <button
             onClick={onToggleMode}
-            className="text-blue-600 hover:text-blue-700 font-medium"
+            className="text-mint hover:text-mint-500 font-medium"
           >
             تسجيل الدخول
           </button>

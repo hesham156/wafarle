@@ -163,13 +163,13 @@ const CustomerInvoices: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'paid':
-        return 'bg-green-100 text-green-800';
+        return 'bg-mint/15 text-mint';
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-amber-500/15 text-amber-300';
       case 'overdue':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-500/15 text-red-300';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-navy-700 text-white/90';
     }
   };
 
@@ -185,11 +185,11 @@ const CustomerInvoices: React.FC = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'paid':
-        return <CheckCircle className="w-5 h-5 text-green-600" />;
+        return <CheckCircle className="w-5 h-5 text-mint" />;
       case 'pending':
-        return <Clock className="w-5 h-5 text-yellow-600" />;
+        return <Clock className="w-5 h-5 text-amber-300" />;
       case 'overdue':
-        return <AlertTriangle className="w-5 h-5 text-red-600" />;
+        return <AlertTriangle className="w-5 h-5 text-red-400" />;
       default:
         return null;
     }
@@ -292,15 +292,15 @@ const CustomerInvoices: React.FC = () => {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-        <span className="mr-2 text-gray-600">جاري تحميل فواتيرك...</span>
+        <span className="mr-2 text-white/70">جاري تحميل فواتيرك...</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-800">{error}</p>
+      <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+        <p className="text-red-300">{error}</p>
         <button
           onClick={fetchInvoices}
           className="mt-3 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
@@ -316,12 +316,12 @@ const CustomerInvoices: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">فواتيري</h1>
-          <p className="text-gray-600">عرض وإدارة جميع فواتيرك</p>
+          <h1 className="text-2xl font-bold text-white mb-2">فواتيري</h1>
+          <p className="text-white/70">عرض وإدارة جميع فواتيرك</p>
         </div>
         <button
           onClick={fetchInvoices}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+          className="bg-mint text-navy px-4 py-2 rounded-lg hover:bg-mint-500 transition-colors flex items-center"
         >
           <RefreshCw className="w-4 h-4 ml-2" />
           تحديث
@@ -330,52 +330,52 @@ const CustomerInvoices: React.FC = () => {
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
-            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
-              <FileText className="w-5 h-5 text-blue-600" />
+            <div className="p-2 bg-navy-700 rounded-lg self-start sm:self-auto sm:ml-3">
+              <FileText className="w-5 h-5 text-mint" />
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-600">إجمالي الفواتير</p>
-              <p className="text-xl font-bold text-gray-900">{stats.total}</p>
+              <p className="text-sm font-medium text-white/70">إجمالي الفواتير</p>
+              <p className="text-xl font-bold text-white">{stats.total}</p>
             </div>
           </div>
         </div>
         
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
-            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
-              <CheckCircle className="w-5 h-5 text-green-600" />
+            <div className="p-2 bg-mint/15 rounded-lg self-start sm:self-auto sm:ml-3">
+              <CheckCircle className="w-5 h-5 text-mint" />
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-600">المدفوعة</p>
-              <p className="text-xl font-bold text-green-600">{stats.paid}</p>
-              <p className="text-xs text-green-600">ر.س {stats.totalPaid.toFixed(2)}</p>
+              <p className="text-sm font-medium text-white/70">المدفوعة</p>
+              <p className="text-xl font-bold text-mint">{stats.paid}</p>
+              <p className="text-xs text-mint">ر.س {stats.totalPaid.toFixed(2)}</p>
             </div>
           </div>
         </div>
         
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
-            <div className="p-2 bg-yellow-100 rounded-lg self-start sm:self-auto sm:ml-3">
-              <Clock className="w-5 h-5 text-yellow-600" />
+            <div className="p-2 bg-amber-500/15 rounded-lg self-start sm:self-auto sm:ml-3">
+              <Clock className="w-5 h-5 text-amber-300" />
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-600">المعلقة</p>
-              <p className="text-xl font-bold text-yellow-600">{stats.pending}</p>
-              <p className="text-xs text-yellow-600">ر.س {stats.totalPending.toFixed(2)}</p>
+              <p className="text-sm font-medium text-white/70">المعلقة</p>
+              <p className="text-xl font-bold text-amber-300">{stats.pending}</p>
+              <p className="text-xs text-amber-300">ر.س {stats.totalPending.toFixed(2)}</p>
             </div>
           </div>
         </div>
         
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
-            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
-              <AlertTriangle className="w-5 h-5 text-red-600" />
+            <div className="p-2 bg-red-500/15 rounded-lg self-start sm:self-auto sm:ml-3">
+              <AlertTriangle className="w-5 h-5 text-red-400" />
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-600">المتأخرة</p>
-              <p className="text-xl font-bold text-red-600">{stats.overdue}</p>
+              <p className="text-sm font-medium text-white/70">المتأخرة</p>
+              <p className="text-xl font-bold text-red-400">{stats.overdue}</p>
             </div>
           </div>
         </div>
@@ -383,61 +383,61 @@ const CustomerInvoices: React.FC = () => {
 
       {/* Invoices List */}
       {invoices.length === 0 ? (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
-          <FileText className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">لا توجد فواتير</h3>
-          <p className="text-gray-600">لم يتم إصدار أي فواتير لك بعد</p>
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-12 text-center">
+          <FileText className="w-16 h-16 text-white/45 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-white mb-2">لا توجد فواتير</h3>
+          <p className="text-white/70">لم يتم إصدار أي فواتير لك بعد</p>
         </div>
       ) : (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-white/10">
+              <thead className="bg-navy">
                 <tr>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">رقم الفاتورة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المنتج</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المبلغ</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">تاريخ الإصدار</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">تاريخ الاستحقاق</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الحالة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الإجراءات</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">رقم الفاتورة</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">المنتج</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">المبلغ</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">تاريخ الإصدار</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">تاريخ الاستحقاق</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">الحالة</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-white/60 uppercase tracking-wider">الإجراءات</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-navy-800 divide-y divide-white/10">
                 {invoices.map((invoice) => {
                   const overdueStatus = isOverdue(invoice.due_date) && invoice.status !== 'paid';
                   
                   return (
-                    <tr key={invoice.id} className="hover:bg-gray-50">
+                    <tr key={invoice.id} className="hover:bg-navy">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <FileText className="w-5 h-5 text-gray-400 ml-3" />
-                          <span className="text-sm font-medium text-gray-900">
+                          <FileText className="w-5 h-5 text-white/45 ml-3" />
+                          <span className="text-sm font-medium text-white">
                             #{invoice.id.slice(-8)}
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-white">
                         {invoice.subscription?.pricing_tier?.product?.name || 'غير محدد'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center text-sm font-medium text-gray-900">
-                          <span className="text-green-600 font-medium">ر.س</span>
+                        <div className="flex items-center text-sm font-medium text-white">
+                          <span className="text-mint font-medium">ر.س</span>
                           <span className="mr-1">{Number(invoice.total_amount || invoice.amount).toFixed(2)}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center text-sm text-gray-900">
+                        <div className="flex items-center text-sm text-white">
                           <Calendar className="w-4 h-4 ml-2" />
                           {new Date(invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className={`flex items-center text-sm ${overdueStatus ? 'text-red-600' : 'text-gray-900'}`}>
+                        <div className={`flex items-center text-sm ${overdueStatus ? 'text-red-400' : 'text-white'}`}>
                           <Calendar className="w-4 h-4 ml-2" />
                           <span>{new Date(invoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                           {overdueStatus && (
-                            <span className="mr-2 text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full">
+                            <span className="mr-2 text-xs bg-red-500/15 text-red-300 px-2 py-1 rounded-full">
                               متأخر {getDaysOverdue(invoice.due_date)} يوم
                             </span>
                           )}
@@ -455,7 +455,7 @@ const CustomerInvoices: React.FC = () => {
                         <div className="flex space-x-2 space-x-reverse">
                           <button
                             onClick={() => handleShowDetails(invoice)}
-                            className="text-blue-600 hover:text-blue-900 p-1 hover:bg-blue-50 rounded"
+                            className="text-mint hover:text-white p-1 hover:bg-navy-800 rounded"
                             title="عرض تفاصيل الفاتورة"
                           >
                             <Eye className="w-4 h-4" />
@@ -464,7 +464,7 @@ const CustomerInvoices: React.FC = () => {
                             <button
                               onClick={() => handleGeneratePaymentLink(invoice)}
                               disabled={generatingPayment === invoice.id}
-                              className="text-green-600 hover:text-green-900 p-1 hover:bg-green-50 rounded disabled:opacity-50"
+                              className="text-mint hover:text-mint p-1 hover:bg-mint/10 rounded disabled:opacity-50"
                               title="إنشاء رابط دفع"
                             >
                               {generatingPayment === invoice.id ? (
@@ -487,12 +487,12 @@ const CustomerInvoices: React.FC = () => {
 
       {/* Overdue Alert */}
       {stats.overdue > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-6">
+        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-6">
           <div className="flex items-center">
-            <AlertTriangle className="w-6 h-6 text-red-600 ml-3" />
+            <AlertTriangle className="w-6 h-6 text-red-400 ml-3" />
             <div>
-              <h4 className="font-medium text-red-900">انتباه: فواتير متأخرة!</h4>
-              <p className="text-red-800 text-sm mt-1">
+              <h4 className="font-medium text-red-300">انتباه: فواتير متأخرة!</h4>
+              <p className="text-red-300 text-sm mt-1">
                 لديك {stats.overdue} فاتورة متأخرة عن موعد الاستحقاق. يرجى دفعها لتجنب إيقاف الخدمة.
               </p>
             </div>
@@ -502,10 +502,10 @@ const CustomerInvoices: React.FC = () => {
 
       {/* Invoice Details Modal */}
       {showDetailsModal && selectedInvoice && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-navy-700 bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-navy-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-t-xl">
+            <div className="bg-gradient-to-r from-navy-800 to-navy-700 text-white p-6 rounded-t-xl">
               <div className="flex justify-between items-start">
                 <div>
                   <h2 className="text-2xl font-bold mb-2">فاتورة #{selectedInvoice.id.slice(-8)}</h2>
@@ -513,7 +513,7 @@ const CustomerInvoices: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setShowDetailsModal(false)}
-                  className="text-white hover:text-gray-200 transition-colors p-2"
+                  className="text-white hover:text-white/80 transition-colors p-2"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -525,10 +525,10 @@ const CustomerInvoices: React.FC = () => {
             {/* Content */}
             <div className="p-6 space-y-6">
               {/* Status */}
-              <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center justify-between p-4 bg-navy rounded-lg">
                 <div className="flex items-center">
                   {getStatusIcon(selectedInvoice.status)}
-                  <span className="mr-3 font-medium text-gray-900">حالة الفاتورة:</span>
+                  <span className="mr-3 font-medium text-white">حالة الفاتورة:</span>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedInvoice.status)}`}>
                   {getStatusText(selectedInvoice.status)}
@@ -536,10 +536,10 @@ const CustomerInvoices: React.FC = () => {
               </div>
 
               {/* Amount */}
-              <div className="bg-green-50 p-4 rounded-lg">
+              <div className="bg-mint/10 p-4 rounded-lg">
                 <div className="flex items-center justify-between">
-                  <span className="text-green-700 font-medium">إجمالي المبلغ:</span>
-                  <span className="text-2xl font-bold text-green-900">
+                  <span className="text-mint font-medium">إجمالي المبلغ:</span>
+                  <span className="text-2xl font-bold text-mint">
                     ر.س {Number(selectedInvoice.total_amount || selectedInvoice.amount).toFixed(2)}
                   </span>
                 </div>
@@ -547,38 +547,38 @@ const CustomerInvoices: React.FC = () => {
 
               {/* Dates */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-navy-800 p-4 rounded-lg">
                   <div className="flex items-center mb-2">
-                    <Calendar className="w-5 h-5 text-blue-600 ml-2" />
-                    <span className="font-medium text-blue-900">تاريخ الإصدار</span>
+                    <Calendar className="w-5 h-5 text-mint ml-2" />
+                    <span className="font-medium text-white">تاريخ الإصدار</span>
                   </div>
-                  <p className="text-blue-800">
+                  <p className="text-white">
                     {new Date(selectedInvoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>
                 </div>
 
                 <div className={`p-4 rounded-lg ${
                   isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                    ? 'bg-red-50' : 'bg-purple-50'
+                    ? 'bg-red-500/10' : 'bg-purple-50'
                 }`}>
                   <div className="flex items-center mb-2">
                     <Calendar className={`w-5 h-5 ml-2 ${
                       isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                        ? 'text-red-600' : 'text-purple-600'
+                        ? 'text-red-400' : 'text-purple-600'
                     }`} />
                     <span className={`font-medium ${
                       isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                        ? 'text-red-900' : 'text-purple-900'
+                        ? 'text-red-300' : 'text-purple-900'
                     }`}>تاريخ الاستحقاق</span>
                   </div>
                   <p className={
                     isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' 
-                      ? 'text-red-800' : 'text-purple-800'
+                      ? 'text-red-300' : 'text-purple-800'
                   }>
                     {new Date(selectedInvoice.due_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>
                   {isOverdue(selectedInvoice.due_date) && selectedInvoice.status !== 'paid' && (
-                    <p className="text-xs text-red-600 mt-1">
+                    <p className="text-xs text-red-400 mt-1">
                       متأخر {getDaysOverdue(selectedInvoice.due_date)} يوم
                     </p>
                   )}
@@ -587,12 +587,12 @@ const CustomerInvoices: React.FC = () => {
 
               {/* Payment Date (if paid) */}
               {selectedInvoice.status === 'paid' && selectedInvoice.paid_date && (
-                <div className="bg-green-50 p-4 rounded-lg">
+                <div className="bg-mint/10 p-4 rounded-lg">
                   <div className="flex items-center mb-2">
-                    <CheckCircle className="w-5 h-5 text-green-600 ml-2" />
-                    <span className="font-medium text-green-900">تاريخ الدفع</span>
+                    <CheckCircle className="w-5 h-5 text-mint ml-2" />
+                    <span className="font-medium text-mint">تاريخ الدفع</span>
                   </div>
-                  <p className="text-green-800">
+                  <p className="text-mint">
                     {new Date(selectedInvoice.paid_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
                   </p>
                 </div>
@@ -602,7 +602,7 @@ const CustomerInvoices: React.FC = () => {
               {selectedInvoice.status !== 'paid' && (
                 <div className="bg-yellow-50 p-4 rounded-lg">
                   <h4 className="font-medium text-yellow-900 mb-2">الدفع الإلكتروني</h4>
-                  <p className="text-yellow-800 text-sm mb-3">
+                  <p className="text-amber-300 text-sm mb-3">
                     ادفع بالفيزا أو الماستركارد مباشرة - آمن وسريع
                   </p>
                   <button
@@ -620,11 +620,11 @@ const CustomerInvoices: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="bg-gray-50 px-6 py-4 rounded-b-xl border-t border-gray-200">
+            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/10">
               <div className="flex justify-end">
                 <button
                   onClick={() => setShowDetailsModal(false)}
-                  className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                  className="px-6 py-2 bg-navy-700 text-white rounded-lg hover:bg-navy-700 transition-colors"
                 >
                   إغلاق
                 </button>
@@ -636,17 +636,17 @@ const CustomerInvoices: React.FC = () => {
 
       {/* Payment Modal */}
       {showPaymentModal && payingInvoice && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg">
-            <div className="p-6 border-b border-gray-200">
+        <div className="fixed inset-0 bg-navy-700 bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-navy-800 rounded-xl shadow-2xl w-full max-w-lg">
+            <div className="p-6 border-b border-white/10">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-gray-900">دفع الفاتورة</h2>
+                <h2 className="text-xl font-bold text-white">دفع الفاتورة</h2>
                 <button
                   onClick={() => {
                     setShowPaymentModal(false);
                     setPayingInvoice(null);
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-white/45 hover:text-white/70"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -657,8 +657,8 @@ const CustomerInvoices: React.FC = () => {
             
             <div className="p-6">
               {/* Invoice Summary */}
-              <div className="bg-gray-50 p-4 rounded-lg mb-6">
-                <h3 className="font-semibold text-gray-900 mb-3">تفاصيل الفاتورة</h3>
+              <div className="bg-navy p-4 rounded-lg mb-6">
+                <h3 className="font-semibold text-white mb-3">تفاصيل الفاتورة</h3>
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span>رقم الفاتورة:</span>
@@ -670,9 +670,9 @@ const CustomerInvoices: React.FC = () => {
                   </div>
                   <div className="flex justify-between font-bold text-lg">
                     <span>المبلغ:</span>
-                    <span className="text-green-600">ر.س {Number(payingInvoice.total_amount || payingInvoice.amount).toFixed(2)}</span>
+                    <span className="text-mint">ر.س {Number(payingInvoice.total_amount || payingInvoice.amount).toFixed(2)}</span>
                   </div>
-                  <div className="flex justify-between text-xs text-gray-500">
+                  <div className="flex justify-between text-xs text-white/60">
                     <span>بالدولار:</span>
                     <span>${convertSARToUSD(Number(payingInvoice.total_amount || payingInvoice.amount)).toFixed(2)} USD</span>
                   </div>
@@ -680,12 +680,12 @@ const CustomerInvoices: React.FC = () => {
               </div>
 
               {/* Payment Security Notice */}
-              <div className="bg-blue-50 p-4 rounded-lg mb-6">
+              <div className="bg-navy-800 p-4 rounded-lg mb-6">
                 <div className="flex items-center mb-2">
-                  <Lock className="w-5 h-5 text-blue-600 ml-2" />
-                  <h4 className="font-semibold text-blue-900">الدفع الآمن</h4>
+                  <Lock className="w-5 h-5 text-mint ml-2" />
+                  <h4 className="font-semibold text-white">الدفع الآمن</h4>
                 </div>
-                <ul className="text-sm text-blue-800 space-y-1">
+                <ul className="text-sm text-white space-y-1">
                   <li>✓ دفع آمن ومحمي 100%</li>
                   <li>✓ دفع مباشر بالفيزا أو الماستركارد</li>
                   <li>✓ لا تحتاج حساب PayPal</li>

@@ -294,15 +294,15 @@ const CustomerProfile: React.FC = () => {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-        <span className="mr-2 text-gray-600">جاري تحميل الملف الشخصي...</span>
+        <span className="mr-2 text-white/70">جاري تحميل الملف الشخصي...</span>
       </div>
     );
   }
 
   if (error && !profile) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-800">{error}</p>
+      <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+        <p className="text-red-300">{error}</p>
         <button
           onClick={fetchProfile}
           className="mt-3 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
@@ -318,14 +318,14 @@ const CustomerProfile: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">الملف الشخصي</h1>
-          <p className="text-gray-600">إدارة معلوماتك الشخصية</p>
+          <h1 className="text-2xl font-bold text-white mb-2">الملف الشخصي</h1>
+          <p className="text-white/70">إدارة معلوماتك الشخصية</p>
         </div>
         <div className="flex gap-3">
           {!editing && (
             <button
               onClick={() => setEditing(true)}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+              className="bg-mint text-navy px-4 py-2 rounded-lg hover:bg-mint-500 transition-colors flex items-center"
             >
               <Edit className="w-4 h-4 ml-2" />
               تعديل المعلومات
@@ -343,40 +343,40 @@ const CustomerProfile: React.FC = () => {
 
       {/* Success Message */}
       {success && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+        <div className="bg-mint/10 border border-mint/30 rounded-lg p-4">
           <div className="flex items-center">
-            <CheckCircle className="w-5 h-5 text-green-600 ml-2" />
-            <span className="text-green-800">تم حفظ التغييرات بنجاح!</span>
+            <CheckCircle className="w-5 h-5 text-mint ml-2" />
+            <span className="text-mint">تم حفظ التغييرات بنجاح!</span>
           </div>
         </div>
       )}
 
       {/* Password Success Message */}
       {passwordSuccess && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+        <div className="bg-mint/10 border border-mint/30 rounded-lg p-4">
           <div className="flex items-center">
-            <CheckCircle className="w-5 h-5 text-green-600 ml-2" />
-            <span className="text-green-800">تم تغيير كلمة المرور بنجاح!</span>
+            <CheckCircle className="w-5 h-5 text-mint ml-2" />
+            <span className="text-mint">تم تغيير كلمة المرور بنجاح!</span>
           </div>
         </div>
       )}
 
       {/* Error Message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
           <div className="flex items-center">
-            <X className="w-5 h-5 text-red-600 ml-2" />
-            <span className="text-red-800">{error}</span>
+            <X className="w-5 h-5 text-red-400 ml-2" />
+            <span className="text-red-300">{error}</span>
           </div>
         </div>
       )}
 
       {/* Profile Card */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="bg-navy-800 rounded-xl shadow-sm border border-white/10 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-6 text-white">
+        <div className="bg-gradient-to-r from-navy-800 to-navy-700 p-6 text-white">
           <div className="flex items-center">
-            <div className="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center ml-4">
+            <div className="w-16 h-16 bg-navy-800/10 rounded-full flex items-center justify-center ml-4">
               <User className="w-8 h-8" />
             </div>
             <div>
@@ -391,94 +391,94 @@ const CustomerProfile: React.FC = () => {
           <div className="space-y-6">
             {/* Personal Information */}
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">المعلومات الشخصية</h3>
+              <h3 className="text-lg font-semibold text-white mb-4">المعلومات الشخصية</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Name */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-white/80 mb-2">
                     الاسم الكامل
                   </label>
                   {editing ? (
                     <div className="relative">
-                      <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                       <input
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                         placeholder="أحمد محمد"
                       />
                     </div>
                   ) : (
-                    <div className="flex items-center p-3 bg-gray-50 rounded-lg">
-                      <User className="w-5 h-5 text-gray-400 ml-3" />
-                      <span className="text-gray-900">{profile?.name || 'غير محدد'}</span>
+                    <div className="flex items-center p-3 bg-navy rounded-lg">
+                      <User className="w-5 h-5 text-white/45 ml-3" />
+                      <span className="text-white">{profile?.name || 'غير محدد'}</span>
                     </div>
                   )}
                 </div>
 
                 {/* Email (Read Only) */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-white/80 mb-2">
                     البريد الإلكتروني / رقم الهاتف
                   </label>
-                  <div className="flex items-center p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center p-3 bg-navy rounded-lg">
                     {profile?.phone_auth ? (
-                      <Phone className="w-5 h-5 text-gray-400 ml-3" />
+                      <Phone className="w-5 h-5 text-white/45 ml-3" />
                     ) : (
-                      <Mail className="w-5 h-5 text-gray-400 ml-3" />
+                      <Mail className="w-5 h-5 text-white/45 ml-3" />
                     )}
-                    <span className="text-gray-900">
+                    <span className="text-white">
                       <Ltr>{profile?.phone_auth || profile?.email || 'غير محدد'}</Ltr>
                     </span>
-                    <span className="mr-2 text-xs text-gray-500">(لا يمكن تعديله)</span>
+                    <span className="mr-2 text-xs text-white/60">(لا يمكن تعديله)</span>
                   </div>
                 </div>
 
                 {/* Phone */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-white/80 mb-2">
                     رقم الهاتف
                   </label>
                   {editing ? (
                     <div className="relative">
-                      <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                       <input
                         type="tel"
                         value={formData.phone}
                         onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                         placeholder="+966501234567"
                       />
                     </div>
                   ) : (
-                    <div className="flex items-center p-3 bg-gray-50 rounded-lg">
-                      <Phone className="w-5 h-5 text-gray-400 ml-3" />
-                      <span className="text-gray-900"><Ltr>{profile?.phone || 'غير محدد'}</Ltr></span>
+                    <div className="flex items-center p-3 bg-navy rounded-lg">
+                      <Phone className="w-5 h-5 text-white/45 ml-3" />
+                      <span className="text-white"><Ltr>{profile?.phone || 'غير محدد'}</Ltr></span>
                     </div>
                   )}
                 </div>
 
                 {/* Address */}
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-white/80 mb-2">
                     العنوان
                   </label>
                   {editing ? (
                     <div className="relative">
-                      <MapPin className="absolute right-3 top-3 text-gray-400 w-5 h-5" />
+                      <MapPin className="absolute right-3 top-3 text-white/45 w-5 h-5" />
                       <textarea
                         value={formData.address}
                         onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
                         rows={3}
-                        className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                         placeholder="الرياض، المملكة العربية السعودية"
                       />
                     </div>
                   ) : (
-                    <div className="flex items-start p-3 bg-gray-50 rounded-lg">
-                      <MapPin className="w-5 h-5 text-gray-400 ml-3 mt-0.5" />
-                      <span className="text-gray-900">{profile?.address || 'غير محدد'}</span>
+                    <div className="flex items-start p-3 bg-navy rounded-lg">
+                      <MapPin className="w-5 h-5 text-white/45 ml-3 mt-0.5" />
+                      <span className="text-white">{profile?.address || 'غير محدد'}</span>
                     </div>
                   )}
                 </div>
@@ -487,15 +487,15 @@ const CustomerProfile: React.FC = () => {
 
             {/* Account Information */}
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">معلومات الحساب</h3>
+              <h3 className="text-lg font-semibold text-white mb-4">معلومات الحساب</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-white/80 mb-2">
                     تاريخ إنشاء الحساب
                   </label>
-                  <div className="flex items-center p-3 bg-gray-50 rounded-lg">
-                    <User className="w-5 h-5 text-gray-400 ml-3" />
-                    <span className="text-gray-900">
+                  <div className="flex items-center p-3 bg-navy rounded-lg">
+                    <User className="w-5 h-5 text-white/45 ml-3" />
+                    <span className="text-white">
                       {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                         weekday: 'long',
                         year: 'numeric',
@@ -507,12 +507,12 @@ const CustomerProfile: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-white/80 mb-2">
                     آخر تحديث
                   </label>
-                  <div className="flex items-center p-3 bg-gray-50 rounded-lg">
-                    <Edit className="w-5 h-5 text-gray-400 ml-3" />
-                    <span className="text-gray-900">
+                  <div className="flex items-center p-3 bg-navy rounded-lg">
+                    <Edit className="w-5 h-5 text-white/45 ml-3" />
+                    <span className="text-white">
                       {profile?.updated_at ? new Date(profile.updated_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                         weekday: 'long',
                         year: 'numeric',
@@ -527,11 +527,11 @@ const CustomerProfile: React.FC = () => {
 
             {/* Action Buttons */}
             {editing && (
-              <div className="flex justify-end space-x-3 space-x-reverse pt-6 border-t border-gray-200">
+              <div className="flex justify-end space-x-3 space-x-reverse pt-6 border-t border-white/10">
                 <button
                   onClick={handleCancel}
                   disabled={saving}
-                  className="px-6 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
+                  className="px-6 py-2 text-white/80 bg-navy-700 rounded-lg hover:bg-navy-700 transition-colors disabled:opacity-50"
                 >
                   <X className="w-4 h-4 ml-2 inline" />
                   إلغاء
@@ -539,7 +539,7 @@ const CustomerProfile: React.FC = () => {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center"
+                  className="px-6 py-2 bg-mint text-navy rounded-lg hover:bg-mint-500 transition-colors disabled:opacity-50 flex items-center"
                 >
                   {saving ? (
                     <Loader2 className="w-4 h-4 animate-spin ml-2" />
@@ -556,14 +556,14 @@ const CustomerProfile: React.FC = () => {
 
       {/* Change Password Modal */}
       {showPasswordForm && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
-            <div className="p-6 border-b border-gray-200">
+        <div className="fixed inset-0 bg-navy-700 bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-navy-800 rounded-xl shadow-2xl w-full max-w-md">
+            <div className="p-6 border-b border-white/10">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-gray-900">تغيير كلمة المرور</h2>
+                <h2 className="text-xl font-bold text-white">تغيير كلمة المرور</h2>
                 <button aria-label="إغلاق" title="إغلاق"
                   onClick={handleCancelPasswordChange}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-white/45 hover:text-white/70"
                 >
                   <X className="w-6 h-6" />
                 </button>
@@ -572,23 +572,23 @@ const CustomerProfile: React.FC = () => {
             
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-white/80 mb-2">
                   كلمة المرور الحالية
                 </label>
                 <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                   <input
                     type={showCurrentPassword ? 'text' : 'password'}
                     value={passwordForm.currentPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                     placeholder="كلمة المرور الحالية"
                     autoComplete="current-password"
                   />
                   <button aria-label={showCurrentPassword ? 'إخفاء كلمة المرور الحالية' : 'إظهار كلمة المرور الحالية'} title={showCurrentPassword ? 'إخفاء كلمة المرور الحالية' : 'إظهار كلمة المرور الحالية'}
                     type="button"
                     onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
                   >
                     {showCurrentPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -596,58 +596,58 @@ const CustomerProfile: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-white/80 mb-2">
                   كلمة المرور الجديدة
                 </label>
                 <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                   <input
                     type={showNewPassword ? 'text' : 'password'}
                     value={passwordForm.newPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                     placeholder="كلمة المرور الجديدة"
                   />
                   <button aria-label={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'} title={showNewPassword ? 'إخفاء كلمة المرور الجديدة' : 'إظهار كلمة المرور الجديدة'}
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
                   >
                     {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
+                <p className="text-xs text-white/60 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-white/80 mb-2">
                   تأكيد كلمة المرور الجديدة
                 </label>
                 <div className="relative">
-                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={passwordForm.confirmPassword}
                     onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                    className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                     placeholder="أعد كتابة كلمة المرور"
                   />
                   <button aria-label={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'} title={showConfirmPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
                   >
                     {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
               </div>
 
-              <div className="bg-blue-50 p-4 rounded-lg">
+              <div className="bg-navy-800 p-4 rounded-lg">
                 <div className="flex items-center mb-2">
-                  <Key className="w-5 h-5 text-blue-600 ml-2" />
-                  <span className="font-medium text-blue-900">متطلبات كلمة المرور</span>
+                  <Key className="w-5 h-5 text-mint ml-2" />
+                  <span className="font-medium text-white">متطلبات كلمة المرور</span>
                 </div>
-                <ul className="text-sm text-blue-800 space-y-1">
+                <ul className="text-sm text-white space-y-1">
                   <li>• على الأقل 8 أحرف</li>
                   <li>• حرف واحد ورقم واحد على الأقل</li>
                   <li>• تجنب كلمات المرور السهلة</li>
@@ -655,12 +655,12 @@ const CustomerProfile: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-gray-50 px-6 py-4 rounded-b-xl border-t border-gray-200">
+            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/10">
               <div className="flex justify-end space-x-3 space-x-reverse">
                 <button
                   onClick={handleCancelPasswordChange}
                   disabled={changingPassword}
-                  className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 text-white/80 bg-navy-700 rounded-lg hover:bg-navy-700 transition-colors disabled:opacity-50"
                 >
                   إلغاء
                 </button>
@@ -684,15 +684,15 @@ const CustomerProfile: React.FC = () => {
 
       {/* Support Section — يظهر فقط عند ضبط بيانات التواصل */}
       {hasContact && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-blue-900 mb-4">الدعم الفني</h3>
-          <p className="text-blue-800 mb-4">
+        <div className="bg-navy-800 border border-white/10 rounded-lg p-6">
+          <h3 className="text-lg font-semibold text-white mb-4">الدعم الفني</h3>
+          <p className="text-white mb-4">
             هل تحتاج مساعدة في إدارة حسابك أو اشتراكاتك؟ نحن هنا لمساعدتك!
           </p>
           <SupportContact
             className="grid grid-cols-1 md:grid-cols-2 gap-3"
-            itemClassName="flex items-center gap-2 text-blue-700 hover:underline"
-            iconClassName="w-5 h-5 text-blue-600 shrink-0"
+            itemClassName="flex items-center gap-2 text-mint-500 hover:underline"
+            iconClassName="w-5 h-5 text-mint shrink-0"
           />
         </div>
       )}
