@@ -34,14 +34,16 @@
     @apply bg-brand-100 text-brand-900;
   }
 
-  /* ===== خط العناوين وأوزانها =====
-     خط العناوين من تصميم Figma هو Alexandria. العناوين بس هي اللي بتاخده،
-     والنصوص العادية تفضل على خط الموقع الأساسي (IBM Plex Sans Arabic) زي ما هي.
-     الوزن 700 عشان العنوان يبان قوي على الخلفية الكحلي. */
+  /* ===== خط العناوين =====
+     خط العناوين في تصميم Figma اسمه VEXA (خط تجاري مش موجود معانا كملف)،
+     فالبديل المجاني اللي التصميم نفسه حدده هو Reem Kufi — وهو نفس الخط اللي
+     كان ظاهر في كروت المتجر (شات جي بي تي / يوتيوب بريميوم / أدوبي).
+     الوزن 400 زي الكروت بالظبط، والعناوين بس هي اللي بتاخد الخط؛
+     النصوص العادية تفضل على IBM Plex Sans Arabic. */
   .display-headings :is(h1, h2, h3),
   :is(h1, h2, h3).font-display {
-    font-family: Alexandria, 'IBM Plex Sans Arabic', system-ui, Tahoma, sans-serif;
-    font-weight: 700;
+    font-family: 'Reem Kufi', 'IBM Plex Sans Arabic', system-ui, Tahoma, sans-serif;
+    font-weight: 400;
   }
 
   /* حالة التركيز واضحة عند استخدام لوحة المفاتيح فقط */
