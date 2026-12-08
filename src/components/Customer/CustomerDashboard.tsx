@@ -353,14 +353,21 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
                 <div key={order.id} className="rounded-xl border border-white/15 bg-navy p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      {items.map((it, i) => (
-                        <p key={i} className="font-medium text-white">
-                          {it.product_name}
-                          <span className="text-white/60 text-sm">
-                            {' · '}{it.tier_name} × {it.quantity}
-                          </span>
-                        </p>
-                      ))}
+                      {items.map((it, i) => {
+                        // اسم الباقة على الموقع بيبدأ باسم المنتج ("اشتراك ادوبي كريتف - 12 شهر")
+                        // فتكرار الاسم في السطر كان بيخلي العنوان مقروءاً مرتين
+                        const product = (it.product_name || '').trim();
+                        const tier = (it.tier_name || '').trim();
+                        const label = tier && product && tier.includes(product) ? tier : [product, tier].filter(Boolean).join(' · ');
+                        return (
+                          <p key={i} className="font-medium text-white">
+                            {label || 'طلب اشتراك'}
+                            <span className="text-white/60 text-sm">
+                              {' × '}{it.quantity}
+                            </span>
+                          </p>
+                        );
+                      })}
                       <p className="text-sm text-white/70 mt-1 flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5" />
                         {new Date(order.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
