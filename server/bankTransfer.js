@@ -58,6 +58,21 @@ export function registerBankTransferRoutes(app) {
     res.json({ enabled: true, details });
   }));
 
+  // طلبات التحويل البنكي الخاصة بالعميل نفسه: يراها في لوحته بحالتها الحقيقية
+  // (قيد المراجعة / مقبول / مرفوض) قبل أن يصبح لها اشتراك.
+  app.get('/api/payments/bank-transfer/orders', requireUser, wrap(async (req, res) => {
+    const customerId = await currentCustomerId(pool, req.ctx);
+    if (!customerId) return res.json({ orders: [] });
+    const { rows } = await pool.query(
+      `SELECT id, status, amount_sar, items, created_at, paid_at, failure_reason, receipt_name
+       FROM payment_orders
+       WHERE method = 'bank_transfer' AND customer_id = $1
+       ORDER BY created_at DESC LIMIT 20`,
+      [customerId],
+    );
+    res.json({ orders: rows });
+  }));
+
   app.post('/api/payments/bank-transfer', requireUser, wrap(async (req, res) => {
     if (req.ctx.role !== 'customer') throw new HttpError(401, 'يجب تسجيل الدخول كعميل لإتمام الشراء');
     const s = await loadSettings();

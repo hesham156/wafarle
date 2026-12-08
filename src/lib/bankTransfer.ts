@@ -43,6 +43,21 @@ export async function prepareReceipt(file: File): Promise<{ file: File } | { err
 export const getBankInfo = () =>
   apiRequest<{ enabled: boolean; details?: BankDetails }>('/payments/bank-transfer/info');
 
+/** طلب تحويل بنكي كما يراه العميل في لوحته */
+export interface MyBankOrder {
+  id: string;
+  status: 'pending_review' | 'paid' | 'rejected';
+  amount_sar: number;
+  items: { product_name: string; tier_name: string; quantity: number; duration_months: number; unit_price: number }[];
+  created_at: string;
+  paid_at: string | null;
+  failure_reason: string | null;
+  receipt_name: string | null;
+}
+
+/** طلبات العميل الحالي (تحويل بنكي) — بترتيب الأحدث أولاً */
+export const listMyBankOrders = () => apiRequest<{ orders: MyBankOrder[] }>('/payments/bank-transfer/orders');
+
 /** قراءة الملف كـ base64 (بدون البادئة data:) */
 export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
