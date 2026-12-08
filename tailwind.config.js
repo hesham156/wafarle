@@ -38,9 +38,8 @@ export default {
       },
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', 'system-ui', '-apple-system', '"Segoe UI"', 'Tahoma', 'sans-serif'],
-        // خط العناوين: IBM Plex Sans Arabic. كان Reem Kufi (خط كوفي) يفصل الحروف العربية ويكسر
-        // وصل الكشيدة (ـ) في عناوين الصفحة الرئيسية، فصار النص حروفاً مقطّعة.
-        display: ['"IBM Plex Sans Arabic"', 'system-ui', 'Tahoma', 'sans-serif'],
+        // خط العناوين من تصميم Figma: Alexandria. بديله IBM Plex Sans Arabic لو الخط ماوصلش.
+        display: ['Alexandria', '"IBM Plex Sans Arabic"', 'system-ui', 'Tahoma', 'sans-serif'],
         alexandria: ['Alexandria', '"IBM Plex Sans Arabic"', 'sans-serif'],
         numbers: ['"Wendy One"', 'sans-serif'],
       },
