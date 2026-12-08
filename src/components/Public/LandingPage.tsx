@@ -24,8 +24,9 @@ const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({
 
 // قناع التلاشي للبانر الرئيسي (hero-mask.svg)
 const HERO_MASK: React.CSSProperties = {
-  WebkitMaskImage: 'linear-gradient(to bottom, #000 66.9%, rgba(0,0,0,0.08) 91.6%, transparent 96.2%)',
-  maskImage: 'linear-gradient(to bottom, #000 66.9%, rgba(0,0,0,0.08) 91.6%, transparent 96.2%)',
+  // التلاشي لازم يوصل لشفاف تماماً عند آخر الصورة عشان ميبقاش فيه خط قطع
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 62%, rgba(0,0,0,0.55) 86%, transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, #000 62%, rgba(0,0,0,0.55) 86%, transparent 100%)',
 };
 
 /** زر نعناعي بسهم (نمط التصميم) */
@@ -332,6 +333,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             className="lg:absolute lg:top-[90px] lg:left-1/2 lg:-translate-x-[46%] lg:w-[2290px] lg:max-w-none w-full aspect-[2290/1040] object-cover object-left lg:rounded-[55px]"
             style={HERO_MASK}
           />
+          {/* على الشاشات الكبيرة الصورة بتتقص عند آخر القسم، فالتدرج ده بيخلي آخر صف لون الصفحة نفسه ومفيش خط */}
+          <div aria-hidden="true" className="hidden lg:block pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-navy via-navy/85 to-transparent" />
           <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
             <div className="hero-in text-center lg:text-right lg:max-w-[701px] lg:mr-0 lg:ml-auto">
               <h1 className="text-[clamp(1.5rem,7.2vw,4.8rem)] leading-[1.6] lg:leading-[1.65]">
