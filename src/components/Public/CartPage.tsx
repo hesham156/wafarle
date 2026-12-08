@@ -1,6 +1,6 @@
 import React from 'react';
 import { Minus, Plus, Trash2, ShoppingCart, ArrowLeft, LogIn } from 'lucide-react';
-import Logo from './landing/Logo';
+import SiteHeader from './SiteHeader';
 import { navigate, AFTER_AUTH_KEY } from './LandingPage';
 import { useCart } from '../../hooks/useCart';
 import { useAuth } from '../../contexts/AuthContext';
@@ -28,14 +28,9 @@ const CartPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-navy text-white" dir="rtl">
-      <header className="border-b border-white/10">
-        <div className="mx-auto w-full max-w-[1000px] px-4 sm:px-6 py-5 flex items-center justify-between gap-4">
-          <button onClick={() => navigate('/')} aria-label="وفرلي">
-            <Logo className="w-[104px] sm:w-[130px]" />
-          </button>
-          <button onClick={() => navigate('/services')} className="text-sm text-mint hover:underline">تصفح الاشتراكات</button>
-        </div>
-      </header>
+      <SiteHeader maxWidth="max-w-[1000px]">
+        <button onClick={() => navigate('/services')} className="text-sm text-mint hover:underline">تصفح الاشتراكات</button>
+      </SiteHeader>
 
       <main className="mx-auto w-full max-w-[1000px] px-4 sm:px-6 py-8 sm:py-10">
         <div className="flex items-center gap-3">
