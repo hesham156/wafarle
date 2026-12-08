@@ -23,6 +23,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useCart } from '../../hooks/useCart';
 import { toast } from '../../lib/toast';
+import { writtenFeatures } from '../../lib/features';
 
 interface Product {
   id: string;
@@ -348,20 +349,22 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   {product.description}
                 </p>
                 
-                {/* Features Preview */}
-                <div className="mb-4">
-                  <ul className="space-y-2">
-                    {product.features.slice(0, 3).map((feature, index) => (
-                      <li key={index} className="text-sm text-white/70 flex items-center">
-                        <Check className="w-4 h-4 text-mint ml-2 flex-shrink-0" />
-                        <span className="truncate">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {product.features.length > 3 && (
-                    <p className="text-xs text-white/60 mt-2">+{product.features.length - 3} ميزات أخرى</p>
-                  )}
-                </div>
+                {/* Features Preview — تُخفى كلياً إن لم تكن هناك ميزات مكتوبة */}
+                {writtenFeatures(product.features).length > 0 && (
+                  <div className="mb-4">
+                    <ul className="space-y-2">
+                      {writtenFeatures(product.features).slice(0, 3).map((feature, index) => (
+                        <li key={index} className="text-sm text-white/70 flex items-center">
+                          <Check className="w-4 h-4 text-mint ml-2 flex-shrink-0" />
+                          <span className="truncate">{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {writtenFeatures(product.features).length > 3 && (
+                      <p className="text-xs text-white/60 mt-2">+{writtenFeatures(product.features).length - 3} ميزات أخرى</p>
+                    )}
+                  </div>
+                )}
 
                 {/* Availability */}
                 <div className="flex items-center justify-between mb-4 text-sm">
@@ -496,10 +499,12 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                     <div className="text-2xl font-bold">{selectedProduct.pricing_tiers?.length || 0}</div>
                     <div className="text-sm opacity-75">باقة مختلفة</div>
                   </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold">{selectedProduct.features.length}</div>
-                    <div className="text-sm opacity-75">ميزة مدهشة</div>
-                  </div>
+                  {writtenFeatures(selectedProduct.features).length > 0 && (
+                    <div className="text-center">
+                      <div className="text-2xl font-bold">{writtenFeatures(selectedProduct.features).length}</div>
+                      <div className="text-sm opacity-75">ميزة مدهشة</div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -513,11 +518,11 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               </div>
 
               {/* Features */}
-              {selectedProduct.features.some(f => f.trim()) && (
+              {writtenFeatures(selectedProduct.features).length > 0 && (
                 <div className="bg-navy p-6 rounded-xl border border-white/10">
                 <h3 className="text-xl font-bold text-white mb-4">✨ الميزات المتاحة</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedProduct.features.filter(f => f.trim()).map((feature, index) => (
+                  {writtenFeatures(selectedProduct.features).map((feature, index) => (
                     <div key={index} className="flex items-center p-3 bg-navy-800 rounded-lg shadow-sm">
                       <Check className="w-5 h-5 text-mint ml-3 flex-shrink-0" />
                       <span className="text-white/80 font-medium">{feature}</span>
@@ -581,7 +586,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       {/* Tier Features */}
                       <div className="mb-6">
                         <ul className="space-y-2">
-                          {tier.features.filter((f: string) => f.trim()).map((feature: string, index: number) => (
+                          {writtenFeatures(tier.features).map((feature: string, index: number) => (
                             <li key={index} className="text-sm text-white/70 flex items-center">
                               <Check className="w-4 h-4 text-mint ml-2 flex-shrink-0" />
                               <span>{feature}</span>

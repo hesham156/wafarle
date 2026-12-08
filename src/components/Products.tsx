@@ -21,6 +21,7 @@ import {
 import { useProducts, usePurchases } from '../hooks/useSupabase';
 import { Product } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
+import { writtenFeatures } from '../lib/features';
 
 /** هل المنتج متاح؟ available_slots = null تعني «بلا حد» (خدمة رقمية تُباع دائماً) */
 const isAvailable = (p: { available_slots?: number | null }): boolean =>
@@ -133,6 +134,8 @@ const Products: React.FC = () => {
 
     // Remove selected_purchase_id from form data before submitting
     const { selected_purchase_id, ...productData } = formData;
+    // الحقول الفارغة لا تُحفظ: صف فارغ في السمات يظهر كعلامة صح بلا نص في المتجر
+    productData.features = formData.features.map((f) => f.trim()).filter(Boolean);
     
     let result;
     if (editingProduct) {
@@ -413,16 +416,18 @@ const Products: React.FC = () => {
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">{product.name}</h3>
                 <p className="text-gray-600 text-sm mb-3 line-clamp-2">{product.description}</p>
                 
-                {/* Features */}
+                {/* Features — تُخفى كلياً إن لم تكن هناك سمات مكتوبة */}
                 <div className="mb-4">
-                  <ul className="space-y-1">
-                    {product.features.slice(0, 3).map((feature, index) => (
-                      <li key={index} className="text-xs text-gray-500 flex items-center">
-                        <div className="w-1 h-1 bg-gray-400 rounded-full ml-2"></div>
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
+                  {writtenFeatures(product.features).length > 0 && (
+                    <ul className="space-y-1">
+                      {writtenFeatures(product.features).slice(0, 3).map((feature, index) => (
+                        <li key={index} className="text-xs text-gray-500 flex items-center">
+                          <div className="w-1 h-1 bg-gray-400 rounded-full ml-2"></div>
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   
                   {/* عرض المستخدمين المتاحين */}
                   <div className="mt-3 flex items-center justify-between text-xs">
