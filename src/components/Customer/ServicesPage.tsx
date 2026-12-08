@@ -304,7 +304,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       {/* Products Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {sortedProducts.map((product) => {
-          const lowestPrice = Math.min(...(product.pricing_tiers?.map(t => t.price) || [0]));
+          const tiers = product.pricing_tiers || [];
+          const lowestPrice = tiers.length ? Math.min(...tiers.map(t => t.price)) : null;
           const isFavorite = favorites.includes(product.id);
           
           return (
@@ -391,12 +392,18 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 <div className="mb-6">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-2xl font-bold text-white">ر.س {lowestPrice}</span>
-                      <span className="text-white/60 text-sm mr-1">/ تبدأ من</span>
+                      {lowestPrice === null ? (
+                        <span className="text-xl font-bold text-white/70">لا توجد باقات</span>
+                      ) : (
+                        <>
+                          <span className="text-2xl font-bold text-white">ر.س {lowestPrice}</span>
+                          <span className="text-white/60 text-sm mr-1">/ تبدأ من</span>
+                        </>
+                      )}
                     </div>
                     <div className="text-right">
                       <span className="text-xs text-white/60">
-                        {product.pricing_tiers?.length || 0} باقة متاحة
+                        {tiers.length ? `${tiers.length} باقة متاحة` : 'قريباً'}
                       </span>
                     </div>
                   </div>
@@ -506,7 +513,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               </div>
 
               {/* Features */}
-              <div className="bg-gradient-to-r from-navy-800 to-navy-800 p-6 rounded-xl">
+              {selectedProduct.features.some(f => f.trim()) && (
+                <div className="bg-navy p-6 rounded-xl border border-white/10">
                 <h3 className="text-xl font-bold text-white mb-4">✨ الميزات المتاحة</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {selectedProduct.features.filter(f => f.trim()).map((feature, index) => (
@@ -517,10 +525,19 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Pricing Tiers */}
               <div>
                 <h3 className="text-xl font-bold text-white mb-6 text-center">💎 اختر الباقة المناسبة لك</h3>
+                {!selectedProduct.pricing_tiers?.length && (
+                  <div className="text-center bg-navy p-8 rounded-xl border border-white/10">
+                    <p className="text-white/70 mb-4">لا توجد باقات متاحة لهذه الخدمة حالياً</p>
+                    <button disabled aria-disabled="true" className="px-6 py-3 rounded-xl bg-navy-700 text-white/40 cursor-not-allowed">
+                      الحجز غير متاح
+                    </button>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {selectedProduct.pricing_tiers?.map((tier) => (
                     <div

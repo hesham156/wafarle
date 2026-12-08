@@ -388,12 +388,12 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
               ))}
             </div>
             
-            <div className="bg-mint/10 p-4 rounded-lg mt-4">
+            <div className="bg-navy-700 border border-mint/30 p-4 rounded-lg mt-4">
               <div className="flex justify-between items-center text-lg font-bold">
-                <span>الإجمالي:</span>
+                <span className="text-white">الإجمالي:</span>
                 <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
               </div>
-              <p className="text-sm text-mint mt-1">
+              <p className="text-sm text-white/80 mt-1">
                 (${convertSARToUSD(getCartTotal()).toFixed(2)} دولار أمريكي)
               </p>
             </div>
