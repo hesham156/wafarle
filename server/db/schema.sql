@@ -232,6 +232,20 @@ CREATE TABLE IF NOT EXISTS payment_orders (
 );
 CREATE INDEX IF NOT EXISTS idx_payment_orders_invoice_id ON payment_orders(invoice_id);
 
+-- ============ التحويل البنكي + إعدادات عامة ============
+CREATE TABLE IF NOT EXISTS app_settings (
+  key text PRIMARY KEY,
+  value jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS method text NOT NULL DEFAULT 'paypal';
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS receipt_name text;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS receipt_mime text;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS receipt_data text; -- base64 (حد 1MB)
+ALTER TABLE payment_orders DROP CONSTRAINT IF EXISTS payment_orders_status_check;
+ALTER TABLE payment_orders ADD CONSTRAINT payment_orders_status_check
+  CHECK (status IN ('created', 'paid', 'failed', 'review', 'pending_review', 'rejected'));
+
 -- ============ المقاعد المتاحة (تُحسب تلقائياً) ============
 -- max_users = 0 (أو NULL) تعني «غير محدود»: المتجر يعرض المنتج دائماً ويبقى قابلاً للبيع
 -- بعد أي عدد من الاشتراكات. عند ضبط حد رقمي: available_slots = max_users - current_users.
