@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Customer, Product, PricingTier, Subscription, Invoice, Purchase, Sale } from '../types';
 import { SubscriptionRequest } from '../types';
+import { normalizeSaudiPhone, SAUDI_PHONE_FORMATS } from '../utils/validation';
 
 // Hook للعملاء
 export const useCustomers = () => {
@@ -64,42 +65,44 @@ export const useCustomers = () => {
 
   const addCustomer = async (customer: Omit<Customer, 'id' | 'created_at' | 'updated_at'>) => {
     try {
+      // توحيد رقم الهاتف أولاً: يُقبل 05XXXXXXXX أو 966XXXXXXXXX أو +966XXXXXXXXX
+      // بمسافات أو شرطات أو أقواس أو أرقام عربية-هندية أو محارف غير مرئية،
+      // ويُخزَّن دائماً بصيغة واحدة في phone و phone_auth.
+      const rawPhone = customer.phone ? String(customer.phone).trim() : '';
+      const phone = rawPhone ? normalizeSaudiPhone(rawPhone) : '';
+      if (rawPhone && !phone) {
+        throw new Error(`رقم الهاتف غير صحيح. الصيغ المقبولة: ${SAUDI_PHONE_FORMATS}`);
+      }
+
       // تنظيف وتحقق من البيانات
       const sanitizedCustomer = {
         name: customer.name.trim(),
         email: customer.email ? customer.email.trim().toLowerCase() : '',
-        phone: customer.phone.trim(),
+        phone: phone || '',
+        phone_auth: phone || null,
         address: customer.address.trim()
       };
 
-      // التحقق من تكرار البريد الإلكتروني أو رقم الهاتف
-      if (sanitizedCustomer.email || sanitizedCustomer.phone) {
+      // التحقق من تكرار البريد الإلكتروني أو رقم الهاتف.
+      // القيم تُغلق بين علامتي تنصيص حتى لا تكسر فاصلة أو قوس داخل القيمة سلسلة الفلتر.
+      const duplicateFilters: string[] = [];
+      if (sanitizedCustomer.email) duplicateFilters.push(`email.eq."${sanitizedCustomer.email.replace(/"/g, '')}"`);
+      if (sanitizedCustomer.phone) duplicateFilters.push(`phone.eq."${sanitizedCustomer.phone}"`);
+
+      if (duplicateFilters.length > 0) {
         const { data: existingCustomers, error: checkError } = await supabase
           .from('customers')
           .select('id, name, email, phone')
-          .or(`email.eq.${sanitizedCustomer.email || 'null'},phone.eq.${sanitizedCustomer.phone || 'null'}`);
+          .or(duplicateFilters.join(','));
 
         if (checkError) throw checkError;
 
-        if (existingCustomers && existingCustomers.length > 0) {
-          const duplicate = existingCustomers[0];
-          let message = '';
-          
-          if (duplicate.email === sanitizedCustomer.email && sanitizedCustomer.email) {
-            message = `البريد الإلكتروني "${sanitizedCustomer.email}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`;
-          } else if (duplicate.phone === sanitizedCustomer.phone && sanitizedCustomer.phone) {
-            message = `رقم الهاتف "${sanitizedCustomer.phone}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`;
-          }
-          
+        const duplicate = existingCustomers && existingCustomers[0];
+        if (duplicate) {
+          const message = duplicate.email && duplicate.email === sanitizedCustomer.email
+            ? `البريد الإلكتروني "${sanitizedCustomer.email}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`
+            : `رقم الهاتف "${sanitizedCustomer.phone}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`;
           throw new Error(message);
-        }
-      }
-
-      // التحقق من صحة رقم الهاتف
-      if (sanitizedCustomer.phone) {
-        const phoneRegex = /^[\+]?[0-9\-\(\)\s]+$/;
-        if (!phoneRegex.test(sanitizedCustomer.phone)) {
-          throw new Error('رقم الهاتف غير صحيح');
         }
       }
 
@@ -122,49 +125,50 @@ export const useCustomers = () => {
   const updateCustomer = async (id: string, updates: Partial<Customer>) => {
     try {
       // تنظيف البيانات المحدثة
-      const sanitizedUpdates: Partial<Customer> = {};
-      
+      type CustomerUpdates = Omit<Partial<Customer>, 'phone_auth'> & { phone_auth?: string | null };
+      const sanitizedUpdates: CustomerUpdates = {};
+
       if (updates.name) sanitizedUpdates.name = updates.name.trim();
       if (updates.email) {
         const email = updates.email.trim().toLowerCase();
         sanitizedUpdates.email = email;
       }
-      if (updates.phone) {
-        const phone = updates.phone.trim();
-        if (phone) {
-          const phoneRegex = /^[\+]?[0-9\-\(\)\s]+$/;
-          if (!phoneRegex.test(phone)) {
-            throw new Error('رقم الهاتف غير صحيح');
+      if (updates.phone !== undefined) {
+        const rawPhone = String(updates.phone).trim();
+        if (rawPhone) {
+          const phone = normalizeSaudiPhone(rawPhone);
+          if (!phone) {
+            throw new Error(`رقم الهاتف غير صحيح. الصيغ المقبولة: ${SAUDI_PHONE_FORMATS}`);
           }
+          sanitizedUpdates.phone = phone;
+          sanitizedUpdates.phone_auth = phone;
+        } else {
+          sanitizedUpdates.phone = '';
+          sanitizedUpdates.phone_auth = null;
         }
-        sanitizedUpdates.phone = phone;
       }
       if (updates.address) sanitizedUpdates.address = updates.address.trim();
 
-      // التحقق من تكرار البريد الإلكتروني أو رقم الهاتف (باستثناء العميل الحالي)
-      if (sanitizedUpdates.email || sanitizedUpdates.phone) {
-        const conditions = [];
-        if (sanitizedUpdates.email) conditions.push(`email.eq.${sanitizedUpdates.email}`);
-        if (sanitizedUpdates.phone) conditions.push(`phone.eq.${sanitizedUpdates.phone}`);
-        
+      // التحقق من تكرار البريد الإلكتروني أو رقم الهاتف (باستثناء العميل الحالي).
+      // القيم تُغلق بين علامتي تنصيص حتى لا تكسر فاصلة أو قوس داخل القيمة سلسلة الفلتر.
+      const duplicateFilters: string[] = [];
+      if (sanitizedUpdates.email) duplicateFilters.push(`email.eq."${sanitizedUpdates.email.replace(/"/g, '')}"`);
+      if (sanitizedUpdates.phone) duplicateFilters.push(`phone.eq."${sanitizedUpdates.phone}"`);
+
+      if (duplicateFilters.length > 0) {
         const { data: existingCustomers, error: checkError } = await supabase
           .from('customers')
           .select('id, name, email, phone')
-          .or(conditions.join(','))
+          .or(duplicateFilters.join(','))
           .neq('id', id);
 
         if (checkError) throw checkError;
 
-        if (existingCustomers && existingCustomers.length > 0) {
-          const duplicate = existingCustomers[0];
-          let message = '';
-          
-          if (duplicate.email === sanitizedUpdates.email && sanitizedUpdates.email) {
-            message = `البريد الإلكتروني "${sanitizedUpdates.email}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`;
-          } else if (duplicate.phone === sanitizedUpdates.phone && sanitizedUpdates.phone) {
-            message = `رقم الهاتف "${sanitizedUpdates.phone}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`;
-          }
-          
+        const duplicate = existingCustomers && existingCustomers[0];
+        if (duplicate) {
+          const message = duplicate.email && duplicate.email === sanitizedUpdates.email
+            ? `البريد الإلكتروني "${sanitizedUpdates.email}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`
+            : `رقم الهاتف "${sanitizedUpdates.phone}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`;
           throw new Error(message);
         }
       }
