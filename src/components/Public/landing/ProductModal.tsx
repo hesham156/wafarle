@@ -5,6 +5,7 @@ import ProductArt from './ProductArt';
 import { IMAGES, categoryNames } from './content';
 import { formatSar, type Product, type Tier } from './types';
 import { writtenFeatures } from '../../../lib/features';
+import { lockScroll, unlockScroll } from '../../../motion/smoothScroll';
 
 const durationLabel = (m: number) => (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهراً`);
 
@@ -38,18 +39,18 @@ const ProductModal: React.FC<{
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // قفل موحّد للتمرير: يوقف Lenis أيضاً، فتبقى النافذة نفسها قابلة للتمرير
+    lockScroll();
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      unlockScroll();
     };
   }, [onClose]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="product-title">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="modal-in relative w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-navy-800 border border-white/20 rounded-t-3xl sm:rounded-3xl shadow-2xl text-white">
+      <div data-lenis-prevent className="modal-in relative w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-navy-800 border border-white/20 rounded-t-3xl sm:rounded-3xl shadow-2xl text-white">
         <div className="absolute top-4 left-4 z-10 flex gap-2">
           <button
             ref={closeRef}

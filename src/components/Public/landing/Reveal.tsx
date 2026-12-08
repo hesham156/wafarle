@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { prefersReducedMotion } from '../../../motion/capabilities';
+import { motionNow } from '../../../motion/loaders';
 
 /**
- * يُظهر المحتوى بسلاسة عند وصوله لمنطقة العرض (بدون مكتبات).
+ * يُظهر المحتوى بسلاسة عند وصوله لمنطقة العرض.
+ *
+ * - الحالة الأولى مخفية بـ CSS (.reveal) فالمحتوى لا يظهر ثم يقفز.
+ * - إن كان GSAP قد وصل، الحركة GSAP: صعود وتكبير خفيف بتتابع ناعم.
+ * - إن لم يصل بعد (أول لحظة في الصفحة) أو فشل تحميله، تبقى حركة CSS كما كانت.
  * - يحترم prefers-reduced-motion: يُظهر المحتوى فوراً بدون حركة.
  * - بلا IntersectionObserver (متصفح قديم) يُظهر المحتوى فوراً.
  */
@@ -30,18 +31,50 @@ const Reveal: React.FC<{
       setShown(true);
       return;
     }
+
+    let tween: { kill: () => void } | null = null;
+
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+
+        const motion = motionNow();
+        if (!motion) {
+          // احتياطي CSS
           setShown(true);
-          io.disconnect();
+          return;
         }
+
+        el.style.transition = 'none';
+        el.style.willChange = 'transform, opacity';
+        tween = motion.gsap.fromTo(
+          el,
+          { opacity: 0, y: 26, scale: zoom ? 0.965 : 1 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.85,
+            ease: 'power3.out',
+            delay: delay / 1000,
+            onComplete: () => {
+              el.style.transition = '';
+              el.style.willChange = '';
+              setShown(true);
+            },
+          }
+        );
       },
       { threshold: 0.08, rootMargin: '0px 0px -8% 0px' }
     );
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
+
+    return () => {
+      io.disconnect();
+      tween?.kill();
+    };
+  }, [delay, zoom]);
 
   const Tag = as as React.ElementType;
   return (
