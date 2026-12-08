@@ -12,17 +12,17 @@
  * يحقق شرط read — وإلا يُلغى كل شيء (مثل WITH CHECK في RLS).
  */
 
-const toLocalPhone = (phone) => (phone && phone.startsWith('+966') ? '0' + phone.slice(4) : '');
-
-/** شرط "هذا سجل العميل الخاص بالمستخدم الحالي" على جدول customers */
+/**
+ * شرط "هذا سجل العميل الخاص بالمستخدم الحالي" على جدول customers.
+ *
+ * الربط بحساب الدخول فقط: auth_user_id، أو phone_auth (الهاتف الذي تربط به الإدارة
+ * حساب الدخول). لا يُطابق العميل ببريده أو هاتفه المكتوبين في السجل، لأن التسجيل
+ * لا يُثبت ملكيتهما: أي شخص يسجّل ببريد أو رقم شخص آخر كان يقرأ اشتراكاته وفواتيره
+ * ويعدّل سجله. السجل الذي لم يُربط بحساب دخول لا يصل إليه أي عميل، بل الإدارة.
+ */
 export function ownCustomer(alias, P, ctx) {
   const parts = [`${alias}.auth_user_id = ${P.add(ctx.userId)}`];
-  if (ctx.email) parts.push(`(${alias}.email <> '' AND lower(${alias}.email) = lower(${P.add(ctx.email)}))`);
-  if (ctx.phone) {
-    const ph = P.add(ctx.phone);
-    const local = P.add(toLocalPhone(ctx.phone) || ctx.phone);
-    parts.push(`${alias}.phone_auth = ${ph}`, `(${alias}.phone <> '' AND ${alias}.phone IN (${ph}, ${local}))`);
-  }
+  if (ctx.phone) parts.push(`${alias}.phone_auth = ${P.add(ctx.phone)}`);
   return `(${parts.join(' OR ')})`;
 }
 
