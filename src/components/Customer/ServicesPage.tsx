@@ -718,7 +718,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   <button
                     onClick={() => {
                       setShowCartModal(false);
-                      onPageChange('checkout');
+                      // السلة صفحة عامة: تعرض العناصر وتطلب الحساب عند الدفع فقط
+                      onPageChange('cart');
                     }}
                     className="w-full bg-gradient-to-r from-navy-800 to-navy-700 text-white py-4 px-6 rounded-xl hover:from-navy-800 hover:to-navy-700 transition-all duration-300 flex items-center justify-center text-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
                   >

@@ -104,6 +104,7 @@ const PRIVATE_PAGES = {
   '/profile': { title: 'حسابي | وفرلي', description: 'بيانات حسابك.', robots: 'noindex,nofollow' },
   '/request-subscription': { title: 'طلب اشتراك | وفرلي', description: 'اطلب اشتراكاً غير معروض.', robots: 'noindex,nofollow' },
   '/checkout': { title: 'إتمام الطلب | وفرلي', description: 'إتمام الطلب والدفع.', robots: 'noindex,nofollow' },
+  '/cart': { title: 'سلة المشتريات | وفرلي', description: 'سلة مشترياتك في وفرلي.', robots: 'noindex,nofollow' },
   '/payment-success': { title: 'تم الدفع | وفرلي', description: 'تأكيد الدفع.', robots: 'noindex,nofollow' },
 };
 
@@ -111,7 +112,7 @@ const NOT_FOUND = { title: 'الصفحة غير موجودة | وفرلي', desc
 
 const ROUTES = [
   /^\/$/,
-  /^\/(login|signup|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile)$/,
+  /^\/(login|signup|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile|cart)$/,
   /^\/admin(\/[\w-]*)?$/,
 ];
 const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;

@@ -219,8 +219,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
       price: Number(tier.price),
       duration_months: tier.duration_months,
     });
-    try { sessionStorage.setItem(AFTER_AUTH_KEY, 'checkout'); } catch { /* غير متاح */ }
-    navigate('/signup');
+    // الزائر يكمّل في السلة بدون تسجيل؛ الحساب مطلوب عند الدفع فقط
+    navigate('/cart');
   };
 
   /** «عرض الاشتراك» في الكروت المميزة: يفتح المنتج المطابق، وإلا يبحث عنه في القائمة */
@@ -300,7 +300,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <LogIn className="w-5 h-5" />
             </button>
             <button
-              onClick={() => (cartCount ? navigate('/signup') : scrollToId('plans'))}
+              onClick={() => navigate('/cart')}
               className="relative w-11 h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint"
               aria-label={cartCount ? `السلة: ${cartCount}` : 'السلة فارغة'}
             >
