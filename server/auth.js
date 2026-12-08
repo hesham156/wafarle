@@ -142,12 +142,25 @@ async function findUser({ email, phone }) {
 
 export function registerAuthRoutes(app) {
   // ---------------------------------------------------------------- تسجيل حساب جديد
-  // لا يُصدر جلسة: يُرسل رمز تحقق أولاً، والجلسة تأتي من /verify-otp فقط.
+  // مع REQUIRE_SIGNUP_OTP: لا تُصدر جلسة، بل يُرسل رمز تحقق أولاً، والجلسة تأتي من /verify-otp فقط.
+  // بدونه (الافتراضي): الحساب يُنشأ مؤكداً وتُصدر الجلسة فوراً — المتجر بلا بوابة إرسال.
   app.post('/api/auth/signup', async (req, res, next) => {
     let user = null;
     try {
       const { email, phone, password, data } = req.body || {};
       user = await createAuthUser({ email, phone, password, metadata: data || {} });
+
+      if (!config.requireSignupOtp) {
+        // الحساب جاهز من غير رمز: تأكيد مباشر + جلسة (نفس شكل رد تسجيل الدخول)
+        const { rows: [verified] } = await pool.query(
+          `UPDATE auth_users SET otp_verified = true, last_sign_in_at = now(), updated_at = now()
+           WHERE id = $1 RETURNING *`,
+          [user.id],
+        );
+        await pool.query('UPDATE users SET last_login = now() WHERE auth_user_id = $1', [user.id]).catch(() => {});
+        return res.json(issueSession(verified));
+      }
+
       const picked = pickChannel(user);
       if (!picked) return authError(res, 422, 'Email or phone is required');
       const sent = await sendOtp({ authUserId: user.id, ...picked, purpose: 'signup' });
