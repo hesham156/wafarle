@@ -24,8 +24,9 @@ const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({
 
 // قناع التلاشي للبانر الرئيسي (hero-mask.svg)
 const HERO_MASK: React.CSSProperties = {
-  WebkitMaskImage: 'linear-gradient(to bottom, #000 66.9%, rgba(0,0,0,0.08) 91.6%, transparent 96.2%)',
-  maskImage: 'linear-gradient(to bottom, #000 66.9%, rgba(0,0,0,0.08) 91.6%, transparent 96.2%)',
+  // التلاشي لازم يوصل لشفاف تماماً عند آخر الصورة عشان ميبقاش فيه خط قطع
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 62%, rgba(0,0,0,0.55) 86%, transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, #000 62%, rgba(0,0,0,0.55) 86%, transparent 100%)',
 };
 
 /** زر نعناعي بسهم (نمط التصميم) */
@@ -62,7 +63,7 @@ const SectionTitle: React.FC<{ kicker?: string; title: React.ReactNode; sub?: st
 /** بانر بعرض المحتوى مع حد نعناعي علوي (نمط Frame 59 في التصميم) */
 const Banner: React.FC<{ image: string; children: React.ReactNode; label: string }> = ({ image, children, label }) => (
   <Reveal>
-    <section className="max-w-[1520px] mx-auto px-4 sm:px-6" aria-label={label}>
+    <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8" aria-label={label}>
       {/* على الجوال: الصورة بنسبتها الكاملة ثم النص تحتها. على الشاشات الكبيرة: النص فوق الصورة بنسبة التصميم */}
       <div className="relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy lg:aspect-[1520/676] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]">
         <img
@@ -241,7 +242,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
       <header className="absolute top-0 inset-x-0 z-30">
         {/* القوس الفاتح أعلى الصفحة (Ellipse 469) */}
         <div aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 -top-[160px] w-[115%] h-[280px] lg:h-[325px] rounded-[50%] bg-navy-800/90 border-b border-white/5" />
-        <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 pt-4 lg:pt-7 flex items-center justify-between gap-3">
+        <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-4 lg:pt-7 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 sm:gap-6">
             <button
               onClick={() => setMenuOpen((v) => !v)}
@@ -332,7 +333,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             className="lg:absolute lg:top-[90px] lg:left-1/2 lg:-translate-x-[46%] lg:w-[2290px] lg:max-w-none w-full aspect-[2290/1040] object-cover object-left lg:rounded-[55px]"
             style={HERO_MASK}
           />
-          <div className="relative max-w-[1520px] mx-auto px-4 sm:px-6 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
+          {/* على الشاشات الكبيرة الصورة بتتقص عند آخر القسم، فالتدرج ده بيخلي آخر صف لون الصفحة نفسه ومفيش خط */}
+          <div aria-hidden="true" className="hidden lg:block pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-navy via-navy/85 to-transparent" />
+          <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
             <div className="hero-in text-center lg:text-right lg:max-w-[701px] lg:mr-0 lg:ml-auto">
               <h1 className="text-[clamp(1.5rem,7.2vw,4.8rem)] leading-[1.6] lg:leading-[1.65]">
                 <span className="block">مرحبـــا فـــي عالــــم</span>
@@ -353,8 +356,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== كل ما تحتاجه، بثقة تامة ===== */}
-        <section className="relative max-w-[1520px] mx-auto px-4 sm:px-6 py-16 lg:py-28">
-          <div className="grid lg:grid-cols-[1fr_auto] gap-10 lg:gap-16 items-center">
+        <section className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-16 lg:py-28">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,680px)] gap-10 lg:gap-12 items-center">
             <Reveal className="text-center lg:text-right lg:max-w-[480px]">
               <h2 className="text-[clamp(1.5rem,5.6vw,3.5rem)] leading-[1.5]">
                 كـــل مـــا تحتاجـــه،
@@ -372,7 +375,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 <span aria-hidden="true" className="text-mint text-2xl leading-none">←</span>
               </button>
             </Reveal>
-            <div className="grid sm:grid-cols-2 gap-4 lg:gap-[18px] lg:w-[878px]">
+            <div className="grid sm:grid-cols-2 gap-4 lg:gap-[18px] lg:w-full">
               {FEATURES.map((f, i) => (
                 <Reveal key={f.title} delay={i * 90}>
                   <div className="hover-lift relative overflow-hidden rounded-[25px] bg-navy-800 border border-white/10 p-6 lg:p-7 min-h-[180px] lg:min-h-[208px] flex items-start gap-4 hover:border-mint/30 hover:bg-navy-700/70 hover:shadow-[0_22px_50px_-26px_rgba(56,223,174,0.45)]">
@@ -406,7 +409,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </Banner>
 
         {/* ===== الاشتراكات المتوفرة (كروت مميزة) ===== */}
-        <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-16 lg:pt-24">
+        <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
           <Reveal className="lg:pr-[3%]">
             <SectionTitle align="start" kicker="الاشتراكات المتوفرة" title="اختار الاشتراك اللي يناسبك" sub="أربع خدمات مميزة. اكتشف تفاصيل كل اشتراك." />
           </Reveal>
@@ -431,7 +434,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== كل الاشتراكات (من قاعدة البيانات) ===== */}
-        <section id="plans" className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-16 lg:pt-20 scroll-mt-24">
+        <section id="plans" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 lg:pt-20 scroll-mt-24">
           <div className="text-center mb-10">
             <h2 className="text-[clamp(1.4rem,3.4vw,1.9rem)]">الاشتراكات</h2>
             <p className="text-white/60 text-sm mt-1">( تسوق الآن )</p>
@@ -483,7 +486,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           </Banner>
         </div>
         {designProducts.length > 0 && (
-          <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-12" aria-label="اشتراكات التصميم">
+          <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12" aria-label="اشتراكات التصميم">
             <div className="text-center mb-8">
               <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]">اشتراكات التصميم</h2>
               <p className="text-white/60 text-sm mt-1">( تسوق الآن )</p>
@@ -509,7 +512,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           </Banner>
         </div>
         {aiProducts.length > 0 && (
-          <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-12" aria-label="اشتراكات الذكاء الاصطناعي">
+          <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12" aria-label="اشتراكات الذكاء الاصطناعي">
             <div className="text-center mb-8">
               <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]">اشتراكات الذكاء الاصطناعي</h2>
               <p className="text-white/60 text-sm mt-1">( تسوق الآن )</p>
@@ -519,7 +522,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         )}
 
         {/* ===== كيف يعمل وفرلي؟ ===== */}
-        <section id="how" className="relative max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-32 scroll-mt-24">
+        <section id="how" className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-32 scroll-mt-24">
           <img src={IMAGES.glowLarge} alt="" aria-hidden="true" className="absolute top-0 left-1/2 w-[1100px] max-w-none -translate-x-1/2 pointer-events-none opacity-70" />
           <div className="relative">
             <SectionTitle kicker="من الاختيار إلى الاستلام" title="كيـــف يعمـــل وفـــرلـــي ؟" sub="اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي." />
@@ -540,7 +543,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== بانر العروض ===== */}
-        <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-28" aria-label="العروض">
+        <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28" aria-label="العروض">
           <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px] border border-mint/50 bg-[radial-gradient(120%_140%_at_85%_10%,#1fd8a6_0%,#0f8f7e_30%,#0a3d5c_65%,#0a2447_100%)] px-6 sm:px-12 py-10 lg:py-16 min-h-[240px] lg:min-h-[300px] flex items-center shadow-[0_30px_80px_-40px_rgba(31,216,166,0.55)]">
             <div className="relative z-10 text-center lg:text-right w-full lg:w-auto">
               <h2 className="text-3xl sm:text-4xl lg:text-[50px] leading-[1.5]">عــــروض وخصومـــــات حصريـــــة</h2>
@@ -551,7 +554,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== الأسئلة الشائعة ===== */}
-        <section id="faq" className="relative max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-32 scroll-mt-24">
+        <section id="faq" className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-32 scroll-mt-24">
           <div className="grid lg:grid-cols-[400px_1fr] gap-10 lg:gap-16 items-start">
             <div className="relative text-center lg:text-right">
               <img src={IMAGES.faqGlow} alt="" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[900px] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-80" />
@@ -591,7 +594,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== جاهز تبدأ؟ ===== */}
-        <section className="max-w-[1212px] mx-auto px-4 sm:px-6 pt-20 lg:pt-28">
+        <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28">
           <div className="hover-lift relative overflow-hidden rounded-[24px] border border-mint/60 bg-navy-800/60 text-center px-6 py-10 lg:py-12 hover:border-mint/80 hover:shadow-[0_28px_70px_-40px_rgba(56,223,174,0.5)]">
             <img src={IMAGES.featuredGlow} alt="" aria-hidden="true" className="absolute left-1/2 -bottom-[70%] w-[900px] max-w-none -translate-x-1/2 pointer-events-none opacity-70" />
             <div className="relative">
@@ -604,7 +607,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== هل أنت مستعد للبدء؟ ===== */}
-        <section className="max-w-[1520px] mx-auto px-4 sm:px-6 pt-20 lg:pt-32 pb-20">
+        <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-32 pb-20">
           <div className="hover-lift relative rounded-[24px] bg-mint text-navy px-6 sm:px-12 py-8 lg:py-10 flex flex-col lg:flex-row items-center gap-6 shadow-[0_24px_60px_-34px_rgba(56,223,174,0.6)]">
             <div className="flex-1 text-center lg:text-right">
               <h2 className="text-3xl lg:text-[44px] leading-[1.5]">هل أنت مستعد للبدء؟</h2>
@@ -624,7 +627,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
       {/* ===== التذييل ===== */}
       <footer className="bg-navy-800/70 border-t border-white/5">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 text-right font-sans">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 text-right font-sans">
           <div className="lg:col-span-2 max-w-md">
             <Logo className="w-[130px]" />
             <h3 className="font-display text-mint text-lg mt-4">ماذا عنا</h3>
