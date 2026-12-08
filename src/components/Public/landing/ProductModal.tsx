@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { X, Check } from 'lucide-react';
+import { X, Check, Share2 } from 'lucide-react';
+import { toast } from '../../../lib/toast';
 import ProductArt from './ProductArt';
 import { IMAGES, categoryNames } from './content';
 import { formatSar, type Product, type Tier } from './types';
@@ -15,6 +16,21 @@ const ProductModal: React.FC<{
   const closeRef = useRef<HTMLButtonElement>(null);
   const available = (product.available_slots ?? 0) > 0;
   const tiers = [...product.pricing_tiers].sort((a, b) => a.duration_months - b.duration_months);
+
+  const share = async () => {
+    const url = `${window.location.origin}/p/${product.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      toast.success('تم نسخ رابط المنتج');
+    } catch (e) {
+      // إلغاء المستخدم لنافذة المشاركة ليس خطأ
+      if ((e as Error)?.name !== 'AbortError') toast.error('تعذر نسخ الرابط');
+    }
+  };
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -32,14 +48,24 @@ const ProductModal: React.FC<{
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="product-title">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-navy-800 border border-white/20 rounded-t-3xl sm:rounded-3xl shadow-2xl text-white">
-        <button
-          ref={closeRef}
-          onClick={onClose}
-          className="absolute top-4 left-4 z-10 p-2 rounded-full bg-white/10 hover:bg-white/20"
-          aria-label="إغلاق"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <div className="absolute top-4 left-4 z-10 flex gap-2">
+          <button
+            ref={closeRef}
+            onClick={onClose}
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20"
+            aria-label="إغلاق"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <button
+            onClick={share}
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20"
+            aria-label={`مشاركة رابط ${product.name}`}
+            title="مشاركة الرابط"
+          >
+            <Share2 className="w-5 h-5" />
+          </button>
+        </div>
 
         <div className="relative flex flex-col sm:flex-row items-center gap-4 sm:gap-6 p-6 sm:p-8 pb-4">
           <div className="relative w-36 h-36 sm:w-44 sm:h-44 shrink-0">

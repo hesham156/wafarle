@@ -19,6 +19,7 @@ import {
 import { useSubscriptionRequests, usePurchases, useSubscriptions, useInvoices } from '../hooks/useSupabase';
 import { toast } from '../lib/toast';
 import { supabase } from '../lib/supabase';
+import Ltr from './ui/Ltr';
 
 const SubscriptionRequests: React.FC = () => {
   const { 
@@ -296,7 +297,7 @@ const SubscriptionRequests: React.FC = () => {
                       <div>
                         <div className="text-sm font-medium text-gray-900">{request.customer?.name}</div>
                         <div className="text-sm text-gray-500">{request.customer?.email}</div>
-                        <div className="text-sm text-gray-500">{request.customer?.phone}</div>
+                        <div className="text-sm text-gray-500"><Ltr>{request.customer?.phone}</Ltr></div>
                       </div>
                     </div>
                   </td>
@@ -437,7 +438,7 @@ const SubscriptionRequests: React.FC = () => {
                 <div className="space-y-2">
                   <p><strong>الاسم:</strong> {selectedRequest.customer?.name}</p>
                   <p><strong>البريد:</strong> {selectedRequest.customer?.email}</p>
-                  <p><strong>الهاتف:</strong> {selectedRequest.customer?.phone}</p>
+                  <p><strong>الهاتف:</strong> <Ltr>{selectedRequest.customer?.phone}</Ltr></p>
                   <p><strong>العنوان:</strong> {selectedRequest.customer?.address || 'غير محدد'}</p>
                 </div>
               </div>

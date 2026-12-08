@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Menu, X, ShoppingCart, LogIn, Search, Mail, Phone, Loader2, Package } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogIn, Search, Loader2, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { cartActions, useCart } from '../../hooks/useCart';
 import Logo from './landing/Logo';
 import ProductCard from './landing/ProductCard';
 import ProductModal from './landing/ProductModal';
-import { IMAGES, FEATURED, FEATURES, STEPS, SUPPORT_EMAIL, SUPPORT_PHONE } from './landing/content';
+import { IMAGES, FEATURED, FEATURES, STEPS } from './landing/content';
+import SupportContact from '../ui/SupportContact';
+import { toast } from '../../lib/toast';
 import type { Product, Tier } from './landing/types';
 
 /** تنقل داخل التطبيق بدون إعادة تحميل (App يستمع لـ popstate) */
@@ -73,7 +75,14 @@ const Banner: React.FC<{ image: string; children: React.ReactNode; label: string
 const glowText = { textShadow: '0 2px 4px #38dfae' };
 
 
-const LandingPage: React.FC = () => {
+interface LandingPageProps {
+  /** فتح الصفحة على قسم معيّن (مثلاً /services للزائر → قسم الاشتراكات) */
+  section?: 'plans';
+  /** رابط منتج مشارَك /p/:id → يفتح نافذة المنتج */
+  productId?: string;
+}
+
+const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -86,7 +95,17 @@ const LandingPage: React.FC = () => {
   const { getItemsCount } = useCart();
   const cartCount = getItemsCount();
   const searchRef = useRef<HTMLInputElement>(null);
-  const closeProduct = useCallback(() => setOpenProduct(null), []);
+  const closeProduct = useCallback(() => {
+    setOpenProduct(null);
+    // إغلاق نافذة منتج مشارَك يعيد الرابط للرئيسية
+    if (window.location.pathname.startsWith('/p/')) window.history.replaceState({}, '', '/');
+  }, []);
+
+  // فتح منتج يحدّث الرابط إلى /p/:id حتى يمكن نسخه ومشاركته
+  const openProductModal = useCallback((p: Product) => {
+    setOpenProduct(p);
+    window.history.replaceState({}, '', `/p/${p.id}`);
+  }, []);
 
   useEffect(() => {
     supabase
@@ -100,6 +119,41 @@ const LandingPage: React.FC = () => {
         setLoading(false);
       });
   }, []);
+
+  // بعد التحميل: افتح المنتج المشارَك، أو انزل لقسم الاشتراكات
+  useEffect(() => {
+    if (loading) return;
+    // الخطوط والصور فوق القسم تغيّر ارتفاع الصفحة بعد التحميل، فنتابع موضع القسم
+    // حتى يستقر (حتى 3 ثوانٍ)، ونتوقف فوراً إن حرّك الزائر الصفحة بنفسه
+    const goToPlans = () => {
+      let stopped = false;
+      const stop = () => { stopped = true; };
+      const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+      events.forEach((e) => window.addEventListener(e, stop, { once: true, passive: true }));
+      const started = performance.now();
+      const follow = () => {
+        if (stopped) return;
+        const el = document.getElementById('plans');
+        if (el && Math.abs(el.getBoundingClientRect().top - 80) > 4) {
+          window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: 'instant' as ScrollBehavior });
+        }
+        if (performance.now() - started < 3000) setTimeout(follow, 120);
+        else events.forEach((e) => window.removeEventListener(e, stop));
+      };
+      setTimeout(follow, 30);
+    };
+    if (productId) {
+      const p = products.find((x) => x.id === productId);
+      if (p) setOpenProduct(p);
+      else {
+        toast.info('هذا المنتج غير متوفر حالياً. تصفح الاشتراكات المتاحة.');
+        window.history.replaceState({}, '', '/');
+        goToPlans();
+      }
+    } else if (section === 'plans') {
+      goToPlans();
+    }
+  }, [loading, productId, section]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const matches = (p: Product) => {
     const q = query.trim().toLowerCase();
@@ -125,7 +179,7 @@ const LandingPage: React.FC = () => {
   /** «عرض الاشتراك» في الكروت المميزة: يفتح المنتج المطابق، وإلا يبحث عنه في القائمة */
   const openFeatured = (search: string) => {
     const p = products.find((x) => x.name.toLowerCase().includes(search) || (x.name + ' ' + x.description).toLowerCase().includes(search));
-    if (p) setOpenProduct(p);
+    if (p) openProductModal(p);
     else {
       setQuery(search);
       scrollToId('plans');
@@ -160,7 +214,7 @@ const LandingPage: React.FC = () => {
     <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
       {(limit ? list.slice(0, limit) : list).map((p) => (
         <div key={p.id} className="basis-[calc(50%-0.375rem)] sm:basis-[calc(50%-0.5rem)] lg:basis-[calc(25%-0.75rem)] max-w-[369px]">
-          <ProductCard product={p} onOpen={setOpenProduct} />
+          <ProductCard product={p} onOpen={openProductModal} />
         </div>
       ))}
     </div>
@@ -543,7 +597,7 @@ const LandingPage: React.FC = () => {
             <h3 className="font-display text-mint text-lg">تسوق</h3>
             <ul className="mt-3 space-y-2 text-sm text-white/70">
               {products.slice(0, 5).map((p) => (
-                <li key={p.id}><button onClick={() => setOpenProduct(p)} className="hover:text-white">{p.name}</button></li>
+                <li key={p.id}><button onClick={() => openProductModal(p)} className="hover:text-white">{p.name}</button></li>
               ))}
               {products.length === 0 && <li><button onClick={() => scrollToId('plans')} className="hover:text-white">كل الاشتراكات</button></li>}
             </ul>
@@ -551,8 +605,7 @@ const LandingPage: React.FC = () => {
           <div>
             <h3 className="font-display text-mint text-lg">تواصل معنا</h3>
             <ul className="mt-3 space-y-2 text-sm text-white/70">
-              <li><a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex items-center gap-2 hover:text-white"><Mail className="w-4 h-4" /> <span dir="ltr">{SUPPORT_EMAIL}</span></a></li>
-              <li><a href={`tel:${SUPPORT_PHONE}`} className="inline-flex items-center gap-2 hover:text-white"><Phone className="w-4 h-4" /> <span dir="ltr">{SUPPORT_PHONE}</span></a></li>
+              <li><SupportContact className="space-y-2" itemClassName="inline-flex items-center gap-2 hover:text-white" /></li>
               <li className="pt-2"><button onClick={() => navigate('/login')} className="hover:text-white">تسجيل الدخول</button> · <button onClick={() => navigate('/signup')} className="hover:text-white">إنشاء حساب</button></li>
             </ul>
             <p className="mt-4 text-xs text-white/50">الدفع الآمن بالبطاقة عبر PayPal</p>

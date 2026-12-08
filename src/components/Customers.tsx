@@ -3,6 +3,7 @@ import { Plus, Search, Edit, Trash2, Phone, Mail, MapPin, Loader2, Eye, Crown, C
 import { useCustomers, useProducts } from '../hooks/useSupabase';
 import { Customer } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
+import Ltr from './ui/Ltr';
 
 const Customers: React.FC = () => {
   const { customers, loading, error, addCustomer, updateCustomer, deleteCustomer } = useCustomers();
@@ -435,7 +436,7 @@ const Customers: React.FC = () => {
                 </div>
                 <div className="flex items-center text-sm text-gray-600">
                   <Phone className="w-4 h-4 ml-3 text-gray-400" />
-                  {customer.phone}
+                  <Ltr>{customer.phone}</Ltr>
                 </div>
                 <div className="flex items-center text-sm text-gray-600">
                   <MapPin className="w-4 h-4 ml-3 text-gray-400" />

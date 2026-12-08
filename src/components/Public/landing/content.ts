@@ -59,8 +59,6 @@ export const STEPS = [
   { title: 'استلم التفعيل أو الخدمة', text: 'اتبع تعليمات الاستلام الموضحة للمنتج.' },
 ];
 
-export const SUPPORT_EMAIL = 'support@wafarle.com';
-export const SUPPORT_PHONE = '+966123456789';
 
 export const categoryNames: Record<string, string> = {
   productivity: 'الإنتاجية',

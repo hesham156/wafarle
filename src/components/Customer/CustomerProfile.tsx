@@ -16,6 +16,9 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { hasContact } from '../../lib/contact';
+import SupportContact from '../ui/SupportContact';
+import Ltr from '../ui/Ltr';
 
 interface CustomerProfile {
   id: string;
@@ -416,7 +419,7 @@ const CustomerProfile: React.FC = () => {
                       <Mail className="w-5 h-5 text-gray-400 ml-3" />
                     )}
                     <span className="text-gray-900">
-                      {profile?.phone_auth || profile?.email || 'غير محدد'}
+                      <Ltr>{profile?.phone_auth || profile?.email || 'غير محدد'}</Ltr>
                     </span>
                     <span className="mr-2 text-xs text-gray-500">(لا يمكن تعديله)</span>
                   </div>
@@ -441,7 +444,7 @@ const CustomerProfile: React.FC = () => {
                   ) : (
                     <div className="flex items-center p-3 bg-gray-50 rounded-lg">
                       <Phone className="w-5 h-5 text-gray-400 ml-3" />
-                      <span className="text-gray-900">{profile?.phone || 'غير محدد'}</span>
+                      <span className="text-gray-900"><Ltr>{profile?.phone || 'غير محدد'}</Ltr></span>
                     </div>
                   )}
                 </div>
@@ -645,29 +648,20 @@ const CustomerProfile: React.FC = () => {
         </div>
       )}
 
-      {/* Support Section */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-        <h3 className="text-lg font-semibold text-blue-900 mb-4">الدعم الفني</h3>
-        <p className="text-blue-800 mb-4">
-          هل تحتاج مساعدة في إدارة حسابك أو اشتراكاتك؟ نحن هنا لمساعدتك!
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center">
-            <Mail className="w-5 h-5 text-blue-600 ml-2" />
-            <div>
-              <p className="font-medium text-blue-900">البريد الإلكتروني</p>
-              <p className="text-blue-700">support@wafarle.com</p>
-            </div>
-          </div>
-          <div className="flex items-center">
-            <Phone className="w-5 h-5 text-blue-600 ml-2" />
-            <div>
-              <p className="font-medium text-blue-900">الهاتف</p>
-              <p className="text-blue-700">+966123456789</p>
-            </div>
-          </div>
+      {/* Support Section — يظهر فقط عند ضبط بيانات التواصل */}
+      {hasContact && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
+          <h3 className="text-lg font-semibold text-blue-900 mb-4">الدعم الفني</h3>
+          <p className="text-blue-800 mb-4">
+            هل تحتاج مساعدة في إدارة حسابك أو اشتراكاتك؟ نحن هنا لمساعدتك!
+          </p>
+          <SupportContact
+            className="grid grid-cols-1 md:grid-cols-2 gap-3"
+            itemClassName="flex items-center gap-2 text-blue-700 hover:underline"
+            iconClassName="w-5 h-5 text-blue-600 shrink-0"
+          />
         </div>
-      </div>
+      )}
     </div>
   );
 };

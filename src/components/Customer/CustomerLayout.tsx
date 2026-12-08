@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../hooks/useCart';
+import { hasContact } from '../../lib/contact';
+import SupportContact from '../ui/SupportContact';
 import { supabase } from '../../lib/supabase';
 
 interface CustomerLayoutProps {
@@ -177,22 +179,21 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
           ))}
         </nav>
 
-        {/* Support Section */}
-        <div className="absolute bottom-20 left-0 right-0 p-6 border-t border-gray-200 bg-gray-50">
-          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-            <div className="flex items-center mb-2">
-              <Phone className="w-5 h-5 text-blue-600 ml-2" />
-              <span className="text-sm font-medium text-blue-900">الدعم الفني</span>
-            </div>
-            <p className="text-xs text-blue-700 mb-2">
-              هل تحتاج مساعدة؟ نحن هنا لخدمتك
-            </p>
-            <div className="space-y-1 text-xs text-blue-600">
-              <p>📞 +966123456789</p>
-              <p>📧 support@wafarle.com</p>
+        {/* Support Section — يظهر فقط عند ضبط بيانات التواصل */}
+        {hasContact && (
+          <div className="absolute bottom-20 left-0 right-0 p-6 border-t border-gray-200 bg-gray-50">
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <div className="flex items-center mb-2">
+                <Phone className="w-5 h-5 text-blue-600 ml-2" />
+                <span className="text-sm font-medium text-blue-900">الدعم الفني</span>
+              </div>
+              <p className="text-xs text-blue-700 mb-2">
+                هل تحتاج مساعدة؟ نحن هنا لخدمتك
+              </p>
+              <SupportContact className="space-y-1" itemClassName="flex items-center gap-1.5 text-xs text-blue-600 hover:underline" iconClassName="w-3.5 h-3.5 shrink-0" />
             </div>
           </div>
-        </div>
+        )}
 
         {/* User Info and Sign Out */}
         <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-gray-200 bg-gray-50">

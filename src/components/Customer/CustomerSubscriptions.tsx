@@ -9,11 +9,11 @@ import {
   Loader2,
   RefreshCw,
   Eye,
-  Phone,
-  Mail,
   Check
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { hasContact } from '../../lib/contact';
+import SupportContact from '../ui/SupportContact';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface CustomerSubscription {
@@ -508,20 +508,13 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                 </div>
               </div>
 
-              {/* Support Contact */}
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-blue-900 mb-3">الدعم الفني</h3>
-                <div className="space-y-2">
-                  <div className="flex items-center">
-                    <Mail className="w-4 h-4 text-blue-600 ml-2" />
-                    <span className="text-blue-800">support@wafarle.com</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Phone className="w-4 h-4 text-blue-600 ml-2" />
-                    <span className="text-blue-800">+966123456789</span>
-                  </div>
+              {/* Support Contact — يظهر فقط عند ضبط بيانات التواصل */}
+              {hasContact && (
+                <div className="bg-blue-50 p-4 rounded-lg">
+                  <h3 className="font-semibold text-blue-900 mb-3">الدعم الفني</h3>
+                  <SupportContact itemClassName="flex items-center gap-2 text-blue-800 hover:underline" iconClassName="w-4 h-4 text-blue-600 shrink-0" />
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Footer */}

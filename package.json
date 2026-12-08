@@ -12,7 +12,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "delete-user": "node server/scripts/delete-user.js"
   },
   "dependencies": {
     "@paypal/paypal-js": "^8.2.0",

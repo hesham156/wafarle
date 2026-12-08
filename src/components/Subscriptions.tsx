@@ -4,6 +4,7 @@ import { useSubscriptions, useCustomers, useProducts, usePurchases, useInvoices 
 import { supabase } from '../lib/supabase';
 import { Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
+import { ltr } from '../lib/contact';
 
 const Subscriptions: React.FC = () => {
   const { subscriptions, loading, error, addSubscription, updateSubscription, deleteSubscription } = useSubscriptions();
@@ -500,7 +501,7 @@ const Subscriptions: React.FC = () => {
                     )
                     .map(customer => (
                       <option key={customer.id} value={customer.id}>
-                        {customer.name} - {customer.phone}
+                        {customer.name} - {ltr(customer.phone)}
                       </option>
                     ))}
                 </select>
