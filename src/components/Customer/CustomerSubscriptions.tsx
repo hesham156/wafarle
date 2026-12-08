@@ -161,13 +161,13 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active':
-        return 'bg-green-100 text-green-800';
+        return 'bg-mint/15 text-mint';
       case 'expired':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-500/15 text-red-300';
       case 'cancelled':
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-navy-700 text-white/90';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-navy-700 text-white/90';
     }
   };
 
@@ -183,11 +183,11 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'active':
-        return <CheckCircle className="w-5 h-5 text-green-600" />;
+        return <CheckCircle className="w-5 h-5 text-mint" />;
       case 'expired':
-        return <AlertTriangle className="w-5 h-5 text-red-600" />;
+        return <AlertTriangle className="w-5 h-5 text-red-400" />;
       case 'cancelled':
-        return <Clock className="w-5 h-5 text-gray-600" />;
+        return <Clock className="w-5 h-5 text-white/70" />;
       default:
         return null;
     }
@@ -209,16 +209,16 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-green-500" />
-        <span className="mr-2 text-gray-600">جاري تحميل اشتراكاتك...</span>
+        <Loader2 className="w-8 h-8 animate-spin text-mint" />
+        <span className="mr-2 text-white/70">جاري تحميل اشتراكاتك...</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-red-800">{error}</p>
+      <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+        <p className="text-red-300">{error}</p>
         <button
           onClick={fetchSubscriptions}
           className="mt-3 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
@@ -234,20 +234,20 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
       {/* Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">اشتراكاتي</h1>
-          <p className="text-gray-600">عرض وإدارة جميع اشتراكاتك</p>
+          <h1 className="text-2xl font-bold text-white mb-2">اشتراكاتي</h1>
+          <p className="text-white/70">عرض وإدارة جميع اشتراكاتك</p>
         </div>
         <div className="flex gap-3">
           <button
             onClick={() => onPageChange('request-subscription')}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+            className="bg-mint text-navy px-4 py-2 rounded-lg hover:bg-mint-500 transition-colors flex items-center"
           >
             <CreditCard className="w-4 h-4 ml-2" />
             طلب اشتراك جديد
           </button>
           <button
             onClick={fetchSubscriptions}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center"
+            className="bg-mint text-navy px-4 py-2 rounded-lg hover:bg-mint-500 transition-colors flex items-center"
           >
             <RefreshCw className="w-4 h-4 ml-2" />
             تحديث
@@ -257,42 +257,42 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
-            <div className="p-2 bg-green-100 rounded-lg self-start sm:self-auto sm:ml-3">
-              <CheckCircle className="w-5 h-5 text-green-600" />
+            <div className="p-2 bg-mint/15 rounded-lg self-start sm:self-auto sm:ml-3">
+              <CheckCircle className="w-5 h-5 text-mint" />
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-600">النشطة</p>
-              <p className="text-xl font-bold text-green-600">
+              <p className="text-sm font-medium text-white/70">النشطة</p>
+              <p className="text-xl font-bold text-mint">
                 {subscriptions.filter(s => s.status === 'active').length}
               </p>
             </div>
           </div>
         </div>
         
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
-            <div className="p-2 bg-red-100 rounded-lg self-start sm:self-auto sm:ml-3">
-              <AlertTriangle className="w-5 h-5 text-red-600" />
+            <div className="p-2 bg-red-500/15 rounded-lg self-start sm:self-auto sm:ml-3">
+              <AlertTriangle className="w-5 h-5 text-red-400" />
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-600">المنتهية</p>
-              <p className="text-xl font-bold text-red-600">
+              <p className="text-sm font-medium text-white/70">المنتهية</p>
+              <p className="text-xl font-bold text-red-400">
                 {subscriptions.filter(s => s.status === 'expired').length}
               </p>
             </div>
           </div>
         </div>
         
-        <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+        <div className="bg-navy-800 p-4 rounded-lg shadow-sm border border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-0">
-            <div className="p-2 bg-blue-100 rounded-lg self-start sm:self-auto sm:ml-3">
-              <Package className="w-5 h-5 text-blue-600" />
+            <div className="p-2 bg-navy-700 rounded-lg self-start sm:self-auto sm:ml-3">
+              <Package className="w-5 h-5 text-mint" />
             </div>
             <div>
-              <p className="text-sm font-medium text-gray-600">إجمالي الاشتراكات</p>
-              <p className="text-xl font-bold text-gray-900">{subscriptions.length}</p>
+              <p className="text-sm font-medium text-white/70">إجمالي الاشتراكات</p>
+              <p className="text-xl font-bold text-white">{subscriptions.length}</p>
             </div>
           </div>
         </div>
@@ -300,13 +300,13 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
       {/* Subscriptions Grid */}
       {subscriptions.length === 0 ? (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-12 text-center">
-          <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">لا توجد اشتراكات</h3>
-          <p className="text-gray-600 mb-6">لم تقم بطلب أي اشتراكات بعد</p>
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-12 text-center">
+          <Package className="w-16 h-16 text-white/45 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-white mb-2">لا توجد اشتراكات</h3>
+          <p className="text-white/70 mb-6">لم تقم بطلب أي اشتراكات بعد</p>
           <button 
             onClick={() => onPageChange('request-subscription')}
-            className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors"
+            className="bg-mint text-navy px-6 py-3 rounded-lg hover:bg-mint-500 transition-colors"
           >
             طلب اشتراك جديد
           </button>
@@ -320,10 +320,10 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
             return (
               <div 
                 key={subscription.id} 
-                className={`bg-white rounded-lg shadow-sm border hover:shadow-md transition-shadow overflow-hidden ${
+                className={`bg-navy-800 rounded-lg shadow-sm border hover:shadow-md transition-shadow overflow-hidden ${
                   subscription.status === 'active' 
-                    ? isExpiringSoon ? 'border-yellow-300' : 'border-green-200'
-                    : 'border-gray-200'
+                    ? isExpiringSoon ? 'border-yellow-300' : 'border-mint/30'
+                    : 'border-white/10'
                 }`}
               >
                 {/* Product Header */}
@@ -344,7 +344,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                       {getStatusText(subscription.status)}
                     </span>
                     {isExpiringSoon && (
-                      <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
+                      <span className="px-2 py-1 bg-amber-500/15 text-amber-300 rounded-full text-xs font-medium">
                         ينتهي قريباً
                       </span>
                     )}
@@ -352,31 +352,31 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-600">تاريخ البداية:</span>
+                      <span className="text-white/70">تاريخ البداية:</span>
                       <span className="font-medium">{new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-600">تاريخ الانتهاء:</span>
+                      <span className="text-white/70">تاريخ الانتهاء:</span>
                       <span className="font-medium">{new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                     </div>
                     {subscription.status === 'active' && (
                       <div className="flex items-center justify-between">
-                        <span className="text-gray-600">الأيام المتبقية:</span>
-                        <span className={`font-bold ${daysLeft <= 7 ? 'text-red-600' : daysLeft <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>
+                        <span className="text-white/70">الأيام المتبقية:</span>
+                        <span className={`font-bold ${daysLeft <= 7 ? 'text-red-400' : daysLeft <= 30 ? 'text-amber-300' : 'text-mint'}`}>
                           {daysLeft} يوم
                         </span>
                       </div>
                     )}
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-600">القيمة:</span>
-                      <span className="font-bold text-green-600">ر.س {Number(subscription.final_price || 0).toFixed(2)}</span>
+                      <span className="text-white/70">القيمة:</span>
+                      <span className="font-bold text-mint">ر.س {Number(subscription.final_price || 0).toFixed(2)}</span>
                     </div>
                   </div>
 
                   <div className="mt-4 pt-4 border-t border-gray-100">
                     <button
                       onClick={() => handleShowDetails(subscription)}
-                      className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center"
+                      className="w-full bg-mint text-navy py-2 px-4 rounded-lg hover:bg-mint-500 transition-colors flex items-center justify-center"
                     >
                       <Eye className="w-4 h-4 ml-2" />
                       عرض التفاصيل
@@ -391,8 +391,8 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
       {/* Subscription Details Modal */}
       {showDetailsModal && selectedSubscription && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-navy-700 bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-navy-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className={`bg-gradient-to-r ${selectedSubscription.pricing_tier.product.color} text-white p-6 rounded-t-xl`}>
               <div className="flex justify-between items-start">
@@ -402,7 +402,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                 </div>
                 <button
                   onClick={() => setShowDetailsModal(false)}
-                  className="text-white hover:text-gray-200 transition-colors p-2"
+                  className="text-white hover:text-white/80 transition-colors p-2"
                 >
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -414,10 +414,10 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
             {/* Content */}
             <div className="p-6 space-y-6">
               {/* Status */}
-              <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div className="flex items-center justify-between p-4 bg-navy rounded-lg">
                 <div className="flex items-center">
                   {getStatusIcon(selectedSubscription.status)}
-                  <span className="mr-3 font-medium text-gray-900">حالة الاشتراك:</span>
+                  <span className="mr-3 font-medium text-white">حالة الاشتراك:</span>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedSubscription.status)}`}>
                   {getStatusText(selectedSubscription.status)}
@@ -426,12 +426,12 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
               {/* Dates and Duration */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-blue-50 p-4 rounded-lg">
+                <div className="bg-navy-800 p-4 rounded-lg">
                   <div className="flex items-center mb-2">
-                    <Calendar className="w-5 h-5 text-blue-600 ml-2" />
-                    <span className="font-medium text-blue-900">تاريخ البداية</span>
+                    <Calendar className="w-5 h-5 text-mint ml-2" />
+                    <span className="font-medium text-white">تاريخ البداية</span>
                   </div>
-                  <p className="text-lg text-blue-800">
+                  <p className="text-lg text-white">
                     {new Date(selectedSubscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
                       weekday: 'long',
                       year: 'numeric',
@@ -463,44 +463,44 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
               </div>
 
               {/* Product Description */}
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-2">وصف المنتج</h3>
-                <p className="text-gray-700">{selectedSubscription.pricing_tier.product.description}</p>
+              <div className="bg-navy p-4 rounded-lg">
+                <h3 className="font-semibold text-white mb-2">وصف المنتج</h3>
+                <p className="text-white/80">{selectedSubscription.pricing_tier.product.description}</p>
               </div>
 
               {/* Features */}
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-gray-900 mb-3">الميزات المتاحة</h3>
+              <div className="bg-navy p-4 rounded-lg">
+                <h3 className="font-semibold text-white mb-3">الميزات المتاحة</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {selectedSubscription.pricing_tier.product.features.filter(f => f.trim()).map((feature, index) => (
                     <div key={index} className="flex items-center">
-                      <Check className="w-4 h-4 text-green-500 ml-2" />
-                      <span className="text-gray-700 text-sm">{feature}</span>
+                      <Check className="w-4 h-4 text-mint ml-2" />
+                      <span className="text-white/80 text-sm">{feature}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Pricing Information */}
-              <div className="bg-green-50 p-4 rounded-lg">
-                <h3 className="font-semibold text-green-900 mb-3">معلومات الدفع</h3>
+              <div className="bg-mint/10 p-4 rounded-lg">
+                <h3 className="font-semibold text-mint mb-3">معلومات الدفع</h3>
                 <div className="space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-green-700">قيمة الاشتراك:</span>
-                    <span className="text-xl font-bold text-green-900">
+                    <span className="text-mint">قيمة الاشتراك:</span>
+                    <span className="text-xl font-bold text-mint">
                       ر.س {Number(selectedSubscription.final_price || 0).toFixed(2)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-green-700">مدة الاشتراك:</span>
-                    <span className="font-medium text-green-900">
+                    <span className="text-mint">مدة الاشتراك:</span>
+                    <span className="font-medium text-mint">
                       {selectedSubscription.pricing_tier.duration_months} شهر
                     </span>
                   </div>
                   {selectedSubscription.discount_percentage > 0 && (
                     <div className="flex justify-between">
-                      <span className="text-green-700">الخصم:</span>
-                      <span className="font-medium text-red-600">
+                      <span className="text-mint">الخصم:</span>
+                      <span className="font-medium text-red-400">
                         {selectedSubscription.discount_percentage}%
                       </span>
                     </div>
@@ -510,19 +510,19 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
               {/* Support Contact — يظهر فقط عند ضبط بيانات التواصل */}
               {hasContact && (
-                <div className="bg-blue-50 p-4 rounded-lg">
-                  <h3 className="font-semibold text-blue-900 mb-3">الدعم الفني</h3>
-                  <SupportContact itemClassName="flex items-center gap-2 text-blue-800 hover:underline" iconClassName="w-4 h-4 text-blue-600 shrink-0" />
+                <div className="bg-navy-800 p-4 rounded-lg">
+                  <h3 className="font-semibold text-white mb-3">الدعم الفني</h3>
+                  <SupportContact itemClassName="flex items-center gap-2 text-white hover:underline" iconClassName="w-4 h-4 text-mint shrink-0" />
                 </div>
               )}
             </div>
 
             {/* Footer */}
-            <div className="bg-gray-50 px-6 py-4 rounded-b-xl border-t border-gray-200">
+            <div className="bg-navy px-6 py-4 rounded-b-xl border-t border-white/10">
               <div className="flex justify-end">
                 <button
                   onClick={() => setShowDetailsModal(false)}
-                  className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                  className="px-6 py-2 bg-navy-700 text-white rounded-lg hover:bg-navy-700 transition-colors"
                 >
                   إغلاق
                 </button>

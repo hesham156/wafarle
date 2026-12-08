@@ -209,14 +209,14 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-navy">
         <div className="text-center p-8">
-          <CheckCircle className="w-20 h-20 text-green-500 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">تم إرسال طلبك بنجاح!</h2>
-          <p className="text-gray-600 mb-4">
+          <CheckCircle className="w-20 h-20 text-mint mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-white mb-2">تم إرسال طلبك بنجاح!</h2>
+          <p className="text-white/70 mb-4">
             شكراً لك {customer?.name}، سيتم مراجعة طلبك والرد عليك قريباً
           </p>
-          <div className="text-sm text-gray-500">
+          <div className="text-sm text-white/60">
             جاري التحويل إلى لوحة التحكم...
           </div>
         </div>
@@ -229,7 +229,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">جاري تحميل البيانات...</p>
+          <p className="text-white/70">جاري تحميل البيانات...</p>
         </div>
       </div>
     );
@@ -238,38 +238,38 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
   const selectedTierData = pricingTiers.find(tier => tier.id === selectedTier);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-4xl mx-auto px-4">
+    <div className="min-h-screen bg-navy py-8">
+      <div className="app-container">
         <div className="text-center mb-8">
-          <Package className="w-12 h-12 text-blue-600 mx-auto mb-4" />
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">طلب اشتراك جديد</h1>
-          <p className="text-gray-600">اختر الباقة المناسبة لك وأرسل طلبك</p>
+          <Package className="w-12 h-12 text-mint mx-auto mb-4" />
+          <h1 className="text-3xl font-bold text-white mb-2">طلب اشتراك جديد</h1>
+          <p className="text-white/70">اختر الباقة المناسبة لك وأرسل طلبك</p>
         </div>
 
         {/* Customer Data Display */}
         {customer && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
+          <div className="bg-mint/10 border border-mint/30 rounded-lg p-4 mb-8">
             <div className="flex items-center mb-2">
-              <User className="w-5 h-5 text-green-600 ml-2" />
-              <h3 className="font-semibold text-green-800">بياناتك المحفوظة</h3>
+              <User className="w-5 h-5 text-mint ml-2" />
+              <h3 className="font-semibold text-mint">بياناتك المحفوظة</h3>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="font-medium text-green-700">الاسم:</span>
-                <span className="text-green-800 mr-2">{customer.name}</span>
+                <span className="font-medium text-mint">الاسم:</span>
+                <span className="text-mint mr-2">{customer.name}</span>
               </div>
               <div>
-                <span className="font-medium text-green-700">البريد الإلكتروني:</span>
-                <span className="text-green-800 mr-2">{customer.email}</span>
+                <span className="font-medium text-mint">البريد الإلكتروني:</span>
+                <span className="text-mint mr-2">{customer.email}</span>
               </div>
               {(customer.phone || customer.phone_auth) && (
                 <div>
-                  <span className="font-medium text-green-700">رقم الهاتف:</span>
-                  <span className="text-green-800 mr-2">{customer.phone || customer.phone_auth}</span>
+                  <span className="font-medium text-mint">رقم الهاتف:</span>
+                  <span className="text-mint mr-2">{customer.phone || customer.phone_auth}</span>
                 </div>
               )}
             </div>
-            <p className="text-xs text-green-600 mt-2">
+            <p className="text-xs text-mint mt-2">
               ✓ سيتم استخدام هذه البيانات تلقائياً في طلبك
             </p>
           </div>
@@ -278,15 +278,15 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Pricing Tiers Selection */}
           <div>
-            <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+            <h2 className="text-xl font-semibold text-white mb-6 flex items-center">
               <Package className="w-5 h-5 ml-2" />
               اختر الباقة المناسبة
             </h2>
             
             {pricingTiers.length === 0 ? (
               <div className="text-center py-8">
-                <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500">لا توجد باقات متاحة حالياً</p>
+                <AlertCircle className="w-12 h-12 text-white/45 mx-auto mb-4" />
+                <p className="text-white/60">لا توجد باقات متاحة حالياً</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -297,8 +297,8 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                       key={tier.id}
                       className={`border-2 rounded-lg p-6 cursor-pointer transition-all ${
                         selectedTier === tier.id
-                          ? 'border-blue-500 bg-blue-50'
-                          : 'border-gray-200 hover:border-gray-300'
+                          ? 'border-mint/50 bg-navy-800'
+                          : 'border-white/10 hover:border-white/15'
                       } ${tier.is_recommended ? 'ring-2 ring-orange-200' : ''}`}
                       onClick={() => setSelectedTier(tier.id)}
                       role="radio"
@@ -317,30 +317,30 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                         </div>
                       )}
                       
-                      <h3 className="font-semibold text-lg text-gray-900 mb-2">
+                      <h3 className="font-semibold text-lg text-white mb-2">
                         {tier.name}
                       </h3>
                       
                       {product && (
-                        <p className="text-sm text-gray-600 mb-3">{product.description}</p>
+                        <p className="text-sm text-white/70 mb-3">{product.description}</p>
                       )}
                       
                       <div className="mb-4">
                         <div className="flex items-baseline">
                           {!!tier.original_price && tier.original_price > tier.price && (
-                            <span className="text-sm text-gray-400 line-through ml-2">
+                            <span className="text-sm text-white/45 line-through ml-2">
                               {tier.original_price} ر.س
                             </span>
                           )}
-                          <span className="text-2xl font-bold text-gray-900">
+                          <span className="text-2xl font-bold text-white">
                             {tier.price} ر.س
                           </span>
                         </div>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-white/60">
                           لمدة {tier.duration_months} شهر
                         </p>
                         {(tier.discount_percentage ?? 0) > 0 && (
-                          <p className="text-sm text-green-600 font-medium">
+                          <p className="text-sm text-mint font-medium">
                             وفر {tier.discount_percentage}%
                           </p>
                         )}
@@ -349,8 +349,8 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
                       {tier.features && tier.features.length > 0 && (
                         <ul className="space-y-2">
                           {tier.features.slice(0, 3).map((feature, index) => (
-                            <li key={index} className="flex items-center text-sm text-gray-600">
-                              <CheckCircle className="w-4 h-4 text-green-500 ml-2 flex-shrink-0" />
+                            <li key={index} className="flex items-center text-sm text-white/70">
+                              <CheckCircle className="w-4 h-4 text-mint ml-2 flex-shrink-0" />
                               {feature}
                             </li>
                           ))}
@@ -365,7 +365,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
 
           {/* Preferred Start Date */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
+            <label className="block text-sm font-medium text-white/80 mb-2 flex items-center">
               <Calendar className="w-4 h-4 ml-2" />
               تاريخ بداية الاشتراك المفضل
             </label>
@@ -374,30 +374,30 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
               value={preferredStartDate}
               onChange={(e) => setPreferredStartDate(e.target.value)}
               min={new Date().toISOString().split('T')[0]}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-white/15 rounded-lg focus:ring-2 focus:ring-mint focus:border-mint/50"
               required
             />
           </div>
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-white/80 mb-2">
               ملاحظات إضافية (اختياري)
             </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-white/15 rounded-lg focus:ring-2 focus:ring-mint focus:border-mint/50"
               placeholder="أضف أي ملاحظات أو طلبات خاصة..."
             />
           </div>
 
           {/* Summary */}
           {selectedTierData && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <h3 className="font-semibold text-blue-900 mb-2">ملخص الطلب:</h3>
-              <div className="space-y-1 text-sm text-blue-800">
+            <div className="bg-navy-800 border border-white/10 rounded-lg p-4">
+              <h3 className="font-semibold text-white mb-2">ملخص الطلب:</h3>
+              <div className="space-y-1 text-sm text-white">
                 <p><strong>الباقة:</strong> {selectedTierData.name}</p>
                 <p><strong>المدة:</strong> {selectedTierData.duration_months} شهر</p>
                 <p><strong>السعر:</strong> {selectedTierData.price} ر.س</p>
@@ -412,14 +412,14 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             <button
               type="button"
               onClick={() => onPageChange('dashboard')}
-              className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+              className="flex-1 px-6 py-3 border border-white/15 text-white/80 rounded-lg hover:bg-navy transition-colors"
             >
               إلغاء
             </button>
             <button
               type="submit"
               disabled={!selectedTier || submitting || !customer}
-              className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
+              className="flex-1 px-6 py-3 bg-mint text-navy rounded-lg hover:bg-mint-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
             >
               {submitting ? 'جاري الإرسال...' : 'إرسال الطلب'}
             </button>

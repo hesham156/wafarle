@@ -136,21 +136,21 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
     return (
       <div className="w-full max-w-md mx-auto">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">تأكيد رقم الهاتف</h2>
-          <p className="text-gray-600">
+          <h2 className="text-3xl font-bold text-white mb-2">تأكيد رقم الهاتف</h2>
+          <p className="text-white/70">
             أدخل الرمز المرسل إلى <span dir="ltr">{normalizePhone(formData.phone.trim())}</span>
           </p>
         </div>
 
         <form onSubmit={handleVerify} className="space-y-6">
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-red-800 text-sm">{error}</p>
+            <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+              <p className="text-red-300 text-sm">{error}</p>
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">رمز التحقق</label>
+            <label className="block text-sm font-medium text-white/80 mb-2">رمز التحقق</label>
             <input
               type="text"
               inputMode="numeric"
@@ -158,7 +158,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
-              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="000000"
               dir="ltr"
             />
@@ -167,7 +167,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
           <button
             type="submit"
             disabled={loading || code.length < 6}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            className="w-full bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
           </button>
@@ -176,7 +176,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="w-full text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+            className="w-full text-mint hover:text-mint-500 text-sm font-medium disabled:opacity-50"
           >
             {resending ? 'جاري الإرسال...' : 'إرسال رمز جديد'}
           </button>
@@ -184,7 +184,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
           <button
             type="button"
             onClick={() => { setNeedVerify(false); setCode(''); setError(null); }}
-            className="w-full text-gray-500 hover:text-gray-700 text-sm"
+            className="w-full text-white/60 hover:text-white/80 text-sm"
           >
             رجوع لتسجيل الدخول
           </button>
@@ -196,23 +196,23 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
   return (
     <div className="w-full max-w-md mx-auto">
       <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900 mb-2">دخول العميل</h2>
-        <p className="text-gray-600">ادخل برقم هاتفك وكلمة المرور</p>
+        <h2 className="text-3xl font-bold text-white mb-2">دخول العميل</h2>
+        <p className="text-white/70">ادخل برقم هاتفك وكلمة المرور</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-800 text-sm">{error}</p>
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+            <p className="text-red-300 text-sm">{error}</p>
           </div>
         )}
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             رقم الهاتف
           </label>
           <div className="relative">
-            <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
             <input
               type="tel"
               required
@@ -223,34 +223,34 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
                 const formatted = formatPhoneForDisplay(e.target.value);
                 setFormData(prev => ({ ...prev, phone: formatted }));
               }}
-              className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="05xxxxxxxx"
               dir="ltr"
             />
           </div>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-white/60 mt-1">
             أدخل رقم هاتفك السعودي (مثال: 0501234567)
           </p>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-white/80 mb-2">
             كلمة المرور
           </label>
           <div className="relative">
-            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
             <input
               type={showPassword ? 'text' : 'password'}
               required
               value={formData.password}
               onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-              className="w-full pl-12 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full pl-12 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint focus:border-transparent"
               placeholder="••••••••"
             />
             <button aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/45 hover:text-white/70"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
@@ -260,7 +260,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          className="w-full bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 focus:outline-none focus:ring-2 focus:ring-mint focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
         >
           {loading ? (
             <Loader2 className="w-5 h-5 animate-spin" />
@@ -274,11 +274,11 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
       </form>
 
       <div className="mt-6 text-center">
-        <p className="text-gray-600">
+        <p className="text-white/70">
           عميل جديد؟{' '}
           <button
             onClick={onToggleMode}
-            className="text-blue-600 hover:text-blue-700 font-medium"
+            className="text-mint hover:text-mint-500 font-medium"
           >
             إنشاء حساب جديد
           </button>

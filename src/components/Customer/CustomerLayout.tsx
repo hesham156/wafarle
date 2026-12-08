@@ -132,22 +132,22 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
   };
 
   return (
-    <div className="flex h-screen bg-gray-50" dir="rtl">
+    <div className="flex h-screen bg-navy" dir="rtl">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-gray-600 bg-opacity-50 z-20 lg:hidden"
+          className="fixed inset-0 bg-navy-700 bg-opacity-50 z-20 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <div className={`
-        fixed inset-y-0 right-0 z-30 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out
+        fixed inset-y-0 right-0 z-30 w-64 bg-navy-800 shadow-lg transform transition-transform duration-300 ease-in-out
         lg:translate-x-0 lg:static lg:inset-0
         ${sidebarOpen ? 'translate-x-0' : 'translate-x-full'}
       `}>
-        <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 bg-gradient-to-r from-blue-600 to-blue-800">
+        <div className="flex items-center justify-between h-16 px-6 border-b border-white/10 bg-gradient-to-r from-navy-800 to-navy-700">
           <div className="flex items-center space-x-2 space-x-reverse">
             <User className="w-8 h-8 text-white" />
             <span className="text-xl font-bold text-white">بوابة العملاء</span>
@@ -169,8 +169,8 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
                 setSidebarOpen(false);
               }}
               className={`
-                w-full flex items-center px-6 py-3 text-right hover:bg-gray-50 transition-colors
-                ${activeMenuId === item.id ? 'bg-blue-50 text-blue-600 border-l-4 border-blue-600' : 'text-gray-700'}
+                w-full flex items-center px-6 py-3 text-right hover:bg-navy transition-colors
+                ${activeMenuId === item.id ? 'bg-navy-800 text-mint border-l-4 border-blue-600' : 'text-white/80'}
               `}
             >
               <item.icon className="w-5 h-5 ml-3" />
@@ -181,43 +181,43 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
 
         {/* Support Section — يظهر فقط عند ضبط بيانات التواصل */}
         {hasContact && (
-          <div className="absolute bottom-20 left-0 right-0 p-6 border-t border-gray-200 bg-gray-50">
-            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+          <div className="absolute bottom-20 left-0 right-0 p-6 border-t border-white/10 bg-navy">
+            <div className="bg-navy-800 p-4 rounded-lg border border-white/10">
               <div className="flex items-center mb-2">
-                <Phone className="w-5 h-5 text-blue-600 ml-2" />
-                <span className="text-sm font-medium text-blue-900">الدعم الفني</span>
+                <Phone className="w-5 h-5 text-mint ml-2" />
+                <span className="text-sm font-medium text-white">الدعم الفني</span>
               </div>
-              <p className="text-xs text-blue-700 mb-2">
+              <p className="text-xs text-mint-500 mb-2">
                 هل تحتاج مساعدة؟ نحن هنا لخدمتك
               </p>
-              <SupportContact className="space-y-1" itemClassName="flex items-center gap-1.5 text-xs text-blue-600 hover:underline" iconClassName="w-3.5 h-3.5 shrink-0" />
+              <SupportContact className="space-y-1" itemClassName="flex items-center gap-1.5 text-xs text-mint hover:underline" iconClassName="w-3.5 h-3.5 shrink-0" />
             </div>
           </div>
         )}
 
         {/* User Info and Sign Out */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-gray-200 bg-gray-50">
+        <div className="absolute bottom-0 left-0 right-0 p-6 border-t border-white/10 bg-navy">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
-              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+              <div className="w-8 h-8 bg-mint rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-medium">
                   {user?.email?.charAt(0).toUpperCase() || 'ع'}
                 </span>
               </div>
               <div className="mr-3">
                 {loadingCustomer ? (
-                  <div className="text-sm text-gray-500">جاري التحميل...</div>
+                  <div className="text-sm text-white/60">جاري التحميل...</div>
                 ) : (
-                  <p className="text-sm font-medium text-gray-900 truncate max-w-32">
+                  <p className="text-sm font-medium text-white truncate max-w-32">
                     {customerName || user?.email || 'عميل'}
                   </p>
                 )}
-                <p className="text-xs text-gray-500">عميل</p>
+                <p className="text-xs text-white/60">عميل</p>
               </div>
             </div>
             <button
               onClick={handleSignOut}
-              className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+              className="p-2 text-white/60 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg transition-colors"
               title="تسجيل الخروج"
             >
               <LogOut className="w-4 h-4" />
@@ -229,38 +229,38 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="bg-white shadow-sm border-b border-gray-200">
+        <header className="bg-navy-800 shadow-sm border-b border-white/10">
           <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4">
             <button
-              className="lg:hidden p-2 -m-2 text-gray-600 hover:text-gray-900 rounded-lg"
+              className="lg:hidden p-2 -m-2 text-white/70 hover:text-white rounded-lg"
               onClick={() => setSidebarOpen(true)}
               aria-label="فتح القائمة"
             >
               <Menu className="w-6 h-6" />
             </button>
-            <h1 className="flex-1 mx-3 lg:mx-0 text-lg sm:text-2xl font-semibold text-gray-900 truncate">
+            <h1 className="flex-1 mx-3 lg:mx-0 text-lg sm:text-2xl font-semibold text-white truncate">
               {pageTitle}
             </h1>
             <div className="flex items-center gap-2 sm:gap-4">
               <button
                 onClick={() => onPageChange(cartCount > 0 ? 'checkout' : 'services')}
-                className={`relative p-2 rounded-lg transition-colors ${currentPage === 'checkout' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-blue-600 hover:bg-blue-50'}`}
+                className={`relative p-2 rounded-lg transition-colors ${currentPage === 'checkout' ? 'text-mint bg-navy-800' : 'text-white/60 hover:text-mint hover:bg-navy-800'}`}
                 aria-label={cartCount > 0 ? `السلة: ${cartCount} منتج — إتمام الشراء` : 'السلة فارغة — تصفح المتجر'}
                 title={cartCount > 0 ? 'إتمام الشراء' : 'السلة فارغة'}
               >
                 <ShoppingCart className="w-5 h-5" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -left-1 min-w-[1.25rem] h-5 px-1 bg-blue-600 text-white text-xs font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                  <span className="absolute -top-1 -left-1 min-w-[1.25rem] h-5 px-1 bg-mint text-navy text-xs font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
                     {cartCount}
                   </span>
                 )}
               </button>
-              <span className="hidden sm:inline text-sm text-gray-600 truncate max-w-[14rem]">
+              <span className="hidden sm:inline text-sm text-white/70 truncate max-w-[14rem]">
                 مرحباً، {loadingCustomer ? 'جاري التحميل...' : (customerName || user?.email || 'عميل')}
               </span>
               <button aria-label="تسجيل الخروج" title="تسجيل الخروج"
                 onClick={handleSignOut}
-                className="lg:hidden p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                className="lg:hidden p-2 text-white/60 hover:text-red-400 hover:bg-red-500/100/10 rounded-lg transition-colors"
               >
                 <LogOut className="w-5 h-5" />
               </button>
@@ -269,7 +269,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-4 sm:p-6">
+        <main className="flex-1 overflow-auto app-container py-4 sm:py-6">
           {children}
         </main>
       </div>

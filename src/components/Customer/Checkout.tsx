@@ -315,8 +315,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-green-500" />
-        <span className="mr-2 text-gray-600">جاري تحميل بيانات الشراء...</span>
+        <Loader2 className="w-8 h-8 animate-spin text-mint" />
+        <span className="mr-2 text-white/70">جاري تحميل بيانات الشراء...</span>
       </div>
     );
   }
@@ -324,29 +324,29 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   return (
     <div className="space-y-6">
       {/* Progress Steps */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
         <div className="flex items-center justify-between">
-          <div className={`flex items-center ${step === 'review' ? 'text-blue-600' : 'text-gray-400'}`}>
+          <div className={`flex items-center ${step === 'review' ? 'text-mint' : 'text-white/45'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
-              step === 'review' ? 'bg-blue-100' : 'bg-gray-100'
+              step === 'review' ? 'bg-navy-700' : 'bg-navy-700'
             }`}>
               1
             </div>
             <span className="font-medium">مراجعة الطلب</span>
           </div>
           
-          <div className={`flex items-center ${step === 'customer' ? 'text-blue-600' : 'text-gray-400'}`}>
+          <div className={`flex items-center ${step === 'customer' ? 'text-mint' : 'text-white/45'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
-              step === 'customer' ? 'bg-blue-100' : 'bg-gray-100'
+              step === 'customer' ? 'bg-navy-700' : 'bg-navy-700'
             }`}>
               2
             </div>
             <span className="font-medium">بيانات العميل</span>
           </div>
           
-          <div className={`flex items-center ${step === 'payment' ? 'text-blue-600' : 'text-gray-400'}`}>
+          <div className={`flex items-center ${step === 'payment' ? 'text-mint' : 'text-white/45'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
-              step === 'payment' ? 'bg-blue-100' : 'bg-gray-100'
+              step === 'payment' ? 'bg-navy-700' : 'bg-navy-700'
             }`}>
               3
             </div>
@@ -356,44 +356,44 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
           <div className="flex items-center">
-            <AlertTriangle className="w-5 h-5 text-red-600 ml-2" />
-            <p className="text-red-800">{error}</p>
+            <AlertTriangle className="w-5 h-5 text-red-400 ml-2" />
+            <p className="text-red-300">{error}</p>
           </div>
         </div>
       )}
 
       {/* Step 1: Review Order */}
       {step === 'review' && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">مراجعة طلبك</h2>
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
+          <h2 className="text-xl font-bold text-white mb-6">مراجعة طلبك</h2>
           
           {/* Cart Items */}
           <div className="mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">منتجاتك المختارة</h3>
+            <h3 className="text-lg font-semibold text-white mb-4">منتجاتك المختارة</h3>
             <div className="space-y-4">
               {cart.map((item, index) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                <div key={index} className="flex items-center justify-between p-4 bg-navy rounded-lg">
                   <div>
-                    <h4 className="font-medium text-gray-900">{item.product_name}</h4>
-                    <p className="text-sm text-gray-600">{item.tier_name} - {item.duration_months} شهر</p>
-                    <p className="text-sm text-gray-500">الكمية: {item.quantity}</p>
+                    <h4 className="font-medium text-white">{item.product_name}</h4>
+                    <p className="text-sm text-white/70">{item.tier_name} - {item.duration_months} شهر</p>
+                    <p className="text-sm text-white/60">الكمية: {item.quantity}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-green-600">ر.س {(item.price * item.quantity).toFixed(2)}</p>
-                    <p className="text-sm text-gray-500">ر.س {item.price} × {item.quantity}</p>
+                    <p className="font-bold text-mint">ر.س {(item.price * item.quantity).toFixed(2)}</p>
+                    <p className="text-sm text-white/60">ر.س {item.price} × {item.quantity}</p>
                   </div>
                 </div>
               ))}
             </div>
             
-            <div className="bg-green-50 p-4 rounded-lg mt-4">
+            <div className="bg-mint/10 p-4 rounded-lg mt-4">
               <div className="flex justify-between items-center text-lg font-bold">
                 <span>الإجمالي:</span>
-                <span className="text-green-600">ر.س {getCartTotal().toFixed(2)}</span>
+                <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
               </div>
-              <p className="text-sm text-green-700 mt-1">
+              <p className="text-sm text-mint mt-1">
                 (${convertSARToUSD(getCartTotal()).toFixed(2)} دولار أمريكي)
               </p>
             </div>
@@ -401,36 +401,36 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
           {/* عرض بيانات العميل المحفوظة إذا كانت متوفرة */}
           {customerInfo && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+            <div className="bg-mint/10 border border-mint/30 rounded-lg p-4 mb-6">
               <div className="flex items-center mb-2">
-                <CheckCircle className="w-5 h-5 text-green-600 ml-2" />
-                <h3 className="font-semibold text-green-800">بياناتك المحفوظة</h3>
+                <CheckCircle className="w-5 h-5 text-mint ml-2" />
+                <h3 className="font-semibold text-mint">بياناتك المحفوظة</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="font-medium text-green-700">الاسم:</span>
-                  <span className="text-green-800 mr-2">{customerInfo.name}</span>
+                  <span className="font-medium text-mint">الاسم:</span>
+                  <span className="text-mint mr-2">{customerInfo.name}</span>
                 </div>
                 {customerInfo.email && (
                   <div>
-                    <span className="font-medium text-green-700">البريد الإلكتروني:</span>
-                    <span className="text-green-800 mr-2"><Ltr>{customerInfo.email}</Ltr></span>
+                    <span className="font-medium text-mint">البريد الإلكتروني:</span>
+                    <span className="text-mint mr-2"><Ltr>{customerInfo.email}</Ltr></span>
                   </div>
                 )}
                 {customerInfo.phone && (
                   <div>
-                    <span className="font-medium text-green-700">رقم الهاتف:</span>
-                    <span className="text-green-800 mr-2"><Ltr>{customerInfo.phone}</Ltr></span>
+                    <span className="font-medium text-mint">رقم الهاتف:</span>
+                    <span className="text-mint mr-2"><Ltr>{customerInfo.phone}</Ltr></span>
                   </div>
                 )}
                 {customerInfo.address && (
                   <div className="md:col-span-2">
-                    <span className="font-medium text-green-700">العنوان:</span>
-                    <span className="text-green-800 mr-2">{customerInfo.address}</span>
+                    <span className="font-medium text-mint">العنوان:</span>
+                    <span className="text-mint mr-2">{customerInfo.address}</span>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-green-600 mt-2">
+              <p className="text-xs text-mint mt-2">
                 ✓ سيتم استخدام هذه البيانات في الطلب
               </p>
             </div>
@@ -439,7 +439,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           <div className="flex gap-4">
             <button
               onClick={() => onPageChange('services')}
-              className="flex-1 bg-gray-200 text-gray-700 py-3 px-4 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center"
+              className="flex-1 bg-navy-700 text-white/80 py-3 px-4 rounded-lg hover:bg-navy-700 transition-colors flex items-center justify-center"
             >
               <ArrowLeft className="w-5 h-5 ml-2" />
               العودة للمتجر
@@ -449,7 +449,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 setError(null);
                 setStep(hasSavedDetails ? 'payment' : 'customer');
               }}
-              className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center"
+              className="flex-1 bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 transition-colors flex items-center justify-center"
             >
               {hasSavedDetails ? 'متابعة للدفع' : 'التالي: بيانات العميل'}
               <ArrowRight className="w-5 h-5 mr-2" />
@@ -458,7 +458,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           {hasSavedDetails && (
             <button
               onClick={() => setStep('customer')}
-              className="mt-3 w-full text-sm text-blue-600 hover:text-blue-700 hover:underline"
+              className="mt-3 w-full text-sm text-mint hover:text-mint-500 hover:underline"
             >
               تعديل البيانات قبل الدفع
             </button>
@@ -468,13 +468,13 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
       {/* Step 2: Customer Information */}
       {step === 'customer' && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">بيانات العميل</h2>
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
+          <h2 className="text-xl font-bold text-white mb-6">بيانات العميل</h2>
           
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+          <div className="bg-navy-800 border border-white/10 rounded-lg p-4 mb-6">
             <div className="flex items-center">
-              <User className="w-5 h-5 text-blue-600 ml-2" />
-              <span className="text-blue-800 text-sm">
+              <User className="w-5 h-5 text-mint ml-2" />
+              <span className="text-white text-sm">
                 يرجى تأكيد أو تحديث بياناتك للمتابعة
               </span>
             </div>
@@ -482,66 +482,66 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           
           <div className="space-y-4 mb-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-white/80 mb-2">
                 الاسم الكامل
               </label>
               <div className="relative">
-                <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <User className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                 <input
                   type="text"
                   required
                   value={customerForm.name}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="أحمد محمد"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                البريد الإلكتروني <span className="text-gray-400 font-normal">(اختياري)</span>
+              <label className="block text-sm font-medium text-white/80 mb-2">
+                البريد الإلكتروني <span className="text-white/45 font-normal">(اختياري)</span>
               </label>
               <div className="relative">
-                <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                 <input
                   type="email"
                   value={customerForm.email}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="example@domain.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-white/80 mb-2">
                 رقم الهاتف
               </label>
               <div className="relative">
-                <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <Phone className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/45 w-5 h-5" />
                 <input
                   type="tel"
                   required
                   value={customerForm.phone}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="+966501234567"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-white/80 mb-2">
                 العنوان (اختياري)
               </label>
               <div className="relative">
-                <MapPin className="absolute right-3 top-3 text-gray-400 w-5 h-5" />
+                <MapPin className="absolute right-3 top-3 text-white/45 w-5 h-5" />
                 <textarea
                   value={customerForm.address}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, address: e.target.value }))}
                   rows={3}
-                  className="w-full pl-4 pr-12 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="الرياض، المملكة العربية السعودية"
                 />
               </div>
@@ -552,7 +552,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <button
               onClick={() => setStep('review')}
               disabled={processing}
-              className="flex-1 bg-gray-200 text-gray-700 py-3 px-4 rounded-lg hover:bg-gray-300 transition-colors"
+              className="flex-1 bg-navy-700 text-white/80 py-3 px-4 rounded-lg hover:bg-navy-700 transition-colors"
             >
               <ArrowLeft className="w-5 h-5 ml-2" />
               السابق
@@ -560,7 +560,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <button
               onClick={handleCustomerInfoSubmit}
               disabled={processing}
-              className="flex-1 bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center justify-center"
+              className="flex-1 bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 transition-colors disabled:opacity-50 flex items-center justify-center"
             >
               {processing ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -577,12 +577,12 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
       {/* Step 3: Payment */}
       {step === 'payment' && (
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">الدفع الآمن</h2>
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
+          <h2 className="text-xl font-bold text-white mb-6">الدفع الآمن</h2>
           
           {/* Order Summary */}
-          <div className="bg-gray-50 p-4 rounded-lg mb-6">
-            <h3 className="font-semibold text-gray-900 mb-3">ملخص الطلب</h3>
+          <div className="bg-navy p-4 rounded-lg mb-6">
+            <h3 className="font-semibold text-white mb-3">ملخص الطلب</h3>
             <div className="space-y-2 text-sm">
               {cart.map((item, index) => (
                 <div key={index} className="flex justify-between">
@@ -591,22 +591,22 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 </div>
               ))}
             </div>
-            <div className="border-t border-gray-200 mt-3 pt-3 flex justify-between font-bold">
+            <div className="border-t border-white/10 mt-3 pt-3 flex justify-between font-bold">
               <span>الإجمالي:</span>
-              <span className="text-green-600">ر.س {getCartTotal().toFixed(2)}</span>
+              <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
             </div>
-            <p className="text-sm text-gray-600 mt-2">
+            <p className="text-sm text-white/70 mt-2">
               المبلغ بالدولار: ${convertSARToUSD(getCartTotal()).toFixed(2)} USD
             </p>
           </div>
 
           {/* Payment Security Notice */}
-          <div className="bg-blue-50 p-4 rounded-lg mb-6">
+          <div className="bg-navy-800 p-4 rounded-lg mb-6">
             <div className="flex items-center mb-3">
-              <Lock className="w-5 h-5 text-blue-600 ml-2" />
-              <h3 className="font-semibold text-blue-900">الدفع الآمن بالفيزا/ماستركارد</h3>
+              <Lock className="w-5 h-5 text-mint ml-2" />
+              <h3 className="font-semibold text-white">الدفع الآمن بالفيزا/ماستركارد</h3>
             </div>
-            <ul className="text-sm text-blue-800 space-y-1">
+            <ul className="text-sm text-white space-y-1">
               <li>✓ دفع آمن ومحمي 100%</li>
               <li>✓ دفع مباشر بالفيزا أو الماستركارد</li>
               <li>✓ لا تحتاج حساب PayPal، أدخل بيانات البطاقة مباشرة</li>
@@ -620,7 +620,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             {isPending && (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-                <span className="mr-2 text-gray-600">جاري تحميل خيارات الدفع...</span>
+                <span className="mr-2 text-white/70">جاري تحميل خيارات الدفع...</span>
               </div>
             )}
             
@@ -668,10 +668,10 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           </div>
 
           {processing && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
+            <div className="bg-mint/10 border border-mint/30 rounded-lg p-4 text-center">
               <div className="flex items-center justify-center">
-                <Loader2 className="w-6 h-6 animate-spin text-green-600 ml-2" />
-                <span className="text-green-800 font-medium">جاري معالجة الدفع وتفعيل الاشتراكات...</span>
+                <Loader2 className="w-6 h-6 animate-spin text-mint ml-2" />
+                <span className="text-mint font-medium">جاري معالجة الدفع وتفعيل الاشتراكات...</span>
               </div>
             </div>
           )}
@@ -683,7 +683,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 setStep(hasSavedDetails ? 'review' : 'customer');
               }}
               disabled={processing}
-              className="flex-1 bg-gray-200 text-gray-700 py-3 px-4 rounded-lg hover:bg-gray-300 transition-colors disabled:opacity-50"
+              className="flex-1 bg-navy-700 text-white/80 py-3 px-4 rounded-lg hover:bg-navy-700 transition-colors disabled:opacity-50"
             >
               <ArrowLeft className="w-5 h-5 ml-2" />
               السابق
