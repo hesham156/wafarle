@@ -16,6 +16,9 @@ try {
   if (!userId) {
     userId = (await createAuthUser({ email: em, password, name: name || em, role: 'admin' })).id;
   }
+  // حساب يُنشأ من سطر الأوامر لا يمر بخطوة رمز التحقق، فيُؤكَّد فوراً
+  // (بدون هذا يبقى otp_verified = false ويرفض الخادم تسجيل دخوله)
+  await pool.query('UPDATE auth_users SET otp_verified = true WHERE id = $1', [userId]);
   // تأكيد وجود ملف المستخدم بصلاحية admin (ينشئه أو يرقّيه)
   await pool.query(
     `INSERT INTO users (auth_user_id, email, name, role) VALUES ($1, $2, $3, 'admin')

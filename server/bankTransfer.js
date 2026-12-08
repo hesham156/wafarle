@@ -21,7 +21,7 @@ import { HttpError, requireUser, currentCustomerId, priceCart, fulfillCart, wrap
 const KEY = 'bank_transfer';
 const FIELDS = ['bank_name', 'account_holder', 'iban', 'account_number', 'instructions'];
 const MAX_FIELD = 500;
-const MAX_RECEIPT_B64 = 1_400_000; // ≈ 1MB ملف
+const MAX_RECEIPT_B64 = 14_000_000; // ≈ 10 ميجا ملف (base64 يزيد الحجم نحو الثلث)
 const MIME_MAGIC = {
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8,
   'image/png': (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
@@ -41,7 +41,7 @@ async function loadSettings() {
 
 function validReceipt(r) {
   if (!r || typeof r.data !== 'string' || !MIME_MAGIC[r.mime]) throw new HttpError(400, 'أرفق إيصال التحويل (صورة JPG أو PNG أو WEBP أو ملف PDF)');
-  if (r.data.length > MAX_RECEIPT_B64) throw new HttpError(413, 'حجم الإيصال كبير، الحد الأقصى 1 ميجا');
+  if (r.data.length > MAX_RECEIPT_B64) throw new HttpError(413, 'حجم الإيصال كبير، الحد الأقصى 10 ميجا');
   if (!/^[A-Za-z0-9+/]+=*$/.test(r.data)) throw new HttpError(400, 'ملف الإيصال غير صالح');
   const buf = Buffer.from(r.data, 'base64');
   if (!buf.length || !MIME_MAGIC[r.mime](buf)) throw new HttpError(400, 'نوع ملف الإيصال لا يطابق محتواه');
