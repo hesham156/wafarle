@@ -25,7 +25,7 @@ const SITE = {
   ogImageWidth: 1200,
   ogImageHeight: 630,
   description:
-    'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) عبر حسابات مشتركة بأسعار أقل، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.',
+    'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) على حسابك الخاص وبسعر أوفر، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.',
 };
 
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/i;

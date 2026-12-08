@@ -9,7 +9,7 @@ export const SITE_URL = ((import.meta.env.VITE_SITE_URL as string | undefined) |
 
 export const HOME_TITLE = 'وفرلي | اشتراكات رقمية أصلية بأسعار أوفر';
 export const HOME_DESCRIPTION =
-  'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) عبر حسابات مشتركة بأسعار أقل، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.';
+  'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) على حسابك الخاص وبسعر أوفر، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.';
 export const SERVICES_TITLE = 'الاشتراكات والباقات والأسعار | وفرلي';
 export const SERVICES_DESCRIPTION =
   'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب.';
