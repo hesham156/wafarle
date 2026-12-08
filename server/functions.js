@@ -16,7 +16,11 @@ import { createAuthUser, normalizePhone, requireAdmin } from './auth.js';
  * الآن تُولَّد لكل حساب على حدة وتُعاد في نتيجة الإنشاء لتظهر للمدير.
  */
 function generateCustomerPassword() {
-  return `Wf${String(randomInt(0, 1000000)).padStart(6, '0')}`;
+  // 12 حرفاً من أبجدية واسعة (~65 بت): ستة أرقام وحدها (~20 بت) كانت قابلة للتخمين
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  let out = 'Wf';
+  for (let i = 0; i < 10; i += 1) out += alphabet[randomInt(0, alphabet.length)];
+  return out + String(randomInt(0, 10));
 }
 
 async function createCustomerAccounts(req, res) {

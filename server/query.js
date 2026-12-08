@@ -271,7 +271,9 @@ async function selectRows(db, ctx, body, nodes, extraFilterSql) {
   if (extraFilterSql) where.push(extraFilterSql(b.P));
   const p = b.selectParts(body.table, nodes, 't0', where);
   let sql = `SELECT ${p.cols.join(', ')} FROM ${p.from}` + (p.where.length ? ` WHERE ${p.where.join(' AND ')}` : '');
-  sql += body.orderSql ?? orderSql(body.table, 't0', body.order);
+  // لا يُلصق أي SQL قادم من الطلب: الترتيب يُبنى من body.order بعد التحقق من أسماء
+  // الأعمدة. (كان body.orderSql يُلصق كما هو، فيصل حقن SQL إلى أي زائر بلا تسجيل.)
+  sql += orderSql(body.table, 't0', body.order);
   if (Number.isInteger(body.limit)) sql += ` LIMIT ${Math.max(0, body.limit)}`;
   if (Number.isInteger(body.offset)) sql += ` OFFSET ${Math.max(0, body.offset)}`;
   const res = await db.query(sql, b.P.values);
@@ -393,7 +395,7 @@ async function runWrite(ctx, body, nodes) {
     if (body.returning) {
       if (deleted) data = deleted;
       else if (ids.length) {
-        data = await selectRows(client, ctx, { ...body, filters: [], orderSql: null, order: [], limit: undefined, offset: undefined },
+        data = await selectRows(client, ctx, { ...body, filters: [], order: [], limit: undefined, offset: undefined },
           nodes, (P) => `t0.id = ANY(${P.add(ids)})`);
         const pos = new Map(ids.map((id, i) => [id, i]));
         data.sort((a, b) => (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0));
