@@ -281,6 +281,10 @@ html.has-lenis {
 .hero-aurora {
   mix-blend-mode: screen;
   opacity: 0.55;
+  /* الهالة بتتقص عند آخر قسم الهيرو، فبنلاشيها قبل الحد بشوية عشان ميبقاش فيه خط قطع.
+     (التدرج اللي تحت بيغطي الحكاية على الشاشات الكبيرة بس، والموبايل كان بيفضل بخط.) */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 170px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 170px), transparent 100%);
 }
 .hero-aurora-blob {
   position: absolute;
