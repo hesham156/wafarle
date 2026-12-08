@@ -6,6 +6,10 @@ import Notifier from './components/ui/Notifier';
 import AuthPage from './components/Auth/AuthPage';
 import CustomerAuthPage from './components/Customer/CustomerAuthPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
+import NotFound from './components/ui/NotFound';
+
+// صفحات العميل التي تحتاج تسجيل دخول (لزائر يفتحها مباشرة → صفحة الدخول)
+const CUSTOMER_PAGES = new Set(['subscriptions', 'request-subscription', 'checkout', 'payment-success', 'invoices', 'profile']);
 import CustomerLayout from './components/Customer/CustomerLayout';
 import CustomerDashboard from './components/Customer/CustomerDashboard';
 import CustomerSubscriptions from './components/Customer/CustomerSubscriptions';
@@ -104,10 +108,14 @@ const AppContent: React.FC = () => {
 
   if (!user) {
     if (isAdmin) return <AuthPage />;
-    // زائر: الرئيسية العامة، أو صفحة الدخول/التسجيل
+    // زائر: الرئيسية والمتجر وروابط المنتجات متاحة بدون تسجيل
     if (currentPage === 'dashboard') return <LandingPage />;
+    if (currentPage === 'services' || currentPage === 'store') return <LandingPage section="plans" />;
+    if (currentPage.startsWith('p/')) return <LandingPage productId={currentPage.slice(2)} />;
     if (currentPage === 'signup') return <CustomerAuthPage initialMode="signup" />;
-    return <CustomerAuthPage initialMode="login" />;
+    // صفحات تحتاج حساباً → الدخول، وأي رابط آخر → «غير موجودة»
+    if (currentPage === 'login' || CUSTOMER_PAGES.has(currentPage)) return <CustomerAuthPage initialMode="login" />;
+    return <NotFound variant="dark" onHome={() => handlePageChange('dashboard')} />;
   } else if (isAdmin && userType === 'customer') {
     // عميل يحاول الوصول لصفحة الإدارة
     return <CustomerAuthPage />;
@@ -138,8 +146,14 @@ const AppContent: React.FC = () => {
         return <CustomerInvoices />;
       case 'profile':
         return <CustomerProfile />;
-      default:
+      // صفحة الدخول/التسجيل بعد تسجيل الدخول (لحظة التحويل) → اللوحة
+      case 'login':
+      case 'signup':
         return <CustomerDashboard onPageChange={handlePageChange} />;
+      default:
+        // رابط منتج مشارَك → المتجر
+        if (currentPage.startsWith('p/')) return <ServicesPage onPageChange={handlePageChange} />;
+        return <NotFound onHome={() => handlePageChange('dashboard')} homeLabel="العودة للوحة التحكم" />;
     }
   };
 
@@ -172,7 +186,7 @@ const AppContent: React.FC = () => {
       case 'api':
         return <ApiPage />;
       default:
-        return <Dashboard />;
+        return <NotFound onHome={() => handlePageChange('dashboard')} homeLabel="العودة للوحة المراقبة" />;
     }
   };
 

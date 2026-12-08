@@ -4,6 +4,7 @@
  * ثم تطلب منه تنفيذ الدفع والتحقق منه.
  */
 import { apiRequest } from './supabase';
+import { contactTextLines } from './contact';
 
 export interface CartLine {
   pricing_tier_id: string;
@@ -72,8 +73,7 @@ ${link.url}
 ✅ دفع آمن ومحمي عبر PayPal
 ⚡ تفعيل فوري للخدمة بعد الدفع
 
-📞 للاستفسار: +966123456789
-📧 البريد: team@wafarle.com
+${contactTextLines()}
 
 شكراً لتعاملكم معنا 🙏
     `.trim();

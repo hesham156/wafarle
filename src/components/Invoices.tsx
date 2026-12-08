@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Search, Download, Eye, DollarSign, Calendar, AlertTriangle, Loader2, Edit, Trash2, Link, Copy, Check } from 'lucide-react';
 import { useInvoices, useSubscriptions, useCustomers } from '../hooks/useSupabase';
 import { generatePaymentMessage } from '../lib/paypal';
+import { contactTextLines, invoiceContactLine } from '../lib/contact';
 import { Invoice, Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
 
@@ -177,11 +178,9 @@ const Invoices: React.FC = () => {
 
  نود تذكيرك بفاتورة رقم #${invoiceNumber} بمبلغ ${amount.toFixed(2)} ريال سعودي.
 
- للدفع، يرجى التواصل معنا:
- 📧 team@wafarle.com
- 📱 +966542130017
- 💬 واتساب: +966542130017
-
+ ${contactTextLines() ? `للدفع أو الاستفسار:
+${contactTextLines()}
+` : ''}
  شكراً لك على ثقتك بنا.
 
  مع أطيب التحيات،
@@ -643,7 +642,7 @@ const Invoices: React.FC = () => {
           
                      <div class="footer">
              <p>شكراً لثقتكم في خدماتنا</p>
-             <p>للاستفسارات: info@wafarle.com | هاتف: +966542130017</p>
+             ${invoiceContactLine() ? `<p>${invoiceContactLine()}</p>` : ''}
            </div>
           
           <div class="actions no-print">
@@ -1321,9 +1320,7 @@ const Invoices: React.FC = () => {
                              {/* Footer */}
                <div className="bg-gray-50 rounded-lg p-6 text-center">
                  <p className="text-gray-600 mb-2">شكراً لثقتكم في خدماتنا</p>
-                 <p className="text-sm text-gray-500">
-                   للاستفسارات: info@wafarle.com | هاتف: +966542130017
-                 </p>
+                 {invoiceContactLine() && <p className="text-sm text-gray-500">{invoiceContactLine()}</p>}
                </div>
             </div>
 

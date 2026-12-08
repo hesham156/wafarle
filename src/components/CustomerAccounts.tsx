@@ -18,6 +18,8 @@ import {
 import { useCustomers } from '../hooks/useSupabase';
 import { supabase } from '../lib/supabase';
 import { toast, confirmDialog } from '../lib/toast';
+import Ltr from './ui/Ltr';
+import { contactTextLines } from '../lib/contact';
 
 const CustomerAccounts: React.FC = () => {
   const { customers, loading: customersLoading, error: customersError } = useCustomers();
@@ -114,8 +116,7 @@ ${window.location.origin}
 - رقم الهاتف هو اسم المستخدم الخاص بك
 - يمكنك تغيير كلمة المرور من الملف الشخصي
 
-📞 للدعم: +966123456789
-📧 البريد: support@wafarle.com
+${contactTextLines()}
     `;
 
     try {
@@ -351,7 +352,7 @@ ${window.location.origin}
                         <User className="w-5 h-5 text-gray-400 ml-3" />
                         <div>
                           <div className="text-sm font-medium text-gray-900">{customer.name}</div>
-                          <div className="text-sm text-gray-500">{customer.phone}</div>
+                          <div className="text-sm text-gray-500"><Ltr>{customer.phone}</Ltr></div>
                         </div>
                       </div>
                     </td>

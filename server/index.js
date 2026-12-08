@@ -9,6 +9,7 @@ import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
 import { registerPaymentRoutes } from './payments.js';
 import { rateLimit } from './rateLimit.js';
+import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { applySchema, describeDatabaseUrl } from './db/migrate.js';
 
 const app = express();
@@ -40,6 +41,7 @@ app.post('/api/auth/signup', rateLimit({ windowMs: 60 * 60 * 1000, max: Math.max
 registerAuthRoutes(app);
 registerFunctionRoutes(app);
 registerPaymentRoutes(app);
+registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
 app.post('/api/rest', async (req, res, next) => {
@@ -60,11 +62,8 @@ if (fs.existsSync(path.join(distDir, 'index.html'))) {
   // ملفات assets تحمل بصمة في اسمها → تخزين طويل
   app.use('/assets', express.static(path.join(distDir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
   app.use(express.static(distDir, { index: false, maxAge: '1h' }));
-  // كل المسارات الأخرى (/، /login، /admin/...) تفتح التطبيق
-  app.get('*', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-cache');
-    res.sendFile(path.join(distDir, 'index.html'));
-  });
+  // كل المسارات الأخرى تفتح التطبيق: 200 للمعروفة، 404 لغيرها، وبيانات المنتج لروابط /p/:id
+  app.get('*', createSpaHandler(distDir));
 }
 
 // أخطاء موحّدة بصيغة PostgREST: { message, code, details, hint }

@@ -34,10 +34,21 @@
 | `VITE_PAYPAL_CLIENT_ID` | Client ID من PayPal | يُدمج في الواجهة وقت البناء (ليس سراً) |
 | `PAYPAL_CLIENT_SECRET` | السر **الجديد** من PayPal | **سري**. لا تستخدم القديم — كان مكشوفاً |
 | `PAYPAL_MODE` | `sandbox` للتجربة، ثم `live` | يجب أن يطابق نوع Client ID والسر |
+| `VITE_SUPPORT_EMAIL` | بريد الدعم الحقيقي | يظهر في الموقع. إن تُرك فارغاً لا يُعرض |
+| `VITE_SUPPORT_PHONE` | رقم الدعم الحقيقي | بالصيغة التي تريد عرضها، مثل `+966 5X XXX XXXX` |
+| `VITE_SUPPORT_WHATSAPP` | رقم واتساب بصيغة دولية بدون `+` | مثل `9665XXXXXXXX` — يظهر زر واتساب |
 | `RESEND_API_KEY` | اختياري | لتنبيهات انتهاء الاشتراكات بالبريد |
 | `APP_URL` | اختياري | فقط عند استخدام نطاق خاص (مثل `https://wafarle.com`). بدونه يُستخدم نطاق Railway تلقائياً |
 
-> تغيير `VITE_PAYPAL_CLIENT_ID` يحتاج إعادة بناء (Redeploy)، لأنه يُدمج في ملفات الواجهة.
+> تغيير أي متغير يبدأ بـ `VITE_` يحتاج إعادة بناء (Redeploy)، لأنه يُدمج في ملفات الواجهة.
+
+### حذف حساب مستخدم (مثل حساب تجريبي)
+من داخل الخدمة (`railway ssh` ثم `cd /app`):
+```bash
+node server/scripts/delete-user.js 0500000000          # معاينة فقط
+node server/scripts/delete-user.js 0500000000 --yes    # الحذف الفعلي
+```
+يحذف حساب الدخول وسجل العميل واشتراكاته وفواتيره. يرفض حذف حسابات المدراء.
 
 ### 4) النطاق
 خدمة الموقع → **Settings** → **Networking** → **Generate Domain**.

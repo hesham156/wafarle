@@ -19,6 +19,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { cartActions } from '../../hooks/useCart';
 import { createCheckoutOrder, capturePayPalOrder, quoteCart, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
+import Ltr from '../ui/Ltr';
 
 interface CartItem {
   product_id: string;
@@ -413,13 +414,13 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 {customerInfo.email && (
                   <div>
                     <span className="font-medium text-green-700">البريد الإلكتروني:</span>
-                    <span className="text-green-800 mr-2">{customerInfo.email}</span>
+                    <span className="text-green-800 mr-2"><Ltr>{customerInfo.email}</Ltr></span>
                   </div>
                 )}
                 {customerInfo.phone && (
                   <div>
                     <span className="font-medium text-green-700">رقم الهاتف:</span>
-                    <span className="text-green-800 mr-2">{customerInfo.phone}</span>
+                    <span className="text-green-800 mr-2"><Ltr>{customerInfo.phone}</Ltr></span>
                   </div>
                 )}
                 {customerInfo.address && (
