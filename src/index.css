@@ -112,3 +112,79 @@
     }
   }
 }
+
+/* ============ حركة الصفحة الرئيسية (CSS فقط، بدون مكتبات) ============ */
+
+/* ظهور تدريجي عند الوصول للعنصر بالتمرير — يفعّله Reveal.tsx */
+@layer utilities {
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition: opacity 0.7s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .reveal-zoom {
+    transform: scale(0.965);
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+  /* رفع البطاقة قليلاً عند المرور عليها */
+  .hover-lift {
+    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease,
+      background-color 0.35s ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-4px);
+  }
+}
+
+/* دخول محتوى البانر الرئيسي عند تحميل الصفحة */
+@keyframes hero-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: none; }
+}
+.hero-in {
+  animation: hero-in 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* فتح/إغلاق إجابة السؤال الشائع بسلاسة */
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s ease;
+}
+.faq-answer.open {
+  grid-template-rows: 1fr;
+}
+.faq-answer > div {
+  overflow: hidden;
+}
+
+/* ظهور نافذة المنتج */
+@keyframes modal-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.modal-in {
+  animation: modal-in 0.22s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-zoom {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .hover-lift:hover {
+    transform: none;
+  }
+  .hero-in,
+  .modal-in {
+    animation: none !important;
+  }
+  .faq-answer {
+    transition: none;
+  }
+}
