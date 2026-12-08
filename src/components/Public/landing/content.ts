@@ -25,25 +25,61 @@ export const IMAGES = {
   faqGlow: img('faq-glow.svg'),
 };
 
-/** صور ثلاثية الأبعاد للخدمات، تُطابق مع المنتجات بالاسم */
-const SERVICE_ART: { match: RegExp; icon: string; bg: string }[] = [
-  { match: /chat\s*-?\s*gpt|شات\s*جي|openai/i, icon: img('featured-chatgpt.webp'), bg: img('featured-chatgpt-bg.webp') },
-  { match: /gemini|جيمن/i, icon: img('featured-gemini.webp'), bg: img('featured-gemini-bg.webp') },
-  { match: /youtube|يوتيوب/i, icon: img('featured-youtube.webp'), bg: img('featured-youtube-bg.webp') },
-  { match: /adobe|أدوب|ادوب/i, icon: img('featured-adobe.webp'), bg: img('featured-adobe-bg.webp') },
-];
-
-export function serviceArt(productName: string) {
-  return SERVICE_ART.find((s) => s.match.test(productName)) || null;
+export interface ServiceArt {
+  /** مفتاح ثابت للخدمة، يُستخدم لترتيب الكروت المميزة */
+  key: string;
+  /** الاسم المختصر كما يظهر على الكارت */
+  title: string;
+  /** سطر تعريفي قصير يظهر تحت الاسم */
+  text: string;
+  match: RegExp;
+  icon: string;
+  bg: string;
 }
 
-/** الكروت المميزة (قسم «الاشتراكات المتوفرة») بنفس ترتيب التصميم */
-export const FEATURED = [
-  { key: 'chatgpt', title: 'شات جي بي تي', search: 'gpt', text: 'خلّي أفكارك ومهامك اليومية أسهل مع أدوات الذكاء الاصطناعي.' },
-  { key: 'youtube', title: 'يوتيوب بريميوم', search: 'youtube', text: 'استمتع بتجربة مشاهدة مميزة واكتشف تفاصيل الباقة المناسبة لك.' },
-  { key: 'adobe', title: 'أدوبـــي', search: 'adobe', text: 'أدوات احترافية لرحلة تصميم وإبداع من أول فكرة لآخر تفصيلة.' },
-  { key: 'gemini', title: 'جيمنـــاي', search: 'gemini', text: 'اكتشف مساعدك الذكي لأفكارك ومشاريعك ومهامك المختلفة.' },
-].map((f) => ({ ...f, art: SERVICE_ART.find((s) => s.match.test(f.key))! }));
+/** صور ثلاثية الأبعاد للخدمات، تُطابق مع المنتجات بالاسم */
+const SERVICE_ART: ServiceArt[] = [
+  {
+    key: 'chatgpt',
+    title: 'شات جي بي تي',
+    text: 'خلّي أفكارك ومهامك اليومية أسهل مع أدوات الذكاء الاصطناعي.',
+    match: /chat\s*-?\s*gpt|شات\s*جي|openai/i,
+    icon: img('featured-chatgpt.webp'),
+    bg: img('featured-chatgpt-bg.webp'),
+  },
+  {
+    key: 'adobe',
+    title: 'أدوبـــي',
+    text: 'أدوات احترافية لرحلة تصميم وإبداع من أول فكرة لآخر تفصيلة.',
+    match: /adobe|أدوب|ادوب/i,
+    icon: img('featured-adobe.webp'),
+    bg: img('featured-adobe-bg.webp'),
+  },
+  {
+    key: 'gemini',
+    title: 'جيمنـــاي',
+    text: 'اكتشف مساعدك الذكي لأفكارك ومشاريعك ومهامك المختلفة.',
+    match: /gemini|جيمن/i,
+    icon: img('featured-gemini.webp'),
+    bg: img('featured-gemini-bg.webp'),
+  },
+  {
+    key: 'youtube',
+    title: 'يوتيوب بريميوم',
+    text: 'استمتع بتجربة مشاهدة مميزة واكتشف تفاصيل الباقة المناسبة لك.',
+    match: /youtube|يوتيوب/i,
+    icon: img('featured-youtube.webp'),
+    bg: img('featured-youtube-bg.webp'),
+  },
+];
+
+/** ترتيب ظهور الخدمات المميزة في الصفحة الرئيسية */
+export const FEATURED_ORDER = SERVICE_ART.map((s) => s.key);
+
+/** صورة الخدمة المناسبة لاسم منتج، أو null إن لم تكن له صورة جاهزة */
+export function serviceArt(productName: string): ServiceArt | null {
+  return SERVICE_ART.find((s) => s.match.test(productName)) || null;
+}
 
 export const FEATURES = [
   { icon: img('feature-icon-delivery.svg'), title: 'توصيل سريع وفوري', text: 'احصل على تفاصيل اشتراكك بسرعة بعد إتمام طلبك، حتى تتمكن من بدء استخدام خدمتك دون انتظار غير ضروري.' },

@@ -6,7 +6,7 @@ import Logo from './landing/Logo';
 import ProductCard from './landing/ProductCard';
 import ProductModal from './landing/ProductModal';
 import Reveal from './landing/Reveal';
-import { IMAGES, FEATURED, FEATURES, STEPS } from './landing/content';
+import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
 import SupportContact from '../ui/SupportContact';
 import { toast } from '../../lib/toast';
 import type { Product, Tier } from './landing/types';
@@ -189,6 +189,26 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   const allShown = useMemo(() => products.filter(matches), [products, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const designProducts = useMemo(() => products.filter((p) => p.category === 'design'), [products]);
   const aiProducts = useMemo(() => products.filter((p) => p.category === 'ai'), [products]);
+  // الكروت المميزة تُبنى من المنتجات المعروضة فعلاً، فلا يُعلن عن خدمة غير متاحة للبيع
+  const featured = useMemo(() => {
+    const rank = (key: string) => {
+      const i = FEATURED_ORDER.indexOf(key);
+      return i === -1 ? FEATURED_ORDER.length : i;
+    };
+    return products
+      .flatMap((product) => {
+        const art = serviceArt(product.name);
+        return art ? [{ product, art }] : [];
+      })
+      .sort((a, b) => rank(a.art.key) - rank(b.art.key))
+      .slice(0, 4);
+  }, [products]);
+  const featuredSub =
+    featured.length === 1
+      ? 'خدمة مميزة واحدة. اكتشف تفاصيلها.'
+      : featured.length === 2
+        ? 'خدمتان مميزتان. اكتشف تفاصيل كل اشتراك.'
+        : `${featured.length} خدمات مميزة. اكتشف تفاصيل كل اشتراك.`;
 
   const subscribe = (product: Product, tier: Tier) => {
     cartActions.add({
@@ -204,15 +224,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   };
 
   /** «عرض الاشتراك» في الكروت المميزة: يفتح المنتج المطابق، وإلا يبحث عنه في القائمة */
-  const openFeatured = (search: string) => {
-    const p = products.find((x) => x.name.toLowerCase().includes(search) || (x.name + ' ' + x.description).toLowerCase().includes(search));
-    if (p) openProductModal(p);
-    else {
-      setQuery(search);
-      scrollToId('plans');
-    }
-  };
-
   const productNames = products.map((p) => p.name);
   const faqs = [
     {
@@ -419,30 +430,33 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           </div>
         </Banner>
 
-        {/* ===== الاشتراكات المتوفرة (كروت مميزة) ===== */}
+        {/* ===== الاشتراكات المتوفرة (كروت مميزة، من المنتجات المعروضة) ===== */}
+        {featured.length > 0 && (
         <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 lg:pt-24">
           <Reveal className="lg:pr-[3%]">
-            <SectionTitle align="start" kicker="الاشتراكات المتوفرة" title="اختار الاشتراك اللي يناسبك" sub="أربع خدمات مميزة. اكتشف تفاصيل كل اشتراك." />
+            <SectionTitle align="start" kicker="الاشتراكات المتوفرة" title="اختار الاشتراك اللي يناسبك" sub={featuredSub} />
           </Reveal>
           <div className="mt-10 grid md:grid-cols-2 gap-5 lg:gap-6">
-            {FEATURED.map((f, i) => (
-              <Reveal key={f.key} delay={i * 80} zoom>
-              <article className="hover-lift group relative overflow-hidden rounded-[18px] border border-white/60 bg-navy-800 shadow-[inset_4px_4px_4px_0_rgba(255,255,255,0.13)] min-h-[230px] lg:h-[337px] flex items-center hover:border-mint/70 hover:shadow-[0_26px_60px_-28px_rgba(56,223,174,0.55)]">
-                <div className="relative flex-1 p-6 lg:pr-12 text-right z-10">
-                  <h3 className="text-2xl lg:text-[32px] leading-tight">{f.title}</h3>
-                  <p className="mt-3 text-[#8f8f96] text-sm lg:text-base leading-[1.35] max-w-[330px] font-sans">{f.text}</p>
-                  <MintButton size="sm" className="mt-5 lg:mt-7 w-[171px]" onClick={() => openFeatured(f.search)}>عرض الاشتراك</MintButton>
+            {featured.map((f, i) => (
+              <Reveal key={f.product.id} delay={i * 80} zoom>
+              {/* الارتفاع ثابت على كل المقاسات حتى يتحسب ارتفاع عمود الصورة صح على الموبايل */}
+              <article className="hover-lift group relative overflow-hidden rounded-[18px] border border-white/60 bg-navy-800 shadow-[inset_4px_4px_4px_0_rgba(255,255,255,0.13)] h-[236px] sm:h-[260px] lg:h-[337px] flex items-center hover:border-mint/70 hover:shadow-[0_26px_60px_-28px_rgba(56,223,174,0.55)]">
+                <div className="relative flex-1 min-w-0 p-5 sm:p-6 lg:pr-12 text-right z-10">
+                  <h3 className="text-[22px] sm:text-2xl lg:text-[32px] leading-tight">{f.art.title}</h3>
+                  <p className="mt-3 text-[#8f8f96] text-sm lg:text-base leading-[1.35] max-w-[330px] font-sans">{f.art.text}</p>
+                  <MintButton size="sm" className="mt-4 sm:mt-5 lg:mt-7 w-[171px]" onClick={() => openProductModal(f.product)}>عرض الاشتراك</MintButton>
                 </div>
-                <div className="relative w-[42%] lg:w-[300px] h-full self-stretch shrink-0" aria-hidden="true">
-                  <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
+                <div className="relative w-[38%] sm:w-[40%] lg:w-[300px] self-stretch shrink-0" aria-hidden="true">
+                  <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[220%] lg:w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
                   <img src={f.art.bg} alt="" loading="lazy" className="absolute top-[8%] left-[45%] w-[95%] opacity-20 rotate-[12deg]" />
-                  <img src={f.art.icon} alt="" loading="lazy" className="absolute top-1/2 left-1/2 w-[85%] lg:w-[250px] -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl transition-transform duration-500 group-hover:scale-105" />
+                  <img src={f.art.icon} alt="" loading="lazy" className="absolute top-1/2 left-1/2 w-[80%] lg:w-[250px] -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl transition-transform duration-500 group-hover:scale-105" />
                 </div>
               </article>
               </Reveal>
             ))}
           </div>
         </section>
+        )}
 
         {/* ===== كل الاشتراكات (من قاعدة البيانات) ===== */}
         <section id="plans" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 lg:pt-20 scroll-mt-24">
@@ -624,11 +638,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <h2 className="text-3xl lg:text-[44px] leading-[1.5]">هل أنت مستعد للبدء؟</h2>
               <p className="text-base lg:text-xl font-sans">اختر اشتراكك المفضل واستمتع بمزيد من الفوائد اليوم.</p>
             </div>
-            <div className="flex items-center gap-3 lg:-my-16" aria-hidden="true">
-              {FEATURED.map((f, i) => (
-                <img key={f.key} src={f.art.icon} alt="" loading="lazy" className={`w-16 sm:w-20 lg:w-28 drop-shadow-xl ${i % 2 ? 'lg:-translate-y-6' : 'lg:translate-y-4'}`} />
-              ))}
-            </div>
+            {featured.length > 0 && (
+              <div className="flex items-center gap-3 lg:-my-16" aria-hidden="true">
+                {featured.map((f, i) => (
+                  <img key={f.product.id} src={f.art.icon} alt="" loading="lazy" className={`w-16 sm:w-20 lg:w-28 drop-shadow-xl ${i % 2 ? 'lg:-translate-y-6' : 'lg:translate-y-4'}`} />
+                ))}
+              </div>
+            )}
             <button onClick={() => navigate('/signup')} className="shrink-0 px-7 py-3 rounded-xl bg-navy text-white text-lg transition-all duration-300 hover:bg-navy-800 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-12px_rgba(4,24,58,0.7)]">
               أنشئ حسابك
             </button>
