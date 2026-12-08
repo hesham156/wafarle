@@ -529,7 +529,9 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
 
               {/* Pricing Tiers */}
               <div>
-                <h3 className="text-xl font-bold text-white mb-6 text-center">💎 اختر الباقة المناسبة لك</h3>
+                {selectedProduct.pricing_tiers?.length ? (
+                  <h3 className="text-xl font-bold text-white mb-6 text-center">💎 اختر الباقة المناسبة لك</h3>
+                ) : null}
                 {!selectedProduct.pricing_tiers?.length && (
                   <div className="text-center bg-navy p-8 rounded-xl border border-white/10">
                     <p className="text-white/70 mb-4">لا توجد باقات متاحة لهذه الخدمة حالياً</p>
