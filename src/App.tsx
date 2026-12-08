@@ -6,6 +6,7 @@ import Notifier from './components/ui/Notifier';
 import AuthPage from './components/Auth/AuthPage';
 import CustomerAuthPage from './components/Customer/CustomerAuthPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
+import LegalPage, { LEGAL_KEYS } from './components/Public/LegalPage';
 import NotFound from './components/ui/NotFound';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, SERVICES_TITLE, SERVICES_DESCRIPTION, NOT_FOUND_TITLE } from './lib/seo';
 
@@ -148,6 +149,10 @@ const AppContent: React.FC = () => {
       </div>
     );
   }
+
+  // الصفحات القانونية عامة: تفتح للزائر والعميل والمدير بدون تسجيل
+  const legalPage = LEGAL_KEYS[currentPage];
+  if (legalPage) return <LegalPage page={legalPage} />;
 
   if (!user) {
     if (isAdmin) return <AuthPage />;

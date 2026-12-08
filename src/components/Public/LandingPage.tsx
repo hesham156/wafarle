@@ -681,6 +681,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           </div>
         </div>
         <div className="border-t border-white/5 py-5 text-center text-xs text-white/50 font-sans">
+          <div className="mb-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <button onClick={() => navigate('/terms')} className="hover:text-white">الشروط والأحكام</button>
+            <span aria-hidden="true">·</span>
+            <button onClick={() => navigate('/privacy')} className="hover:text-white">سياسة الخصوصية</button>
+            <span aria-hidden="true">·</span>
+            <button onClick={() => navigate('/refund')} className="hover:text-white">سياسة الاسترجاع</button>
+          </div>
           © {new Date().getFullYear()} وفرلي. جميع الحقوق محفوظة
         </div>
       </footer>

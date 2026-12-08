@@ -85,6 +85,25 @@ const PUBLIC_PAGES = {
     changefreq: 'daily',
     priority: '0.9',
   },
+  '/terms': {
+    title: 'الشروط والأحكام | وفرلي',
+    description:
+      'شروط استخدام وفرلي وشراء الاشتراكات الرقمية: الأسعار بالريال السعودي، التفعيل اليدوي بعد الدفع، والاسترجاع.',
+    changefreq: 'monthly',
+    priority: '0.3',
+  },
+  '/privacy': {
+    title: 'سياسة الخصوصية | وفرلي',
+    description: 'إيه البيانات اللي بنجمعها في وفرلي، وليه، ومين بيشوفها، وإزاي تطلب حذفها.',
+    changefreq: 'monthly',
+    priority: '0.3',
+  },
+  '/refund': {
+    title: 'سياسة الاسترجاع والإلغاء | وفرلي',
+    description: 'متى تقدر تلغي طلبك أو تسترجع مبلغك في وفرلي، قبل التفعيل وبعده.',
+    changefreq: 'monthly',
+    priority: '0.3',
+  },
   '/store': {
     title: 'الاشتراكات والباقات والأسعار | وفرلي',
     description:
@@ -111,7 +130,7 @@ const NOT_FOUND = { title: 'الصفحة غير موجودة | وفرلي', desc
 
 const ROUTES = [
   /^\/$/,
-  /^\/(login|signup|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile)$/,
+  /^\/(login|signup|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile|terms|privacy|refund)$/,
   /^\/admin(\/[\w-]*)?$/,
 ];
 const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;

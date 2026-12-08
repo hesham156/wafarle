@@ -52,6 +52,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // الموافقة على الشروط وسياسة الاسترجاع شرط قبل الدفع
+  const [termsAccepted, setTermsAccepted] = useState(false);
   
   const [customerForm, setCustomerForm] = useState({
     name: '',
@@ -615,6 +617,31 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             </ul>
           </div>
 
+          {/* الموافقة على الشروط */}
+          <div className="bg-navy-800 border border-white/20 rounded-lg p-4 mb-6">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-1 w-4 h-4 accent-mint shrink-0"
+              />
+              <span className="text-sm text-white/85 leading-6">
+                أوافق على الشروط والأحكام وسياسة الاسترجاع، وأقر بأن الاشتراك يُفعّل يدويًا بعد تأكيد الدفع.
+              </span>
+            </label>
+            <p className="text-sm mt-2 mr-7">
+              <button type="button" onClick={() => onPageChange('terms')} className="text-mint underline">الشروط والأحكام</button>
+              <span className="text-white/40"> · </span>
+              <button type="button" onClick={() => onPageChange('refund')} className="text-mint underline">سياسة الاسترجاع</button>
+              <span className="text-white/40"> · </span>
+              <button type="button" onClick={() => onPageChange('privacy')} className="text-mint underline">سياسة الخصوصية</button>
+            </p>
+            {!termsAccepted && (
+              <p className="text-sm text-amber-300 mt-2 mr-7">لازم توافق على الشروط قبل الدفع.</p>
+            )}
+          </div>
+
           {/* PayPal Payment */}
           <div className="mb-6">
             {isPending && (
@@ -624,7 +651,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
               </div>
             )}
             
-            {!isPending && (
+            {!isPending && termsAccepted && (
               <PayPalButtons
                 forceReRender={[getCartTotal().toFixed(2)]}
                 style={{
