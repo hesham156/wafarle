@@ -48,7 +48,7 @@ const ProductModal: React.FC<{
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="product-title">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-navy-800 border border-white/20 rounded-t-3xl sm:rounded-3xl shadow-2xl text-white">
+      <div className="modal-in relative w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-navy-800 border border-white/20 rounded-t-3xl sm:rounded-3xl shadow-2xl text-white">
         <div className="absolute top-4 left-4 z-10 flex gap-2">
           <button
             ref={closeRef}
@@ -97,7 +97,7 @@ const ProductModal: React.FC<{
             return (
               <div
                 key={t.id}
-                className={`flex items-center justify-between gap-3 rounded-2xl border p-4 ${t.is_recommended ? 'border-mint/60 bg-mint/5' : 'border-white/15 bg-navy/40'}`}
+                className={`hover-lift flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors hover:border-mint/50 ${t.is_recommended ? 'border-mint/60 bg-mint/5' : 'border-white/15 bg-navy/40 hover:bg-navy/60'}`}
               >
                 <div className="min-w-0">
                   <p className="font-semibold flex items-center gap-2">
@@ -114,7 +114,7 @@ const ProductModal: React.FC<{
                   <button
                     onClick={() => onSubscribe(product, t)}
                     disabled={!available}
-                    className="px-4 py-2 rounded-xl bg-mint text-navy font-semibold text-sm hover:bg-mint-500 disabled:bg-white/10 disabled:text-white/40"
+                    className="px-4 py-2 rounded-xl bg-mint text-navy font-semibold text-sm transition-all duration-200 hover:bg-mint-500 hover:shadow-[0_8px_20px_-8px_rgba(56,223,174,0.8)] disabled:bg-white/10 disabled:text-white/40 disabled:shadow-none"
                     aria-label={available ? `اشترك في ${product.name} — ${t.name}` : `${product.name} غير متاح حالياً`}
                   >
                     {available ? 'اشترك' : 'مكتمل'}
