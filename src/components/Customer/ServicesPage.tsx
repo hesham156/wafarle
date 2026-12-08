@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { matchesSearch } from '../../lib/search';
 import { useCart } from '../../hooks/useCart';
 import { toast } from '../../lib/toast';
 import { writtenFeatures } from '../../lib/features';
@@ -136,10 +137,9 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   };
 
   const filteredProducts = products.filter(product => {
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         product.description.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesTerm = matchesSearch(product, searchTerm);
     const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
-    return matchesSearch && matchesCategory;
+    return matchesTerm && matchesCategory;
   });
 
   const sortedProducts = [...filteredProducts].sort((a, b) => {
@@ -247,7 +247,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 placeholder="ابحث عن الخدمة المناسبة..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint text-lg"
+                className="w-full pl-4 pr-12 py-3 bg-navy text-white placeholder:text-white/60 border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint text-lg"
               />
             </div>
           </div>

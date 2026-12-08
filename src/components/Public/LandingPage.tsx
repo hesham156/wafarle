@@ -11,6 +11,7 @@ import SupportContact from '../ui/SupportContact';
 import { toast } from '../../lib/toast';
 import type { Product, Tier } from './landing/types';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
+import { matchesSearch } from '../../lib/search';
 
 /** تنقل داخل التطبيق بدون إعادة تحميل (App يستمع لـ popstate) */
 export function navigate(path: string) {
@@ -182,11 +183,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
     }
   }, [loading, productId, section]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const matches = (p: Product) => {
-    const q = query.trim().toLowerCase();
-    return !q || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
-  };
-  const allShown = useMemo(() => products.filter(matches), [products, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allShown = useMemo(() => products.filter((p) => matchesSearch(p, query)), [products, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const designProducts = useMemo(() => products.filter((p) => p.category === 'design'), [products]);
   const aiProducts = useMemo(() => products.filter((p) => p.category === 'ai'), [products]);
   // الكروت المميزة تُبنى من المنتجات المعروضة فعلاً، فلا يُعلن عن خدمة غير متاحة للبيع
