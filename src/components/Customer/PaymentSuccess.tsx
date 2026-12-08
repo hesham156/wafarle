@@ -159,7 +159,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
 
         {/* Processing Message */}
         {processing && (
-          <div className="bg-navy-800 border border-white/10 rounded-lg p-4 mb-6">
+          <div className="bg-navy-800 border border-white/20 rounded-lg p-4 mb-6">
             <div className="flex items-center justify-center">
               <Loader2 className="w-5 h-5 animate-spin text-mint ml-2" />
               <span className="text-white">جاري تفعيل اشتراكاتك...</span>
@@ -168,7 +168,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
         )}
 
         {/* Next Steps */}
-        <div className="bg-navy-800 border border-white/10 rounded-lg p-6 mb-8">
+        <div className="bg-navy-800 border border-white/20 rounded-lg p-6 mb-8">
           <h3 className="text-lg font-semibold text-white mb-4">الخطوات التالية</h3>
           <ul className="text-white space-y-2 text-right">
             <li className="flex items-center">
@@ -180,7 +180,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
               ستتلقى فواتير مدفوعة على بريدك الإلكتروني
             </li>
             <li className="flex items-center">
-              <Package className="w-5 h-5 text-purple-600 ml-2" />
+              <Package className="w-5 h-5 text-mint ml-2" />
               يمكنك إدارة اشتراكاتك من لوحة التحكم
             </li>
             <li className="flex items-center">

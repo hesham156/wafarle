@@ -324,7 +324,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   return (
     <div className="space-y-6">
       {/* Progress Steps */}
-      <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
+      <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-6">
         <div className="flex items-center justify-between">
           <div className={`flex items-center ${step === 'review' ? 'text-mint' : 'text-white/45'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-3 ${
@@ -366,7 +366,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
       {/* Step 1: Review Order */}
       {step === 'review' && (
-        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-6">
           <h2 className="text-xl font-bold text-white mb-6">مراجعة طلبك</h2>
           
           {/* Cart Items */}
@@ -388,12 +388,12 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
               ))}
             </div>
             
-            <div className="bg-mint/10 p-4 rounded-lg mt-4">
+            <div className="bg-navy-700 border border-mint/30 p-4 rounded-lg mt-4">
               <div className="flex justify-between items-center text-lg font-bold">
-                <span>الإجمالي:</span>
+                <span className="text-white">الإجمالي:</span>
                 <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
               </div>
-              <p className="text-sm text-mint mt-1">
+              <p className="text-sm text-white/80 mt-1">
                 (${convertSARToUSD(getCartTotal()).toFixed(2)} دولار أمريكي)
               </p>
             </div>
@@ -468,10 +468,10 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
       {/* Step 2: Customer Information */}
       {step === 'customer' && (
-        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-6">
           <h2 className="text-xl font-bold text-white mb-6">بيانات العميل</h2>
           
-          <div className="bg-navy-800 border border-white/10 rounded-lg p-4 mb-6">
+          <div className="bg-navy-800 border border-white/20 rounded-lg p-4 mb-6">
             <div className="flex items-center">
               <User className="w-5 h-5 text-mint ml-2" />
               <span className="text-white text-sm">
@@ -492,7 +492,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   required
                   value={customerForm.name}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                  className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="أحمد محمد"
                 />
               </div>
@@ -508,7 +508,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   type="email"
                   value={customerForm.email}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, email: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                  className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="example@domain.com"
                 />
               </div>
@@ -525,7 +525,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   required
                   value={customerForm.phone}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, phone: e.target.value }))}
-                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                  className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="+966501234567"
                 />
               </div>
@@ -541,7 +541,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   value={customerForm.address}
                   onChange={(e) => setCustomerForm(prev => ({ ...prev, address: e.target.value }))}
                   rows={3}
-                  className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
+                  className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-lg focus:outline-none focus:ring-2 focus:ring-mint"
                   placeholder="الرياض، المملكة العربية السعودية"
                 />
               </div>
@@ -577,7 +577,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
       {/* Step 3: Payment */}
       {step === 'payment' && (
-        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/10 p-6">
+        <div className="bg-navy-800 rounded-lg shadow-sm border border-white/20 p-6">
           <h2 className="text-xl font-bold text-white mb-6">الدفع الآمن</h2>
           
           {/* Order Summary */}
@@ -591,7 +591,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 </div>
               ))}
             </div>
-            <div className="border-t border-white/10 mt-3 pt-3 flex justify-between font-bold">
+            <div className="border-t border-white/20 mt-3 pt-3 flex justify-between font-bold">
               <span>الإجمالي:</span>
               <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
             </div>
@@ -619,7 +619,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           <div className="mb-6">
             {isPending && (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+                <Loader2 className="w-8 h-8 animate-spin text-mint-500" />
                 <span className="mr-2 text-white/70">جاري تحميل خيارات الدفع...</span>
               </div>
             )}

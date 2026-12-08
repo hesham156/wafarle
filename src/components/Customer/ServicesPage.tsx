@@ -224,7 +224,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               </div>
             </div>
             <div className="hidden md:block">
-              <Package className="w-32 h-32 text-blue-200 opacity-50" />
+              <Package className="w-32 h-32 text-white/70 opacity-50" />
             </div>
           </div>
         </div>
@@ -235,7 +235,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/10">
+      <div className="bg-navy-800 p-6 rounded-xl shadow-sm border border-white/20">
         <div className="flex flex-col lg:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
@@ -246,7 +246,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 placeholder="ابحث عن الخدمة المناسبة..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-4 pr-12 py-3 border border-white/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint text-lg"
+                className="w-full pl-4 pr-12 py-3 border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint text-lg"
               />
             </div>
           </div>
@@ -256,7 +256,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-4 py-3 border border-white/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint"
+              className="px-4 py-3 border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint"
             >
               <option value="popular">الأكثر شعبية</option>
               <option value="name">اسم الخدمة</option>
@@ -304,16 +304,17 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       {/* Products Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {sortedProducts.map((product) => {
-          const lowestPrice = Math.min(...(product.pricing_tiers?.map(t => t.price) || [0]));
+          const tiers = product.pricing_tiers || [];
+          const lowestPrice = tiers.length ? Math.min(...tiers.map(t => t.price)) : null;
           const isFavorite = favorites.includes(product.id);
           
           return (
             <div
               key={product.id}
-              className="bg-navy-800 rounded-2xl shadow-lg border border-white/10 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group"
+              className="bg-navy-800 rounded-2xl shadow-lg border border-white/20 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden group"
             >
               {/* Product Header */}
-              <div className={`bg-gradient-to-br ${product.color} p-6 text-white relative`}>
+              <div className={`bg-gradient-to-br from-navy-800 to-navy-700 p-6 text-white relative border-b border-mint/20`}>
                 {/* Favorite Button */}
                 <button aria-label={favorites.includes(product.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'} title={favorites.includes(product.id) ? 'إزالة من المفضلة' : 'إضافة للمفضلة'} aria-pressed={favorites.includes(product.id)}
                   onClick={() => toggleFavorite(product.id)}
@@ -391,12 +392,18 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 <div className="mb-6">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-2xl font-bold text-white">ر.س {lowestPrice}</span>
-                      <span className="text-white/60 text-sm mr-1">/ تبدأ من</span>
+                      {lowestPrice === null ? (
+                        <span className="text-xl font-bold text-white/70">لا توجد باقات</span>
+                      ) : (
+                        <>
+                          <span className="text-2xl font-bold text-white">ر.س {lowestPrice}</span>
+                          <span className="text-white/60 text-sm mr-1">/ تبدأ من</span>
+                        </>
+                      )}
                     </div>
                     <div className="text-right">
                       <span className="text-xs text-white/60">
-                        {product.pricing_tiers?.length || 0} باقة متاحة
+                        {tiers.length ? `${tiers.length} باقة متاحة` : 'قريباً'}
                       </span>
                     </div>
                   </div>
@@ -415,7 +422,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleProductView(product)}
-                    className="flex-1 bg-gradient-to-r from-navy-800 to-navy-700 text-white py-3 px-4 rounded-xl hover:from-blue-700 hover:to-navy-700 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105"
+                    className="flex-1 bg-gradient-to-r from-navy-800 to-navy-700 text-white py-3 px-4 rounded-xl hover:from-navy-800 hover:to-navy-700 transition-all duration-300 flex items-center justify-center shadow-md hover:shadow-lg transform hover:scale-105"
                   >
                     <Eye className="w-4 h-4 ml-2" />
                     عرض التفاصيل
@@ -430,7 +437,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
       {/* Empty State */}
       {sortedProducts.length === 0 && (
         <div className="text-center py-16">
-          <div className="bg-navy-800 rounded-2xl p-12 shadow-lg border border-white/10">
+          <div className="bg-navy-800 rounded-2xl p-12 shadow-lg border border-white/20">
             <Package className="w-20 h-20 text-white/45 mx-auto mb-6" />
             <h3 className="text-2xl font-bold text-white mb-4">لا توجد خدمات</h3>
             <p className="text-white/70 text-lg mb-6">
@@ -464,7 +471,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-navy-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] overflow-y-auto">
             {/* Header */}
-            <div className={`bg-gradient-to-r ${selectedProduct.color} text-white p-8 rounded-t-2xl relative`}>
+            <div className={`bg-gradient-to-r from-navy-800 to-navy-700 text-white p-8 rounded-t-2xl relative border-b border-mint/20`}>
               <button aria-label="إغلاق" title="إغلاق"
                 onClick={() => setShowProductModal(false)}
                 className="absolute top-4 left-4 text-white hover:text-white/80 transition-colors p-2 bg-navy-800/10 rounded-full"
@@ -506,7 +513,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
               </div>
 
               {/* Features */}
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl">
+              {selectedProduct.features.some(f => f.trim()) && (
+                <div className="bg-navy p-6 rounded-xl border border-white/10">
                 <h3 className="text-xl font-bold text-white mb-4">✨ الميزات المتاحة</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {selectedProduct.features.filter(f => f.trim()).map((feature, index) => (
@@ -517,10 +525,19 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   ))}
                 </div>
               </div>
+              )}
 
               {/* Pricing Tiers */}
               <div>
                 <h3 className="text-xl font-bold text-white mb-6 text-center">💎 اختر الباقة المناسبة لك</h3>
+                {!selectedProduct.pricing_tiers?.length && (
+                  <div className="text-center bg-navy p-8 rounded-xl border border-white/10">
+                    <p className="text-white/70 mb-4">لا توجد باقات متاحة لهذه الخدمة حالياً</p>
+                    <button disabled aria-disabled="true" className="px-6 py-3 rounded-xl bg-navy-700 text-white/40 cursor-not-allowed">
+                      الحجز غير متاح
+                    </button>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {selectedProduct.pricing_tiers?.map((tier) => (
                     <div
@@ -528,7 +545,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       className={`relative border-2 rounded-2xl p-6 transition-all duration-300 hover:shadow-2xl hover:scale-105 ${
                         tier.is_recommended 
                           ? 'border-mint/50 bg-navy shadow-lg' 
-                          : 'border-white/10 bg-navy-800 hover:border-mint/30'
+                          : 'border-white/20 bg-navy-800 hover:border-mint/30'
                       }`}
                     >
                       {tier.is_recommended && (
@@ -580,7 +597,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                         className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 flex items-center justify-center ${
                           tier.is_recommended
                             ? 'bg-gradient-to-r from-navy-800 to-navy-700 text-white shadow-lg hover:shadow-xl'
-                            : 'bg-gray-800 text-white hover:bg-gray-900 shadow-md hover:shadow-lg'
+                            : 'bg-navy-800 text-white hover:bg-navy-800 shadow-md hover:shadow-lg'
                         }`}
                       >
                         <Plus className="w-4 h-4 ml-2" />
@@ -634,7 +651,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   {/* Cart Items */}
                   <div className="space-y-4">
                     {cart.map((item) => (
-                      <div key={`${item.product_id}-${item.pricing_tier_id}`} className="flex items-center justify-between gap-3 p-4 bg-navy rounded-xl border border-white/10">
+                      <div key={`${item.product_id}-${item.pricing_tier_id}`} className="flex items-center justify-between gap-3 p-4 bg-navy rounded-xl border border-white/20">
                         <div className="flex-1">
                           <h4 className="font-bold text-white">{item.product_name}</h4>
                           <p className="text-sm text-white/70">{item.tier_name}</p>
@@ -643,7 +660,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                             <span>{item.duration_months} شهر</span>
                           </div>
                           <div className="flex items-center gap-2 mt-3">
-                            <div className="inline-flex items-center rounded-lg border border-white/15 bg-navy-800">
+                            <div className="inline-flex items-center rounded-lg border border-white/25 bg-navy-800">
                               <button
                                 onClick={() => updateQuantity(item.product_id, item.pricing_tier_id, item.quantity - 1)}
                                 className="p-1.5 text-white/70 hover:text-white disabled:opacity-40"
@@ -680,7 +697,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                   </div>
 
                   {/* Cart Total */}
-                  <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-6 rounded-xl border border-mint/30">
+                  <div className="bg-gradient-to-r from-navy-800 to-navy-800 p-6 rounded-xl border border-mint/30">
                     <div className="flex justify-between items-center text-xl font-bold">
                       <span className="text-white">الإجمالي:</span>
                       <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
@@ -696,7 +713,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                       setShowCartModal(false);
                       onPageChange('checkout');
                     }}
-                    className="w-full bg-gradient-to-r from-navy-800 to-navy-700 text-white py-4 px-6 rounded-xl hover:from-blue-700 hover:to-navy-700 transition-all duration-300 flex items-center justify-center text-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                    className="w-full bg-gradient-to-r from-navy-800 to-navy-700 text-white py-4 px-6 rounded-xl hover:from-navy-800 hover:to-navy-700 transition-all duration-300 flex items-center justify-center text-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
                   >
                     <CreditCard className="w-5 h-5 ml-3" />
                     إتمام الشراء الآن ({getItemsCount()} منتج)
