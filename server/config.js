@@ -18,6 +18,11 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET,
   // 7 أيام كانت طويلة جداً لموقع يدفع: 12 ساعة، مع إمكانية ضبطها من البيئة
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
+  // طلب رمز تحقق عند التسجيل.
+  // يحتاج بوابة إرسال مضبوطة (SMS_API_URL/SMS_API_KEY أو RESEND_API_KEY)؛ المتجر حالياً بلا مزوّد،
+  // فالمتغير مغلق افتراضياً: الحساب يُنشأ مؤكداً ويُسجَّل الدخول فوراً بلا رمز.
+  // لتفعيل الرمز لاحقاً: REQUIRE_SIGNUP_OTP=true بعد ضبط مزوّد الإرسال.
+  requireSignupOtp: process.env.REQUIRE_SIGNUP_OTP === 'true',
   // رموز التحقق عند التسجيل
   otp: {
     ttlMinutes: Number(process.env.OTP_TTL_MINUTES || 10),

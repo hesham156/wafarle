@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Phone, Lock, Eye, EyeOff, UserPlus, Loader2, User, Mail, MapPin } from 'lucide-react';
 import { useAuth, normalizePhone } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { navigate } from '../Public/LandingPage';
 
 interface CustomerSignUpFormProps {
   onToggleMode: () => void;
@@ -22,6 +23,8 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // تسجيل مباشر بلا رمز (REQUIRE_SIGNUP_OTP مغلق في الخادم): الحساب صار مسجّل الدخول بالفعل
+  const [signedIn, setSignedIn] = useState(false);
   // خطوة تأكيد رمز التحقق بعد التسجيل
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [code, setCode] = useState('');
@@ -214,6 +217,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
       }
 
       await createCustomerRecord(authData?.user?.id, profile);
+      setSignedIn(true);
       setSuccess(true);
     } catch (err) {
       console.error('Error in sign up:', err);
@@ -292,16 +296,20 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
           <div className="w-16 h-16 bg-mint/15 rounded-full flex items-center justify-center mx-auto mb-4">
             <UserPlus className="w-8 h-8 text-mint" />
           </div>
-          <h3 className="text-lg font-semibold text-mint mb-2">تم تأكيد حسابك بنجاح!</h3>
+          <h3 className="text-lg font-semibold text-mint mb-2">
+            {signedIn ? 'تم إنشاء حسابك بنجاح' : 'تم تأكيد حسابك بنجاح!'}
+          </h3>
           <p className="text-mint text-sm">
-            حسابك جاهز، ويمكنك تسجيل الدخول برقم هاتفك وكلمة المرور
+            {signedIn
+              ? 'سجّلنا دخولك على الحساب الجديد، وتقدر تبدأ من دلوقتي.'
+              : 'حسابك جاهز، ويمكنك تسجيل الدخول برقم هاتفك وكلمة المرور'}
           </p>
         </div>
         <button
-          onClick={onToggleMode}
+          onClick={signedIn ? () => navigate('/services') : onToggleMode}
           className="w-full bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 transition-colors"
         >
-          تسجيل الدخول
+          {signedIn ? 'تصفّح الاشتراكات' : 'تسجيل الدخول'}
         </button>
       </div>
     );
