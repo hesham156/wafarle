@@ -3,12 +3,19 @@
  *   POST /api/functions/create-customer-accounts
  *   POST /api/functions/send-expiry-notifications
  */
+import { randomInt } from 'node:crypto';
 import { pool } from './db.js';
 import { config } from './config.js';
 import { createAuthUser, normalizePhone, requireAdmin } from './auth.js';
 
-// كلمة المرور الافتراضية لحسابات العملاء التي ينشئها المدير (نفس سلوك الدالة الأصلية)
-const DEFAULT_CUSTOMER_PASSWORD = '123456';
+/**
+ * كلمة المرور الافتراضية لحسابات العملاء التي ينشئها المدير.
+ * كانت ثابتة «123456» فترفضها سياسة المصادقة (8 أحرف على الأقل، حرف ورقم).
+ * الآن تُولَّد لكل حساب على حدة وتُعاد في نتيجة الإنشاء لتظهر للمدير.
+ */
+function generateCustomerPassword() {
+  return `Wf${String(randomInt(0, 1000000)).padStart(6, '0')}`;
+}
 
 async function createCustomerAccounts(req, res) {
   const { customers } = req.body || {};
@@ -24,9 +31,10 @@ async function createCustomerAccounts(req, res) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      const usedPassword = generateCustomerPassword();
       const user = await createAuthUser({
         phone,
-        password: DEFAULT_CUSTOMER_PASSWORD,
+        password: usedPassword,
         metadata: { auth_type: 'phone', customer_name: customer.name },
         name: customer.name,
       }, client);
@@ -36,7 +44,7 @@ async function createCustomerAccounts(req, res) {
       );
       if (upd.rowCount === 0) throw new Error('العميل غير موجود');
       await client.query('COMMIT');
-      results.push({ customerId: customer.id, success: true, phone, password: DEFAULT_CUSTOMER_PASSWORD });
+      results.push({ customerId: customer.id, success: true, phone, password: usedPassword });
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
       const error = e.message === 'User already registered' ? 'رقم الهاتف مسجل مسبقاً' : e.message;
