@@ -28,6 +28,8 @@ export interface Product {
   current_users: number;
   /** null = بلا حد */
   available_slots: number | null;
+  /** باقات المنتج (تُجلب مع المنتج من الاستعلام) */
+  pricing_tiers?: PricingTier[];
   created_at: string;
   updated_at: string;
 }
@@ -42,6 +44,8 @@ export interface PricingTier {
   discount_percentage?: number;
   features: string[];
   is_recommended: boolean;
+  /** الباقة الموقوفة لا تظهر في المتجر ولا يمكن شراؤها */
+  is_active: boolean;
   product?: Product;
   created_at: string;
   updated_at: string;

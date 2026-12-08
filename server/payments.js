@@ -60,11 +60,14 @@ async function priceCart(db, items) {
     qty.set(id, (qty.get(id) || 0) + q);
   }
   const { rows } = await db.query(
-    `SELECT pt.id, pt.name, pt.price, pt.duration_months, pt.product_id,
+    `SELECT pt.id, pt.name, pt.price, pt.duration_months, pt.product_id, pt.is_active,
             p.name AS product_name, p.available_slots
      FROM pricing_tiers pt LEFT JOIN products p ON p.id = pt.product_id WHERE pt.id = ANY($1)`,
     [[...qty.keys()]]);
   if (rows.length !== qty.size) throw new HttpError(400, 'بعض الباقات لم تعد متوفرة');
+  // باقة موقوفة من الإدارة لا يمكن شراؤها
+  const inactive = rows.find((r) => r.is_active === false);
+  if (inactive) throw new HttpError(400, `الباقة "${inactive.name}" لم تعد متوفرة`);
   // المقاعد المتاحة لكل منتج (قد تشترك عدة باقات في نفس المنتج)
   const needed = new Map();
   for (const r of rows) needed.set(r.product_id, (needed.get(r.product_id) || 0) + qty.get(r.id));

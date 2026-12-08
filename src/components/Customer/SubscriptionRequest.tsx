@@ -162,7 +162,8 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
         if (tiersResult.error) {
           console.error('Error loading pricing tiers:', tiersResult.error);
         } else {
-          setPricingTiers(tiersResult.data || []);
+          // الباقات الموقوفة لا تُعرض للعميل
+          setPricingTiers((tiersResult.data || []).filter((t: any) => t.is_active !== false));
         }
       } catch (error) {
         console.error('Error loading data:', error);

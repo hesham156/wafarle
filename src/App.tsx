@@ -22,6 +22,7 @@ import ServicesPage from './components/Customer/ServicesPage';
 import Layout from './components/Layout';
 import Dashboard from './components/Dashboard';
 import Products from './components/Products';
+import PricingTiers from './components/PricingTiers';
 import Customers from './components/Customers';
 import Subscriptions from './components/Subscriptions';
 import Invoices from './components/Invoices';
@@ -163,6 +164,8 @@ const AppContent: React.FC = () => {
         return <Dashboard />;
       case 'products':
         return <Products />;
+      case 'pricing-tiers':
+        return <PricingTiers />;
       case 'customers':
         return <Customers />;
       case 'customer-accounts':
