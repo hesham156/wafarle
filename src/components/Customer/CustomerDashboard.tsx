@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth, normalizePhone } from '../../contexts/AuthContext';
+import { listMyBankOrders, type MyBankOrder } from '../../lib/bankTransfer';
 
 interface CustomerStats {
   activeSubscriptions: number;
@@ -37,6 +38,8 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
   });
   const [recentSubscriptions, setRecentSubscriptions] = useState<any[]>([]);
   const [recentInvoices, setRecentInvoices] = useState<any[]>([]);
+  // طلبات التحويل البنكي: تُعرض بحالتها الحقيقية حتى قبل تحوّلها لاشتراك
+  const [myOrders, setMyOrders] = useState<MyBankOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -196,6 +199,14 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
 
       if (invoicesError) throw invoicesError;
 
+      // طلبات التحويل البنكي (قيد المراجعة/مقبول/مرفوض) — فشلها لا يمنع عرض باقي اللوحة
+      try {
+        const { orders } = await listMyBankOrders();
+        setMyOrders(orders || []);
+      } catch {
+        setMyOrders([]);
+      }
+
       // حساب الإحصائيات
       const activeSubscriptions = subscriptions?.filter(s => s.status === 'active').length || 0;
       const totalPaid = invoices?.filter(i => i.status === 'paid').reduce((sum, inv) => sum + Number(inv.total_amount || inv.amount), 0) || 0;
@@ -319,6 +330,62 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
         </div>
       </div>
 
+      {/* طلبات التحويل البنكي: تظهر بحالتها الحقيقية قبل تفعيل الاشتراك */}
+      {myOrders.length > 0 && (
+        <div className="bg-navy-800 p-4 sm:p-6 rounded-xl shadow-sm border border-white/20">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="text-lg font-semibold text-white flex items-center">
+              <Clock className="w-5 h-5 ml-2 text-mint" />
+              طلبات التحويل البنكي
+            </h3>
+            <span className="text-xs text-white/60">الاشتراك يتفعّل بعد تأكيد استلام المبلغ</span>
+          </div>
+          <div className="space-y-3">
+            {myOrders.map((order) => {
+              const statusLabel = order.status === 'paid' ? 'مقبول' : order.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة';
+              const statusClass = order.status === 'paid'
+                ? 'bg-mint/15 text-mint'
+                : order.status === 'rejected'
+                  ? 'bg-red-500/15 text-red-300'
+                  : 'bg-amber-500/15 text-amber-300';
+              const items = Array.isArray(order.items) ? order.items : [];
+              return (
+                <div key={order.id} className="rounded-xl border border-white/15 bg-navy p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      {items.map((it, i) => (
+                        <p key={i} className="font-medium text-white">
+                          {it.product_name}
+                          <span className="text-white/60 text-sm">
+                            {' · '}{it.tier_name} × {it.quantity}
+                          </span>
+                        </p>
+                      ))}
+                      <p className="text-sm text-white/70 mt-1 flex items-center gap-1">
+                        <Calendar className="w-3.5 h-3.5" />
+                        {new Date(order.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}
+                      </p>
+                      {order.status === 'rejected' && order.failure_reason && (
+                        <p className="text-sm text-red-300 mt-1">سبب الرفض: {order.failure_reason}</p>
+                      )}
+                      {order.status === 'pending_review' && (
+                        <p className="text-sm text-amber-300/90 mt-1">وصلنا إيصالك، وبانتظار مراجعة التحويل.</p>
+                      )}
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-white">ر.س {Number(order.amount_sar).toFixed(2)}</p>
+                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${statusClass}`}>
+                        {statusLabel}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Recent Subscriptions */}
@@ -361,7 +428,10 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
             ) : (
               <div className="text-center py-8 text-white/70">
                 <Package className="w-12 h-12 mx-auto mb-3 text-white/65" />
-                <p>لا توجد اشتراكات</p>
+                <p>لا توجد اشتراكات نشطة</p>
+                {myOrders.some((o) => o.status === 'pending_review') && (
+                  <p className="text-sm text-amber-300 mt-1">عندك طلب بانتظار مراجعة التحويل — يتفعّل بعد تأكيد المبلغ.</p>
+                )}
                 <button 
                   onClick={() => onPageChange('request-subscription')}
                   className="mt-2 text-mint hover:text-mint font-medium"
