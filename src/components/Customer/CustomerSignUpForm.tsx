@@ -8,7 +8,7 @@ interface CustomerSignUpFormProps {
 }
 
 const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode }) => {
-  const { signUp } = useAuth();
+  const { signUp, verifyOtp, resendOtp } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -22,6 +22,12 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // خطوة تأكيد رمز التحقق بعد التسجيل
+  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [code, setCode] = useState('');
+  const [resending, setResending] = useState(false);
+  const [pending, setPending] = useState<{ channel: string; target: string; phone: string } | null>(null);
+  const [profileData, setProfileData] = useState<{ name: string; phone: string; email: string; address: string } | null>(null);
 
   const validatePhone = (phone: string) => {
     const cleanPhone = phone.replace(/[^0-9+]/g, '');
@@ -69,6 +75,63 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
     return phone;
   };
 
+  // إنشاء ملف العميل بعد تأكيد الحساب (الخادم يفرض auth_user_id و phone_auth من الجلسة)
+  const createCustomerRecord = async (
+    authUserId: string | undefined,
+    profile: { name: string; phone: string; email: string; address: string },
+  ) => {
+    if (!authUserId) return;
+    const { error: customerError } = await supabase
+      .from('customers')
+      .insert([{
+        name: profile.name,
+        phone: profile.phone,
+        phone_auth: normalizePhone(profile.phone),
+        email: profile.email || '',
+        address: profile.address || '',
+        auth_user_id: authUserId,
+      }]);
+    if (customerError) {
+      console.error('Error creating customer record:', customerError);
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const { error: verifyError, data } = await verifyOtp(code.trim(), pending?.phone || formData.phone, true);
+      if (verifyError) {
+        setError(verifyError.message || 'الرمز غير صحيح');
+        setLoading(false);
+        return;
+      }
+      if (profileData) await createCustomerRecord(data?.user?.id, profileData);
+      setSuccess(true);
+    } catch (err) {
+      console.error('Error verifying code:', err);
+      setError('تعذر التحقق من الرمز');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    setError(null);
+    try {
+      const { error: resendError, data } = await resendOtp(pending?.phone || formData.phone, true);
+      if (resendError) {
+        setError(resendError.message || 'تعذر إرسال رمز جديد');
+      } else if (data?.target) {
+        setPending(prev => (prev ? { ...prev, target: data.target, channel: data.channel || prev.channel } : prev));
+      }
+    } finally {
+      setResending(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -108,8 +171,14 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
       return;
     }
 
-    if (password.length < 6) {
-      setError('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+    if (password.length < 8) {
+      setError('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
+      setLoading(false);
+      return;
+    }
+
+    if (!/[A-Za-z\u0600-\u06FF]/.test(password) || !/[0-9]/.test(password)) {
+      setError('كلمة المرور يجب أن تحتوي على حرف ورقم');
       setLoading(false);
       return;
     }
@@ -117,54 +186,34 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
     const normalizedPhone = normalizePhone(phone);
 
     try {
-      const normalizedPhone = normalizePhone(phone);
-      
-      // إنشاء سجل العميل في قاعدة البيانات بعد نجاح المصادقة
-      const { data: existingCustomers, error: checkError } = await supabase
-        .from('customers')
-        .select('id, name, phone')
-        .eq('phone_auth', normalizedPhone);
-
-      if (checkError) throw checkError;
-
-      if (existingCustomers && existingCustomers.length > 0) {
-        const duplicate = existingCustomers[0];
-        setError(`رقم الهاتف "${phone}" مستخدم بالفعل من قبل العميل "${duplicate.name}"`);
-        setLoading(false);
-        return;
-      }
-
-      // إنشاء حساب المصادقة برقم الهاتف
+      // إنشاء حساب المصادقة برقم الهاتف: الخادم يرسل رمز تحقق ولا يُصدر جلسة قبل تأكيده
       const { error: authError, data: authData } = await signUp(phone, password, true);
-      
+
       if (authError) {
         if (authError.message.includes('already registered')) {
           setError('رقم الهاتف مسجل مسبقاً');
         } else {
-          setError('حدث خطأ في إنشاء الحساب');
+          setError(authError.message || 'حدث خطأ في إنشاء الحساب');
         }
         setLoading(false);
         return;
       }
 
-      // إضافة العميل إلى جدول العملاء
-      if (authData?.user?.id) {
-        const { error: customerError } = await supabase
-          .from('customers')
-          .insert([{
-            name,
-            phone,
-            phone_auth: normalizedPhone,
-            email: email || '',
-            address: address || '',
-            auth_user_id: authData.user.id
-          }]);
+      const profile = { name, phone, email, address };
 
-        if (customerError) {
-          console.error('Error creating customer record:', customerError);
-        }
+      if (authData?.pending) {
+        setProfileData(profile);
+        setPending({
+          channel: authData.channel || 'sms',
+          target: authData.target || phone,
+          phone: normalizedPhone,
+        });
+        setStep('otp');
+        setLoading(false);
+        return;
       }
 
+      await createCustomerRecord(authData?.user?.id, profile);
       setSuccess(true);
     } catch (err) {
       console.error('Error in sign up:', err);
@@ -174,6 +223,68 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
     }
   };
 
+  if (step === 'otp') {
+    return (
+      <div className="w-full max-w-md mx-auto">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">تأكيد رقم الهاتف</h2>
+          <p className="text-gray-600">
+            أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr">{pending?.target || formData.phone}</span>
+          </p>
+        </div>
+
+        <form onSubmit={handleVerify} className="space-y-6">
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <p className="text-red-800 text-sm">{error}</p>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">رمز التحقق</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
+              className="w-full py-3 text-center text-2xl tracking-[0.5em] border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              placeholder="000000"
+              dir="ltr"
+            />
+            <p className="text-xs text-gray-500 mt-2">الرمز صالح لمدة 10 دقائق</p>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || code.length < 6}
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+          >
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending}
+            className="w-full text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50"
+          >
+            {resending ? 'جاري الإرسال...' : 'لم يصلك الرمز؟ إعادة الإرسال'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setStep('form'); setCode(''); setError(null); }}
+            className="w-full text-gray-500 hover:text-gray-700 text-sm"
+          >
+            تغيير رقم الهاتف
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   if (success) {
     return (
       <div className="w-full max-w-md mx-auto text-center">
@@ -181,9 +292,9 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <UserPlus className="w-8 h-8 text-green-600" />
           </div>
-          <h3 className="text-lg font-semibold text-green-900 mb-2">تم إنشاء الحساب بنجاح!</h3>
+          <h3 className="text-lg font-semibold text-green-900 mb-2">تم تأكيد حسابك بنجاح!</h3>
           <p className="text-green-700 text-sm">
-            يمكنك الآن تسجيل الدخول برقم هاتفك وكلمة المرور
+            حسابك جاهز، ويمكنك تسجيل الدخول برقم هاتفك وكلمة المرور
           </p>
         </div>
         <button
@@ -307,7 +418,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          <p className="text-xs text-gray-500 mt-1">6 أحرف على الأقل</p>
+          <p className="text-xs text-gray-500 mt-1">8 أحرف على الأقل مع حرف ورقم</p>
         </div>
 
         <div>

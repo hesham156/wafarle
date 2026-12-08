@@ -39,7 +39,8 @@ function customerPolicy(table, ctx) {
       return {
         read: (a, P) => ownCustomer(a, P, ctx),
         write: ['insert', 'update'],
-        force: (row) => ({ ...row, auth_user_id: ctx.userId }),
+        // الهوية تُفرض من الجلسة: لا يمكن للعميل إنشاء/تعديل صف بهاتف أو بريد غيره
+        force: (row) => ({ ...row, auth_user_id: ctx.userId, phone_auth: ctx.phone || null }),
       };
     case 'subscriptions':
     case 'invoices':
@@ -60,9 +61,11 @@ function customerPolicy(table, ctx) {
         write: [],
       };
     case 'notifications':
+      // العميل يقرأ إشعاراته ويعلّمها مقروءة فقط — لا يُنشئ إشعارات
+      // (كان بإمكان أي عميل إدراج إشعار يظهر في لوحة الإدارة)
       return {
         read: (a, P) => `${a}.user_id = ${P.add(ctx.userId)}`,
-        write: ['insert', 'update', 'delete'],
+        write: ['update', 'delete'],
         force: (row) => ({ ...row, user_id: ctx.userId }),
       };
     case 'notification_settings':

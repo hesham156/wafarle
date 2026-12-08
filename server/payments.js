@@ -23,6 +23,15 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
+/** يجب تسجيل الدخول لإنشاء طلب دفع أو رابط دفع (كانا مفتوحين للجميع) */
+function requireUser(req, res, next) {
+  const role = req.ctx?.role;
+  if (role !== 'customer' && role !== 'admin') {
+    return res.status(401).json({ error: { message: 'يجب تسجيل الدخول', status: 401 } });
+  }
+  next();
+}
+
 const round2 = (n) => Math.round(n * 100) / 100;
 const toUsd = (sar) => Math.max(0.01, round2(sar * config.sarToUsd));
 
@@ -243,7 +252,7 @@ export function registerPaymentRoutes(app) {
     res.json({ items: lines, total_sar: totalSar, total_usd: totalUsd });
   }));
 
-  app.post('/api/payments/orders', wrap(async (req, res) => {
+  app.post('/api/payments/orders', requireUser, wrap(async (req, res) => {
     const { po } = await openOrder(req.ctx, req.body);
     res.json({ orderID: po.paypal_order_id, amount_sar: po.amount_sar, amount_usd: po.amount_usd });
   }));
@@ -253,7 +262,7 @@ export function registerPaymentRoutes(app) {
     res.json(await capturePayment(req.params.orderId));
   }));
 
-  app.post('/api/payments/payment-link', wrap(async (req, res) => {
+  app.post('/api/payments/payment-link', requireUser, wrap(async (req, res) => {
     const { po, order } = await openOrder(req.ctx, { kind: 'invoice', invoice_id: req.body?.invoice_id },
       { returnUrl: `${config.appUrl}/api/payments/return` });
     const url = approvalUrl(order);

@@ -16,7 +16,23 @@ export const config = {
   // الحد الأقصى لمحاولات الدخول لكل IP خلال 15 دقيقة
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT || 10),
   jwtSecret: process.env.JWT_SECRET,
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  // 7 أيام كانت طويلة جداً لموقع يدفع: 12 ساعة، مع إمكانية ضبطها من البيئة
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
+  // رموز التحقق عند التسجيل
+  otp: {
+    ttlMinutes: Number(process.env.OTP_TTL_MINUTES || 10),
+    maxAttempts: Number(process.env.OTP_MAX_ATTEMPTS || 5),
+    resendCooldownSeconds: Number(process.env.OTP_RESEND_COOLDOWN_SECONDS || 60),
+    maxPerHour: Number(process.env.OTP_MAX_PER_HOUR || 5),
+  },
+  // بوابة رسائل SMS (Unifonic / Msegat / Twilio عبر وسيط HTTP) — مطلوبة لتأكيد أرقام الهاتف
+  sms: {
+    apiUrl: process.env.SMS_API_URL || '',
+    apiKey: process.env.SMS_API_KEY || '',
+    sender: process.env.SMS_SENDER || 'Wafarle',
+  },
+  // CSP: 'report-only' (افتراضي، آمن للتجربة) | 'enforce' | 'off'
+  cspMode: process.env.CSP_MODE || 'report-only',
   resendApiKey: process.env.RESEND_API_KEY || '',
   emailFrom: process.env.EMAIL_FROM || 'wafarle <team@wafarle.com>',
   // رابط الواجهة (لروابط العودة من PayPal)
@@ -31,6 +47,9 @@ export const config = {
   // الريال مربوط بالدولار: 1 USD = 3.75 SAR
   sarToUsd: Number(process.env.SAR_TO_USD_RATE || 1 / 3.75),
   isProd,
+  // هل يمكن إرسال رمز تحقق بالبريد/الهاتف أصلاً؟
+  canVerifyEmail: Boolean(process.env.RESEND_API_KEY),
+  canVerifySms: Boolean(process.env.SMS_API_URL && process.env.SMS_API_KEY),
 };
 
 if (!config.databaseUrl) {

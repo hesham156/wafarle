@@ -45,10 +45,12 @@ export class PostgrestError extends Error {
 
 export class AuthError extends Error {
   status?: number;
-  constructor(message: string, status?: number) {
+  code?: string;
+  constructor(message: string, status?: number, code?: string) {
     super(message);
     this.name = 'AuthError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -285,7 +287,7 @@ async function authCall(path: string, payload: any, method = 'POST') {
   try {
     const { res, body } = await request(path, { method, body: JSON.stringify(payload) });
     if (!res.ok) {
-      return { body: null, error: new AuthError(body?.error?.message || `HTTP ${res.status}`, res.status) };
+      return { body: null, error: new AuthError(body?.error?.message || `HTTP ${res.status}`, res.status, body?.error?.code) };
     }
     return { body, error: null };
   } catch (e) {
@@ -338,10 +340,38 @@ const auth = {
     const { body, error } = await authCall('/auth/signup', {
       email: params.email, phone: params.phone, password: params.password, data: params.options?.data,
     });
+    if (error) return { data: { user: null, session: null, pending: false }, error };
+    // حساب جديد: الخادم يرسل رمز تحقق ولا يُصدر جلسة قبل تأكيده
+    if (body?.pending_verification) {
+      return {
+        data: {
+          user: body.user as User,
+          session: null,
+          pending: true,
+          channel: (body.channel || '') as string,
+          target: (body.target || '') as string,
+        },
+        error: null,
+      };
+    }
+    saveSession(body as Session);
+    emit('SIGNED_IN', body);
+    return { data: { user: body.user as User, session: body as Session, pending: false }, error: null };
+  },
+
+  /** تأكيد رمز التسجيل — الجلسة تُصدر هنا فقط */
+  async verifyOtp(params: { email?: string; phone?: string; code: string }) {
+    const { body, error } = await authCall('/auth/verify-otp', params);
     if (error) return { data: { user: null, session: null }, error };
     saveSession(body as Session);
     emit('SIGNED_IN', body);
     return { data: { user: body.user as User, session: body as Session }, error: null };
+  },
+
+  async resendOtp(params: { email?: string; phone?: string }) {
+    const { body, error } = await authCall('/auth/resend-otp', params);
+    if (error) return { data: null, error };
+    return { data: body, error: null };
   },
 
   async signInWithPassword(params: { email?: string; phone?: string; password: string }) {
@@ -353,17 +383,24 @@ const auth = {
   },
 
   async signOut() {
+    // إبطال التوكن في الخادم أولاً (يرفع token_version فتصبح كل النسخ القديمة غير صالحة)
+    try {
+      await request('/auth/logout', { method: 'POST', body: '{}' });
+    } catch {
+      // الشبكة غير متاحة — نكمل بمسح الجلسة محلياً
+    }
     saveSession(null);
     emit('SIGNED_OUT', null);
     return { error: null };
   },
 
-  async updateUser(params: { password?: string }) {
+  async updateUser(params: { password?: string; current_password?: string }) {
     const { body, error } = await authCall('/auth/user', params, 'PUT');
     if (error) return { data: { user: null }, error };
-    if (currentSession) {
-      saveSession({ ...currentSession, user: body.user });
-      emit('USER_UPDATED', currentSession);
+    // الخادم يُبطل كل الجلسات ويُرجع توكن جديداً لهذا الجهاز
+    if (body?.access_token) {
+      saveSession(body as Session);
+      emit('USER_UPDATED', body as Session);
     }
     return { data: { user: body.user as User }, error: null };
   },

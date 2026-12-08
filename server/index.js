@@ -22,21 +22,57 @@ app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (config.isProd) res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
   next();
 });
+
+// سياسة أمان المحتوى (CSP). الافتراضي "report-only" حتى نتأكد أنها لا تكسر
+// أزرار PayPal ولا خطوط Google؛ بعد التأكد من السجلات اجعلها enforce من متغير البيئة.
+if (config.cspMode !== 'off') {
+  const csp = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "img-src 'self' data: https:",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "script-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com",
+    "frame-src 'self' https://www.paypal.com https://www.sandbox.paypal.com",
+    "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://api-m.paypal.com https://api-m.sandbox.paypal.com",
+    "form-action 'self'",
+  ].join('; ');
+  const headerName = config.cspMode === 'enforce'
+    ? 'Content-Security-Policy'
+    : 'Content-Security-Policy-Report-Only';
+  app.use((_req, res, next) => {
+    res.setHeader(headerName, csp);
+    next();
+  });
+}
 
 app.use(express.json({ limit: '2mb' }));
 app.use('/api', authenticate);
 
 app.get('/api/health', (_req, res, next) => {
-  pool.query('SELECT 1').then(() => res.json({ ok: true }), next);
+  // email_otp / sms_otp: هل قناة إرسال رمز التحقق مضبوطة في بيئة النشر؟ (بدون أي أسرار)
+  pool.query('SELECT 1').then(
+    () => res.json({ ok: true, email_otp: config.canVerifyEmail, sms_otp: config.canVerifySms }),
+    next,
+  );
 });
 
 // الحد من محاولات الدخول والتسجيل (ضد تخمين كلمات المرور)
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: config.authRateLimit, message: 'محاولات كثيرة، حاول مرة أخرى بعد قليل' });
 app.post('/api/auth/login', authLimiter);
 app.post('/api/auth/signup', rateLimit({ windowMs: 60 * 60 * 1000, max: Math.max(5, Math.ceil(config.authRateLimit / 2)), message: 'محاولات تسجيل كثيرة، حاول لاحقاً' }));
+// محاولات تخمين رمز التحقق: 10 لكل ربع ساعة لكل IP (وحد المحاولات داخل otp.js لكل رمز)
+app.post('/api/auth/verify-otp', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'محاولات كثيرة، حاول بعد قليل' }));
+app.post('/api/auth/resend-otp', rateLimit({ windowMs: 15 * 60 * 1000, max: 5, message: 'طلبت رموزاً كثيرة، حاول بعد قليل' }));
+// مسارات الدفع العامة (الأسعار تُحسب في الخادم) — حد يمنع الإغراق
+app.post('/api/payments/quote', rateLimit({ windowMs: 15 * 60 * 1000, max: 60, message: 'طلبات كثيرة، حاول بعد قليل' }));
+app.post('/api/payments/orders/:orderId/capture', rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'طلبات كثيرة، حاول بعد قليل' }));
 
 registerAuthRoutes(app);
 registerFunctionRoutes(app);
