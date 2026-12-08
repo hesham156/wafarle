@@ -37,7 +37,8 @@ interface Product {
   icon: string;
   color: string;
   is_popular: boolean;
-  max_users: number;
+  /** 0 أو null تعني «بلا حد» */
+  max_users: number | null;
   /** null = بلا حد */
   available_slots: number | null;
   pricing_tiers: PricingTier[];
@@ -58,6 +59,19 @@ interface PricingTier {
 interface ServicesPageProps {
   onPageChange: (page: string) => void;
 }
+
+/**
+ * نص التوفر في كارت الخدمة.
+ *   available_slots = null  → «غير محدود»
+ *   حد معروف               → «2 من 3»
+ *   مقاعد بلا حد مسجّل     → «2» فقط (max_users = 0 تعني بلا حد في قاعدة البيانات)
+ * لا نطبع undefined ولا «من 0» في أي حالة.
+ */
+const stockLabel = (available: number | null, max: number | null | undefined): string => {
+  if (available == null) return 'غير محدود';
+  const cap = Number(max) || 0;
+  return cap > 0 ? `${available} من ${cap}` : `${available}`;
+};
 
 const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   const { cart, addToCart, updateQuantity, removeFromCart, getCartTotal, getItemsCount, maxQuantity } = useCart();
@@ -385,18 +399,18 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                     <span>متاح:</span>
                   </div>
                   <span className="font-semibold text-mint">
-                    {product.available_slots == null ? 'غير محدود' : `${product.available_slots} من ${product.max_users}`}
+                    {stockLabel(product.available_slots, product.max_users)}
                   </span>
                 </div>
 
                 {/* Progress Bar — يظهر فقط عند وجود حد رقمي */}
-                {product.available_slots != null && product.max_users > 0 && (
+                {product.available_slots != null && Number(product.max_users) > 0 && (
                   <div className="mb-4">
                     <div className="w-full bg-navy-700 rounded-full h-2">
                       <div 
                         className="bg-navy-8000 h-2 rounded-full transition-all duration-300"
                         style={{
-                          width: `${Math.min((product.available_slots / product.max_users) * 100, 100)}%`
+                          width: `${Math.min((product.available_slots / Number(product.max_users)) * 100, 100)}%`
                         }}
                       ></div>
                     </div>
