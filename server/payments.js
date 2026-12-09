@@ -146,8 +146,39 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
   }
 }
 
+/**
+ * إعادة فحص المقاعد داخل معاملة التفعيل.
+ * الفحص في priceCart يحدث عند إنشاء الطلب فقط؛ بينه وبين الدفع (أو موافقة المدير على
+ * تحويل بنكي) قد يبيع طلب آخر آخر مقعد، فيتفعّل اشتراك على مقعد غير موجود.
+ * القفل FOR UPDATE بترتيب ثابت للمعرّفات حتى لا يتصادم طلبان متزامنان (deadlock).
+ */
+async function assertSlotsAvailable(client, items) {
+  const needed = new Map();
+  for (const line of Array.isArray(items) ? items : []) {
+    const qty = Number(line?.quantity) || 0;
+    if (qty < 1) continue;
+    const { rows: [tier] } = await client.query(
+      'SELECT product_id FROM pricing_tiers WHERE id = $1', [line.pricing_tier_id]);
+    if (!tier?.product_id) continue;
+    needed.set(tier.product_id, (needed.get(tier.product_id) || 0) + qty);
+  }
+  for (const productId of [...needed.keys()].sort()) {
+    const { rows: [p] } = await client.query(
+      'SELECT name, available_slots FROM products WHERE id = $1 FOR UPDATE', [productId]);
+    if (!p) continue;
+    const left = Number(p.available_slots);
+    if (p.available_slots !== null && needed.get(productId) > left) {
+      throw new HttpError(409, left > 0
+        ? `المتاح من ${p.name} ${left} فقط — لم يتم تفعيل الطلب`
+        : `${p.name} غير متاح حالياً (اكتملت المقاعد) — لم يتم تفعيل الطلب`);
+    }
+  }
+}
+
 /** ينشئ الفاتورة المدفوعة + اشتراكاً لكل وحدة لطلب سلة (داخل transaction قائمة) ويُرجع رقم الفاتورة */
 export async function fulfillCart(client, po, note) {
+  // المقاعد تُفحص مرة أخرى هنا، داخل نفس المعاملة التي تُنشئ الاشتراكات
+  await assertSlotsAvailable(client, po.items);
   const { rows: [inv] } = await client.query(
     `INSERT INTO invoices (customer_id, amount, total_amount, status, issue_date, due_date, paid_date, notes)
      VALUES ($1, $2, $2, 'paid', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE, $3) RETURNING id`,
