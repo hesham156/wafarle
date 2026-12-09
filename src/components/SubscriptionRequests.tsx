@@ -20,6 +20,7 @@ import { useSubscriptionRequests, usePurchases, useSubscriptions, useInvoices } 
 import { toast } from '../lib/toast';
 import { supabase } from '../lib/supabase';
 import Ltr from './ui/Ltr';
+import BankTransferRequests from './BankTransferRequests';
 
 const SubscriptionRequests: React.FC = () => {
   const { 
@@ -209,6 +210,9 @@ const SubscriptionRequests: React.FC = () => {
           <p className="text-gray-600">إدارة ومتابعة طلبات العملاء</p>
         </div>
       </div>
+
+      {/* طلبات الدفع بالتحويل البنكي (تظهر للعميل كطلب اشتراك قيد المراجعة) */}
+      <BankTransferRequests onChanged={() => window.dispatchEvent(new Event('admin-badges-refresh'))} />
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
