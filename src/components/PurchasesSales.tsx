@@ -46,7 +46,9 @@ const PurchasesSales: React.FC = () => {
     sale_price_per_user: 0,
     purchase_date: new Date().toISOString().split('T')[0],
     max_users: 1,
-    notes: ''
+    notes: '',
+    cost_type: 'shared' as 'shared' | 'per_customer',
+    duration_months: '1',
   });
 
   const [saleFormData, setSaleFormData] = useState({
@@ -164,7 +166,9 @@ const PurchasesSales: React.FC = () => {
     const formDataToSubmit = {
       ...purchaseFormData,
       product_id: purchaseFormData.product_id === '' ? null : purchaseFormData.product_id,
-      sale_price_per_user: purchaseFormData.sale_price_per_user
+      sale_price_per_user: purchaseFormData.sale_price_per_user,
+      max_users: purchaseFormData.cost_type === 'per_customer' ? 1 : purchaseFormData.max_users,
+      duration_months: Number(purchaseFormData.duration_months) > 0 ? Math.round(Number(purchaseFormData.duration_months)) : null,
     };
     
     let result;
@@ -182,9 +186,12 @@ const PurchasesSales: React.FC = () => {
         account_details: '',
         purchase_price: 0,
         sale_price_per_user: 0,
+        product_id: '',
         purchase_date: new Date().toISOString().split('T')[0],
         max_users: 1,
-        notes: ''
+        notes: '',
+        cost_type: 'shared',
+        duration_months: '1',
       });
     }
   };
@@ -246,7 +253,9 @@ const PurchasesSales: React.FC = () => {
       sale_price_per_user: Number(purchase.sale_price_per_user) || 0,
       purchase_date: purchase.purchase_date,
       max_users: purchase.max_users,
-      notes: purchase.notes
+      notes: purchase.notes,
+      cost_type: purchase.cost_type || 'shared',
+      duration_months: purchase.duration_months ? String(purchase.duration_months) : '',
     });
     setShowAddModal(true);
   };
@@ -743,6 +752,41 @@ const PurchasesSales: React.FC = () => {
                   placeholder="البريد الإلكتروني وكلمة المرور أو تفاصيل الوصول"
                 />
               </div>
+              {/* نوع الشراء ومدته: أساس حساب تكلفة كل اشتراك في تقرير الأرباح */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">نوع الشراء</label>
+                  <select
+                    value={purchaseFormData.cost_type}
+                    onChange={(e) => {
+                      const cost_type = e.target.value as 'shared' | 'per_customer';
+                      setPurchaseFormData(prev => ({ ...prev, cost_type, max_users: cost_type === 'per_customer' ? 1 : prev.max_users }));
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="shared">حساب مشترك (عدة مقاعد)</option>
+                    <option value="per_customer">حساب/كود لعميل واحد</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">مدة الحساب (بالشهور)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    required={!editingPurchase || editingPurchase.duration_months != null}
+                    value={purchaseFormData.duration_months}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, duration_months: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="12"
+                  />
+                </div>
+              </div>
+              {purchaseFormData.cost_type === 'shared' && Number(purchaseFormData.duration_months) > 0 && purchaseFormData.max_users > 0 && purchaseFormData.purchase_price > 0 && (
+                <p className="text-xs text-gray-600 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 -mt-2">
+                  تكلفة المقعد في الشهر: <strong>{(purchaseFormData.purchase_price / purchaseFormData.max_users / Number(purchaseFormData.duration_months)).toFixed(2)} ريال</strong>
+                  {' '}— الاشتراك يتحمل عدد شهوره منها (اشتراك 3 شهور = 3 × التكلفة الشهرية للمقعد).
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">سعر الشراء (ريال)</label>
@@ -797,7 +841,7 @@ const PurchasesSales: React.FC = () => {
                           {(purchaseFormData.sale_price_per_user - (purchaseFormData.purchase_price / purchaseFormData.max_users)).toFixed(2)} ريال
                         </span>
                         <div className="text-xs text-gray-500">
-                          التكلفة لكل مستخدم: {(purchaseFormData.purchase_price / purchaseFormData.max_users).toFixed(2)} ريال
+                          تكلفة المقعد{Number(purchaseFormData.duration_months) > 1 ? ` لمدة ${purchaseFormData.duration_months} شهر` : ''}: {(purchaseFormData.purchase_price / purchaseFormData.max_users).toFixed(2)} ريال
                         </div>
                         <div className="text-xs text-gray-500">
                           نسبة الربح: {purchaseFormData.sale_price_per_user > 0 ? 
@@ -845,7 +889,9 @@ const PurchasesSales: React.FC = () => {
                       sale_price_per_user: 0,
                       purchase_date: new Date().toISOString().split('T')[0],
                       max_users: 1,
-                      notes: ''
+                      notes: '',
+                      cost_type: 'shared',
+                      duration_months: '1',
                     });
                   }}
                   className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"

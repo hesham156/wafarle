@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, apiRequest } from '../lib/supabase';
 import { Customer, Product, PricingTier, Subscription, Invoice, Purchase, Sale } from '../types';
 import { SubscriptionRequest } from '../types';
 import { normalizeSaudiPhone, SAUDI_PHONE_FORMATS } from '../utils/validation';
@@ -962,15 +962,39 @@ export const useSales = () => {
 };
 
 // Hook للمكاسب والخسائر
-export const useProfitLoss = () => {
+export interface ProfitPurchaseRow {
+  id: string; service_name: string; product: string | null; cost_type: 'shared' | 'per_customer';
+  duration_months: number | null; price: number; max_users: number; current_users: number; status: string;
+  start_date: string; end_date: string | null; allocated: number; uncovered: number | null; idle: number;
+  ended: boolean; coverage: number;
+}
+export interface ProfitMissingRow {
+  source: 'invoice' | 'sale'; ref: string; subscription_id: string | null; date: string;
+  product: string; customer: string | null; revenue: number;
+}
+
+const monthLabel = (ym: string) =>
+  new Date(`${ym}-01T00:00:00`).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year: 'numeric', month: 'long' });
+
+/**
+ * تقرير المكاسب والخسائر — يُحسب في الخادم (server/accounting.js):
+ * الإيراد من الفواتير المدفوعة والبيعات المباشرة، والتكلفة بالمقعد والشهر من حساب الشراء
+ * المرتبط، وتكلفة المقاعد الفاضية للحسابات المشتركة المنتهية.
+ * months: آخر N شهر (0 = كل الفترات).
+ */
+export const useProfitLoss = (months = 0) => {
   const [profitLossData, setProfitLossData] = useState({
     totalRevenue: 0,
     totalCosts: 0,
+    costOfSales: 0,
+    idleCost: 0,
     netProfit: 0,
     profitMargin: 0,
-    revenueByMonth: [] as Array<{ month: string; revenue: number; costs: number; profit: number; invoiceCount: number }>,
+    revenueByMonth: [] as Array<{ month: string; revenue: number; costs: number; idle: number; profit: number; invoiceCount: number }>,
     topProducts: [] as Array<{ product: string; revenue: number; profit: number; sales: number }>,
-    totalInvoices: 0
+    totalInvoices: 0,
+    purchases: [] as ProfitPurchaseRow[],
+    missing: [] as ProfitMissingRow[],
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -978,218 +1002,32 @@ export const useProfitLoss = () => {
   const calculateProfitLoss = async () => {
     try {
       setLoading(true);
-      
-      // جلب الفواتير المدفوعة
-      const { data: paidInvoices, error: invoicesError } = await supabase
-        .from('invoices')
-        .select(`
-          *,
-          invoice_items(*,
-            subscription:subscriptions(*,
-              purchase:purchases!left(*),
-              pricing_tier:pricing_tiers(*,
-                product:products(*)
-              )
-            )
-          ),
-          subscription:subscriptions(*,
-            purchase:purchases!left(*),
-            pricing_tier:pricing_tiers(*,
-              product:products(*)
-            )
-          )
-        `)
-        .eq('status', 'paid');
-
-      if (invoicesError) throw invoicesError;
-
-
-      // جلب جميع المبيعات النشطة
-      const { data: activeSales, error: salesError } = await supabase
-        .from('sales')
-        .select(`
-          *,
-          purchase:purchases(*)
-        `)
-        .eq('status', 'active');
-
-      if (salesError) throw salesError;
-      let totalRevenue = 0;
-      let totalCosts = 0;
-      const monthlyData: { [key: string]: { revenue: number; costs: number } } = {};
-      const productData: { [key: string]: { revenue: number; costs: number; sales: number; name: string } } = {};
-
-      // حساب الإيرادات من الفواتير المدفوعة
-      paidInvoices?.forEach(invoice => {
-        const revenue = Number(invoice.total_amount || invoice.amount);
-        if (isNaN(revenue) || revenue <= 0) return; // تجاهل الفواتير بدون مبلغ صحيح
-        
-        totalRevenue += revenue;
-
-        // تجميع البيانات حسب الشهر
-        const month = new Date(invoice.paid_date || invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
-          year: 'numeric', 
-          month: 'long' 
-        });
-        
-        if (!monthlyData[month]) {
-          monthlyData[month] = { revenue: 0, costs: 0 };
-        }
-        monthlyData[month].revenue += revenue;
-
-        // معالجة الفواتير الجديدة (مع invoice_items)
-        if (invoice.invoice_items && invoice.invoice_items.length > 0) {
-          invoice.invoice_items.forEach(item => {
-            const subscription = item.subscription;
-            const productName = subscription?.pricing_tier?.product?.name || 'غير محدد';
-            
-            if (!productData[productName]) {
-              productData[productName] = { revenue: 0, costs: 0, sales: 0, name: productName };
-            }
-            productData[productName].revenue += Number(item.amount);
-            productData[productName].sales += 1;
-
-            // حساب التكلفة من المشتريات المرتبطة
-            if (subscription?.purchase) {
-              const purchase = subscription.purchase;
-              if (purchase && purchase.purchase_price && purchase.max_users && purchase.max_users > 0) {
-                const costPerUser = Number(purchase.purchase_price) / purchase.max_users;
-                if (!isNaN(costPerUser) && costPerUser > 0) {
-                  totalCosts += costPerUser;
-                  monthlyData[month].costs += costPerUser;
-                  productData[productName].costs += costPerUser;
-                }
-              }
-            }
-          });
-        } 
-        // معالجة الفواتير القديمة (بدون invoice_items)
-        else if (invoice.subscription) {
-          const productName = invoice.subscription?.pricing_tier?.product?.name || 'غير محدد';
-          if (!productData[productName]) {
-            productData[productName] = { revenue: 0, costs: 0, sales: 0, name: productName };
-          }
-          productData[productName].revenue += revenue;
-          productData[productName].sales += 1;
-
-          // حساب التكلفة من المشتريات المرتبطة
-          if (invoice.subscription?.purchase) {
-            const purchase = invoice.subscription.purchase;
-            if (purchase && purchase.purchase_price && purchase.max_users && purchase.max_users > 0) {
-              const costPerUser = Number(purchase.purchase_price) / purchase.max_users;
-              if (!isNaN(costPerUser) && costPerUser > 0) {
-                totalCosts += costPerUser;
-                monthlyData[month].costs += costPerUser;
-                productData[productName].costs += costPerUser;
-              }
-            }
-          }
-        }
-      });
-
-      // إضافة إيرادات وتكاليف المبيعات المباشرة
-      activeSales?.forEach(sale => {
-        const saleRevenue = Number(sale.sale_price);
-        if (isNaN(saleRevenue) || saleRevenue <= 0) return; // تجاهل المبيعات بدون مبلغ صحيح
-        
-        const purchase = sale.purchase;
-        
-        if (purchase && purchase.purchase_price && purchase.max_users && purchase.max_users > 0) {
-          const costPerUser = Number(purchase.purchase_price) / purchase.max_users;
-          if (isNaN(costPerUser) || costPerUser <= 0) return; // تجاهل التكاليف غير الصحيحة
-          
-          const serviceName = purchase.service_name || 'خدمة غير محددة';
-          
-          // إضافة للإيرادات والتكاليف الإجمالية
-          totalRevenue += saleRevenue;
-          totalCosts += costPerUser;
-          
-          // تجميع البيانات حسب الشهر
-          const month = new Date(sale.sale_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
-            year: 'numeric', 
-            month: 'long' 
-          });
-          
-          if (!monthlyData[month]) {
-            monthlyData[month] = { revenue: 0, costs: 0 };
-          }
-          monthlyData[month].revenue += saleRevenue;
-          monthlyData[month].costs += costPerUser;
-          
-          // تجميع البيانات حسب المنتج/الخدمة
-          if (!productData[serviceName]) {
-            productData[serviceName] = { revenue: 0, costs: 0, sales: 0, name: serviceName };
-          }
-          productData[serviceName].revenue += saleRevenue;
-          productData[serviceName].costs += costPerUser;
-          productData[serviceName].sales += 1;
-        }
-      });
-      // حساب عدد الفواتير لكل شهر
-      const monthlyInvoiceCount: { [key: string]: number } = {};
-      
-      // حساب عدد الفواتير من الفواتير المدفوعة
-      paidInvoices?.forEach(invoice => {
-        const month = new Date(invoice.paid_date || invoice.issue_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
-          year: 'numeric', 
-          month: 'long' 
-        });
-        
-        if (!monthlyInvoiceCount[month]) {
-          monthlyInvoiceCount[month] = 0;
-        }
-        monthlyInvoiceCount[month] += 1;
-      });
-
-      // حساب عدد المبيعات من المبيعات النشطة
-      activeSales?.forEach(sale => {
-        const month = new Date(sale.sale_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { 
-          year: 'numeric', 
-          month: 'long' 
-        });
-        
-        if (!monthlyInvoiceCount[month]) {
-          monthlyInvoiceCount[month] = 0;
-        }
-        monthlyInvoiceCount[month] += 1;
-      });
-
-      // تحويل البيانات الشهرية إلى مصفوفة
-      const revenueByMonth = Object.entries(monthlyData).map(([month, data]) => ({
-        month,
-        revenue: data.revenue,
-        costs: data.costs,
-        profit: data.revenue - data.costs,
-        invoiceCount: monthlyInvoiceCount[month] || 0
-      })).sort((a, b) => new Date(a.month).getTime() - new Date(b.month).getTime());
-
-      // تحويل بيانات المنتجات إلى مصفوفة وترتيبها
-      const topProducts = Object.values(productData)
-        .map(product => ({
-          product: product.name,
-          revenue: product.revenue,
-          profit: product.revenue - product.costs,
-          sales: product.sales
-        }))
-        .sort((a, b) => b.profit - a.profit)
-        .slice(0, 10);
-
-      const netProfit = totalRevenue - totalCosts;
-      const profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
-
-      // حساب إجمالي عدد الفواتير والمبيعات
-      const totalInvoices = (paidInvoices?.length || 0) + (activeSales?.length || 0);
+      setError(null);
+      const r = await apiRequest<{
+        totals: { revenue: number; cost_of_sales: number; idle_cost: number; net_profit: number; margin: number; lines: number };
+        months: Array<{ month: string; revenue: number; costs: number; idle: number; profit: number; count: number }>;
+        products: Array<{ product: string; revenue: number; cost: number; profit: number; sales: number }>;
+        purchases: ProfitPurchaseRow[];
+        missing: ProfitMissingRow[];
+      }>(`/admin/reports/profit${months > 0 ? `?months=${months}` : ''}`);
 
       setProfitLossData({
-        totalRevenue,
-        totalCosts,
-        netProfit,
-        profitMargin,
-        revenueByMonth,
-        topProducts,
-        totalInvoices
+        totalRevenue: r.totals.revenue,
+        // إجمالي التكاليف في التقرير = تكلفة المبيعات + المقاعد الفاضية
+        totalCosts: Math.round((r.totals.cost_of_sales + r.totals.idle_cost) * 100) / 100,
+        costOfSales: r.totals.cost_of_sales,
+        idleCost: r.totals.idle_cost,
+        netProfit: r.totals.net_profit,
+        profitMargin: r.totals.margin,
+        revenueByMonth: r.months.map((m) => ({
+          month: monthLabel(m.month), revenue: m.revenue, costs: Math.round((m.costs + m.idle) * 100) / 100,
+          idle: m.idle, profit: m.profit, invoiceCount: m.count,
+        })),
+        topProducts: r.products.map((p) => ({ product: p.product, revenue: p.revenue, profit: p.profit, sales: p.sales })),
+        totalInvoices: r.totals.lines,
+        purchases: r.purchases,
+        missing: r.missing,
       });
-
     } catch (err) {
       setError(err instanceof Error ? err.message : 'حدث خطأ في حساب المكاسب والخسائر');
     } finally {
@@ -1199,7 +1037,8 @@ export const useProfitLoss = () => {
 
   useEffect(() => {
     calculateProfitLoss();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [months]);
 
   return {
     profitLossData,
@@ -1386,11 +1225,13 @@ export const useSubscriptionRequests = () => {
 
       if (invoiceError) throw invoiceError;
 
-      // إنشاء سجل مبيعات
+      // سجل مبيعات للمقعد وتفاصيل الوصول — مربوط بالاشتراك حتى لا يُحسب إيراده
+      // مرتين في الأرباح (الإيراد يأتي من الفاتورة عند دفعها)
       const { error: saleError } = await supabase
         .from('sales')
         .insert([{
           purchase_id: purchaseId,
+          subscription_id: subscription.id,
           customer_id: requestData.customer_id,
           sale_price: requestData.pricing_tier.price,
           status: 'active',

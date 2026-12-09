@@ -408,3 +408,33 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_products_slug ON products (lower(slug)) WH
 -- أسماء روابط قديمة للمنتج: عند تحسين الـ slug يُحفظ القديم هنا ليبقى رابطه يعمل بـ 301
 ALTER TABLE products ADD COLUMN IF NOT EXISTS slug_aliases text[] NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS idx_products_slug_aliases ON products USING gin (slug_aliases);
+
+-- ============ حساب التكلفة والأرباح ============
+-- نوع الشراء:
+--   shared       حساب مشترك بعدد مقاعد ومدة: تكلفة المقعد/الشهر = السعر ÷ المقاعد ÷ الشهور،
+--                والاشتراك يتحمل عدد شهوره من مقعد واحد
+--   per_customer حساب/كود منفصل لعميل واحد: تكلفته مباشرة على الاشتراك المرتبط به
+-- duration_months = NULL (المشتريات القديمة): تكلفة المقعد كاملة بلا مدة كما كان الحساب سابقاً
+ALTER TABLE purchases ADD COLUMN IF NOT EXISTS cost_type text NOT NULL DEFAULT 'shared';
+ALTER TABLE purchases ADD COLUMN IF NOT EXISTS duration_months integer;
+ALTER TABLE purchases DROP CONSTRAINT IF EXISTS purchases_cost_type_check;
+ALTER TABLE purchases ADD CONSTRAINT purchases_cost_type_check CHECK (cost_type IN ('shared', 'per_customer'));
+ALTER TABLE purchases DROP CONSTRAINT IF EXISTS purchases_duration_months_check;
+ALTER TABLE purchases ADD CONSTRAINT purchases_duration_months_check CHECK (duration_months IS NULL OR duration_months > 0);
+
+-- البيعة المسجلة عند تفعيل طلب اشتراك تخص نفس الاشتراك المفوتر؛ ربطها يمنع حساب
+-- الإيراد والتكلفة مرتين (مرة من الفاتورة ومرة من المبيعات)
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS subscription_id uuid REFERENCES subscriptions(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_sales_subscription_id ON sales(subscription_id);
+-- ربط البيعات القديمة المكررة: نفس العميل ونفس حساب الشراء، وتاريخ البيع قريب من بداية الاشتراك
+UPDATE sales sa SET subscription_id = m.sub_id
+FROM (
+  SELECT DISTINCT ON (s.id) s.id AS sale_id, sub.id AS sub_id
+  FROM sales s
+  JOIN subscriptions sub ON sub.customer_id = s.customer_id AND sub.purchase_id = s.purchase_id
+  WHERE s.subscription_id IS NULL
+    AND abs(s.sale_date - sub.start_date) <= 1
+    AND NOT EXISTS (SELECT 1 FROM sales s2 WHERE s2.subscription_id = sub.id)
+  ORDER BY s.id, abs(s.sale_date - sub.start_date), sub.created_at
+) m
+WHERE sa.id = m.sale_id;

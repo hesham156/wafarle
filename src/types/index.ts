@@ -114,6 +114,10 @@ export interface Purchase {
   status: 'active' | 'full' | 'expired' | 'cancelled';
   notes: string;
   sale_price_per_user: number;
+  /** shared = حساب مشترك بمقاعد، per_customer = حساب/كود لعميل واحد */
+  cost_type?: 'shared' | 'per_customer';
+  /** مدة الحساب بالشهور (NULL للمشتريات القديمة) */
+  duration_months?: number | null;
   created_at: string;
   updated_at: string;
   product?: Product;

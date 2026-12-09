@@ -552,7 +552,7 @@ const Subscriptions: React.FC = () => {
               {formData.product_id && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    المشتريات المتاحة (اختياري)
+                    حساب الشراء (يحدد تكلفة الاشتراك في تقرير الأرباح)
                   </label>
                   <select
                     value={formData.purchase_id}
