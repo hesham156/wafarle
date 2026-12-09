@@ -16,13 +16,16 @@ import {
   Users,
   Clock,
   CheckCircle,
-  XCircle
+  XCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { useProfitLoss } from '../hooks/useSupabase';
+import { navigate } from './Public/LandingPage';
 
 const ProfitLoss: React.FC = () => {
-  const { profitLossData, loading, error, refetch } = useProfitLoss();
   const [selectedPeriod, setSelectedPeriod] = useState('all');
+  const periodMonths = { all: 0, '3months': 3, '6months': 6, '12months': 12 }[selectedPeriod] ?? 0;
+  const { profitLossData, loading, error, refetch } = useProfitLoss(periodMonths);
 
   if (loading) {
     return (
@@ -50,18 +53,19 @@ const ProfitLoss: React.FC = () => {
     );
   }
 
-  const { totalRevenue, totalCosts, netProfit, profitMargin, revenueByMonth, topProducts, totalInvoices } = profitLossData;
+  const { totalRevenue, totalCosts, costOfSales, idleCost, netProfit, profitMargin, revenueByMonth, topProducts, totalInvoices, purchases, missing } = profitLossData;
 
   // حساب المؤشرات الإضافية
   const averageRevenuePerInvoice = totalInvoices > 0 ? totalRevenue / totalInvoices : 0;
   const averageProfitPerInvoice = totalInvoices > 0 ? netProfit / totalInvoices : 0;
   
   // تحليل الاتجاهات
-  const revenueGrowth = revenueByMonth.length >= 2 ? 
-    ((revenueByMonth[revenueByMonth.length - 1].revenue - revenueByMonth[revenueByMonth.length - 2].revenue) / revenueByMonth[revenueByMonth.length - 2].revenue) * 100 : 0;
-  
-  const profitGrowth = revenueByMonth.length >= 2 ? 
-    ((revenueByMonth[revenueByMonth.length - 1].profit - revenueByMonth[revenueByMonth.length - 2].profit) / Math.abs(revenueByMonth[revenueByMonth.length - 2].profit)) * 100 : 0;
+  // نسبة التغير بين آخر شهرين (0 لو الشهر السابق صفر، بدل القسمة على صفر)
+  const growth = (current: number, previous: number) => (previous ? ((current - previous) / Math.abs(previous)) * 100 : 0);
+  const lastMonth = revenueByMonth[revenueByMonth.length - 1];
+  const prevMonth = revenueByMonth[revenueByMonth.length - 2];
+  const revenueGrowth = lastMonth && prevMonth ? growth(lastMonth.revenue, prevMonth.revenue) : 0;
+  const profitGrowth = lastMonth && prevMonth ? growth(lastMonth.profit, prevMonth.profit) : 0;
 
   // تحليل الأداء
   const performanceScore = Math.min(100, Math.max(0, 
@@ -225,7 +229,7 @@ const ProfitLoss: React.FC = () => {
             <div className="sm:mr-4 min-w-0">
               <p className="text-sm font-medium text-gray-600">إجمالي التكاليف</p>
               <p className="text-xl sm:text-2xl font-bold text-gray-900">ر.س {(totalCosts || 0).toFixed(2)}</p>
-              <p className="text-xs text-red-600">تكلفة المشتريات</p>
+              <p className="text-xs text-red-600">مبيعات {costOfSales.toFixed(2)}{idleCost > 0 ? ` + مقاعد فاضية ${idleCost.toFixed(2)}` : ''}</p>
             </div>
           </div>
         </div>
@@ -270,6 +274,35 @@ const ProfitLoss: React.FC = () => {
         </div>
       </div>
 
+      {/* مبيعات بلا تكلفة مسجلة: اشتراكات غير مربوطة بحساب شراء → ربحها يظهر أعلى من الحقيقي */}
+      {missing.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 sm:p-5">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-amber-900">
+                {missing.length} {missing.length === 1 ? 'عملية بيع' : 'عمليات بيع'} بدون تكلفة مسجلة
+                <span className="font-normal text-amber-800"> — إيرادها {missing.reduce((s, m) => s + m.revenue, 0).toFixed(2)} ر.س محسوب كربح كامل</span>
+              </h3>
+              <p className="text-sm text-amber-800 mt-1">
+                الاشتراك مش مربوط بحساب من المشتريات. اربطه من صفحة{' '}
+                <button onClick={() => navigate('/admin/subscriptions')} className="underline font-medium">الاشتراكات</button>
+                {' '}(خانة «حساب الشراء»)، أو سجّل حساب الشراء في{' '}
+                <button onClick={() => navigate('/admin/purchases-sales')} className="underline font-medium">المشتريات والمبيعات</button>.
+              </p>
+              <ul className="mt-3 divide-y divide-amber-100 bg-white rounded-lg border border-amber-100 text-sm max-h-60 overflow-auto">
+                {missing.slice(0, 50).map((m) => (
+                  <li key={`${m.source}-${m.ref}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <span className="text-gray-900">{m.product}<span className="text-gray-500"> — {m.customer || 'عميل'}</span></span>
+                    <span className="text-gray-500 text-xs">{m.date} · <span className="font-bold text-gray-800">{m.revenue.toFixed(2)} ر.س</span></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Additional Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
@@ -283,7 +316,7 @@ const ProfitLoss: React.FC = () => {
                 {totalInvoices > 0 ? totalInvoices : 'غير متوفر'}
               </p>
               <p className="text-xs text-blue-600">
-                {totalInvoices > 0 ? 'فاتورة مدفوعة' : 'لا توجد بيانات'}
+                {totalInvoices > 0 ? 'عملية بيع مدفوعة' : 'لا توجد بيانات'}
               </p>
             </div>
           </div>
@@ -389,8 +422,7 @@ const ProfitLoss: React.FC = () => {
           <div className="space-y-4">
             {revenueByMonth.map((month, index) => {
               const previousMonth = index > 0 ? revenueByMonth[index - 1] : null;
-              const monthGrowth = previousMonth ? 
-                ((month.revenue - previousMonth.revenue) / previousMonth.revenue) * 100 : 0;
+              const monthGrowth = previousMonth ? growth(month.revenue, previousMonth.revenue) : 0;
               
               return (
                 <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
@@ -596,6 +628,65 @@ const ProfitLoss: React.FC = () => {
           </div>
         </div>
       </div>
+      {/* تغطية حسابات الشراء: كم غطّت الاشتراكات من سعر كل حساب */}
+      {purchases.length > 0 && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200">
+          <div className="p-4 sm:p-6 border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900">تغطية حسابات الشراء</h3>
+            <p className="text-sm text-gray-600 mt-1">
+              كم غطّت الاشتراكات المباعة من سعر كل حساب. اللي يفضل غير مغطى في الحساب المشترك بعد ما مدته تخلص بيتحسب «تكلفة مقاعد فاضية».
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-gray-600">
+                <tr>
+                  <th className="text-right py-3 px-4 font-medium">الحساب</th>
+                  <th className="text-right py-3 px-4 font-medium">النوع والمدة</th>
+                  <th className="text-right py-3 px-4 font-medium">السعر</th>
+                  <th className="text-right py-3 px-4 font-medium">المقاعد</th>
+                  <th className="text-right py-3 px-4 font-medium">المغطّى</th>
+                  <th className="text-right py-3 px-4 font-medium">غير مغطى</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {purchases.map((p) => (
+                  <tr key={p.id}>
+                    <td className="py-3 px-4">
+                      <div className="font-medium text-gray-900">{p.service_name || p.product || 'حساب'}</div>
+                      <div className="text-xs text-gray-500">{p.product && p.service_name !== p.product ? `${p.product} · ` : ''}{p.start_date}{p.end_date ? ` ← ${p.end_date}` : ''}</div>
+                    </td>
+                    <td className="py-3 px-4 text-gray-700">
+                      {p.cost_type === 'per_customer' ? 'لعميل واحد' : 'مشترك'}
+                      <div className="text-xs text-gray-500">{p.duration_months ? `${p.duration_months} شهر` : (p.cost_type === 'shared' ? 'بدون مدة — حدّدها لحساب أدق' : '—')}</div>
+                    </td>
+                    <td className="py-3 px-4 text-gray-900">{p.price.toFixed(2)}</td>
+                    <td className="py-3 px-4 text-gray-700">{p.current_users}/{p.max_users}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-20 h-2 rounded-full bg-gray-100 overflow-hidden">
+                          <div className={`h-full ${p.coverage >= 100 ? 'bg-green-500' : p.coverage >= 50 ? 'bg-blue-500' : 'bg-amber-500'}`} style={{ width: `${p.coverage}%` }} />
+                        </div>
+                        <span className="text-gray-700">{p.coverage}%</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      {p.uncovered == null ? <span className="text-gray-400">—</span> : p.uncovered === 0 ? (
+                        <span className="text-green-600">مغطى بالكامل</span>
+                      ) : (
+                        <span className={p.ended ? 'text-red-600 font-medium' : 'text-amber-600'}>
+                          {p.uncovered.toFixed(2)} ر.س
+                          <span className="block text-xs font-normal">{p.ended ? 'خسارة مقاعد فاضية' : 'لسه فيه وقت يتباع'}</span>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

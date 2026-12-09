@@ -10,6 +10,7 @@ import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
 import { registerPaymentRoutes } from './payments.js';
 import { registerBankTransferRoutes } from './bankTransfer.js';
+import { registerAccountingRoutes } from './accounting.js';
 import { rateLimit } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { ensureProductSlugs } from './slug.js';
@@ -90,6 +91,7 @@ registerPasswordResetRoutes(app);
 registerFunctionRoutes(app);
 registerPaymentRoutes(app);
 registerBankTransferRoutes(app);
+registerAccountingRoutes(app);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts

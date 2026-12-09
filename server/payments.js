@@ -14,6 +14,7 @@
 import { pool } from './db.js';
 import { config } from './config.js';
 import { ownCustomer } from './policies.js';
+import { pickPurchaseFor } from './accounting.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
 
 const MAX_LINES = 50;
@@ -154,10 +155,14 @@ export async function fulfillCart(client, po, note) {
   let firstSub = null;
   for (const line of po.items) {
     for (let i = 0; i < line.quantity; i++) {
+      // ربط الاشتراك بحساب شراء من نفس المنتج (لحساب تكلفته)، والمدير يقدر يغيّره لاحقاً
+      const { rows: [{ end_date: endDate }] } = await client.query(
+        'SELECT (CURRENT_DATE + make_interval(months => $1))::date::text AS end_date', [line.duration_months]);
+      const purchaseId = await pickPurchaseFor(client, line.pricing_tier_id, endDate);
       const { rows: [sub] } = await client.query(
-        `INSERT INTO subscriptions (customer_id, pricing_tier_id, start_date, end_date, status, final_price)
-         VALUES ($1, $2, CURRENT_DATE, (CURRENT_DATE + make_interval(months => $3))::date, 'active', $4) RETURNING id`,
-        [po.customer_id, line.pricing_tier_id, line.duration_months, line.unit_price]);
+        `INSERT INTO subscriptions (customer_id, pricing_tier_id, purchase_id, start_date, end_date, status, final_price)
+         VALUES ($1, $2, $3, CURRENT_DATE, $4::date, 'active', $5) RETURNING id`,
+        [po.customer_id, line.pricing_tier_id, purchaseId, endDate, line.unit_price]);
       firstSub ??= sub.id;
       await client.query(
         'INSERT INTO invoice_items (invoice_id, subscription_id, amount, description) VALUES ($1, $2, $3, $4)',
