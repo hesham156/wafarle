@@ -15,12 +15,16 @@ export const SERVICES_DESCRIPTION =
   'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب.';
 export const NOT_FOUND_TITLE = 'الصفحة غير موجودة | وفرلي';
 
-/** عنوان المنتج ووصفه — يستخدمه الخادم أيضاً */
-export function productSeo(name: string, description: string) {
-  return {
-    title: `${name} — الباقات والأسعار | وفرلي`,
-    description: (description || `اشترك في ${name} بسعر أوفر عبر وفرلي.`).slice(0, 200),
-  };
+/**
+ * عنوان المنتج ووصفه. نفس القاعدة في الخادم (server/seo.js): وصف الأدمن إن كان
+ * كافياً، وإلا جملة تُكمل السعر — الوصف القصير جداً لا يفيد البحث ولا معاينة المشاركة.
+ */
+export function productSeo(name: string, description: string, lowestPrice?: number | null) {
+  const own = (description || '').trim();
+  const offer = lowestPrice == null ? 'باقات مرنة تناسب استخدامك' : `باقات تبدأ من ${Number(lowestPrice)} ر.س`;
+  const sentence = `${offer} في وفرلي، مع تفعيل سريع ودفع آمن عبر PayPal ودعم على مدار الساعة.`;
+  const desc = own.length >= 90 ? own.slice(0, 200) : (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
+  return { title: `${name} — الباقات والأسعار | وفرلي`, description: desc };
 }
 
 export interface SeoInput {

@@ -11,7 +11,7 @@ import HeroCanvas from './landing/HeroCanvas';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
 import SupportContact from '../ui/SupportContact';
 import { toast } from '../../lib/toast';
-import type { Product, Tier } from './landing/types';
+import { priceSummary, type Product, type Tier } from './landing/types';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
 import { matchesSearch } from '../../lib/search';
 import { useSmoothScroll } from '../../motion/useSmoothScroll';
@@ -137,7 +137,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   // عنوان المنتج ووصفه ورابطه في الصفحة أثناء عرض نافذته
   useEffect(() => {
     if (!openProduct) return;
-    const seo = productSeo(openProduct.name, openProduct.description);
+    const seo = productSeo(openProduct.name, openProduct.description, priceSummary(openProduct)?.price);
     applySeo({ ...seo, path: `/p/${openProduct.slug || openProduct.id}`, ogType: 'product' });
   }, [openProduct]);
 
