@@ -11,6 +11,7 @@ import { registerFunctionRoutes } from './functions.js';
 import { registerPaymentRoutes } from './payments.js';
 import { registerBankTransferRoutes } from './bankTransfer.js';
 import { registerAccountingRoutes } from './accounting.js';
+import { startExpirySweep } from './expiry.js';
 import { rateLimit } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { ensureProductSlugs } from './slug.js';
@@ -187,6 +188,8 @@ async function start() {
     console.error('❌ الجداول ما زالت غير موجودة بعد محاولة إنشائها');
     process.exit(1);
   }
+  // إنهاء الاشتراكات المنتهية: مرة الآن وكل EXPIRY_SWEEP_HOURS ساعة داخل نفس العملية
+  startExpirySweep();
   app.listen(config.port, config.host, () => {
     console.log(`✅ الخادم يعمل على http://${config.host}:${config.port}`);
   });
