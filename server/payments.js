@@ -187,6 +187,23 @@ export async function capturePayment(paypalOrderId) {
     }
     if (po.status !== 'created') throw new HttpError(409, 'طلب الدفع غير صالح، تواصل مع الدعم');
 
+    // فاتورة مدفوعة مسبقاً عبر رابط آخر: لا نخصم مرة ثانية.
+    // كل «رابط دفع» يُنشئ طلب PayPal مستقلاً لنفس الفاتورة، فلو اتبعت أكثر من رابط
+    // (أو دفع العميل نفس الرابط من جهازين) كان كل capture يعلّم الفاتورة مدفوعة
+    // ويخصم مبلغاً جديداً بلا استرداد ولا أثر.
+    if (po.kind === 'invoice' && po.invoice_id) {
+      const { rows: [inv] } = await client.query(
+        'SELECT status FROM invoices WHERE id = $1 FOR UPDATE', [po.invoice_id]);
+      if (!inv) throw new HttpError(404, 'الفاتورة غير موجودة');
+      if (inv.status === 'paid') {
+        await client.query(
+          "UPDATE payment_orders SET status = 'review', failure_reason = $1 WHERE id = $2",
+          ['الفاتورة مدفوعة مسبقاً عبر رابط آخر — يُراجع للاسترداد', po.id]);
+        await client.query('COMMIT');
+        throw new HttpError(409, 'الفاتورة مدفوعة مسبقاً، تواصل مع الدعم');
+      }
+    }
+
     const order = await captureOrder(paypalOrderId, po.id);
     const { unit, capture } = extractCapture(order);
     const expected = Number(po.amount_usd).toFixed(2);
@@ -213,8 +230,17 @@ export async function capturePayment(paypalOrderId) {
 
     let invoiceId = po.invoice_id;
     if (po.kind === 'invoice') {
-      await client.query(
-        "UPDATE invoices SET status = 'paid', paid_date = CURRENT_DATE WHERE id = $1", [po.invoice_id]);
+      // شرط status <> 'paid' شبكة أمان ثانية: لو سبق تعليمها، لا نلمسها ونحوّل الطلب للمراجعة
+      const { rowCount } = await client.query(
+        "UPDATE invoices SET status = 'paid', paid_date = CURRENT_DATE WHERE id = $1 AND status <> 'paid'",
+        [po.invoice_id]);
+      if (!rowCount) {
+        await client.query(
+          "UPDATE payment_orders SET status = 'review', failure_reason = $1, paypal_capture_id = $2 WHERE id = $3",
+          ['الفاتورة مدفوعة مسبقاً — يُراجع للاسترداد', capture?.id || null, po.id]);
+        await client.query('COMMIT');
+        throw new HttpError(409, 'الفاتورة مدفوعة مسبقاً، تواصل مع الدعم');
+      }
     } else {
       invoiceId = await fulfillCart(client, po, `PayPal ${capture.id}`);
     }
