@@ -386,3 +386,7 @@ CREATE INDEX IF NOT EXISTS auth_otp_codes_user_idx ON auth_otp_codes (auth_user_
 -- الإقلاع وعند الحاجة (server/slug.js)، ويبقى فريداً.
 ALTER TABLE products ADD COLUMN IF NOT EXISTS slug text;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_products_slug ON products (lower(slug)) WHERE slug IS NOT NULL;
+
+-- أسماء روابط قديمة للمنتج: عند تحسين الـ slug يُحفظ القديم هنا ليبقى رابطه يعمل بـ 301
+ALTER TABLE products ADD COLUMN IF NOT EXISTS slug_aliases text[] NOT NULL DEFAULT '{}';
+CREATE INDEX IF NOT EXISTS idx_products_slug_aliases ON products USING gin (slug_aliases);
