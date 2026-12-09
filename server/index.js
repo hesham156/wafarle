@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, assertServerConfig } from './config.js';
 import { pool, meta, loadMeta } from './db.js';
-import { authenticate, registerAuthRoutes } from './auth.js';
+import { authenticate, registerAuthRoutes, rejectStaleSession } from './auth.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
 import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
@@ -68,6 +68,8 @@ app.use((req, res, next) => (
     : smallJson(req, res, next)
 ));
 app.use('/api', authenticate);
+// توكن مرسل لكنه لم يعد صالحاً → 401 صريح بدل معاملته كزائر (لوحة فارغة بلا سبب)
+app.use('/api', rejectStaleSession);
 
 app.get('/api/health', (_req, res, next) => {
   // email_otp / sms_otp: هل قناة إرسال رمز التحقق مضبوطة في بيئة النشر؟ (بدون أي أسرار)

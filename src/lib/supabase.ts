@@ -99,6 +99,17 @@ function authHeaders(): Record<string, string> {
   return h;
 }
 
+/**
+ * 401 على طلب يحمل توكن = الجلسة لم تعد صالحة (انتهت مدتها أو أُبطلت).
+ * نمسحها فوراً ليرجع المستخدم إلى شاشة الدخول، بدل أن تعرض الشاشات بيانات فارغة.
+ */
+function handleStaleSession(status: number) {
+  if (status === 401 && currentSession) {
+    saveSession(null);
+    emit('SIGNED_OUT', null);
+  }
+}
+
 async function request(path: string, init: RequestInit = {}) {
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers: { ...authHeaders(), ...(init.headers || {}) } });
   let body: any = null;
@@ -114,6 +125,7 @@ async function request(path: string, init: RequestInit = {}) {
 export async function apiRequest<T = any>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
   const { res, body: data } = await request(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!res.ok) {
+    handleStaleSession(res.status);
     const message = typeof data?.error === 'string' ? data.error : data?.error?.message || `HTTP ${res.status}`;
     throw new Error(message);
   }
@@ -256,6 +268,7 @@ class QueryBuilder<T = any[]> implements PromiseLike<PostgrestResponse<T>> {
     try {
       const { res, body } = await request('/rest', { method: 'POST', body: JSON.stringify(this.body) });
       if (!res.ok || body?.error) {
+        handleStaleSession(res.status);
         const err = body?.error || { message: `HTTP ${res.status}` };
         return { data: null as T, error: new PostgrestError(err), count: null, status: res.status, statusText: res.statusText };
       }
