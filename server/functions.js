@@ -7,8 +7,8 @@
 import { randomInt } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { pool } from './db.js';
-import { config } from './config.js';
 import { createAuthUser, normalizePhone, requireAdmin } from './auth.js';
+import { sendEmail, escapeHtml } from './email.js';
 
 /**
  * كلمة المرور الافتراضية لحسابات العملاء التي ينشئها المدير.
@@ -115,7 +115,6 @@ async function resetCustomerPassword(req, res) {
   });
 }
 
-const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function expiryEmailHtml(customerName, productName, daysLeft, endDate) {
   const color = daysLeft <= 0 ? '#dc2626' : daysLeft === 1 ? '#ea580c' : '#d97706';
@@ -134,17 +133,6 @@ function expiryEmailHtml(customerName, productName, daysLeft, endDate) {
     <p>لضمان استمرارية الخدمة، يرجى تجديد اشتراكك قبل انتهاء الصلاحية.</p>
     <p>مع أطيب التحيات،<br>فريق الدعم</p>
   </div></div></body></html>`;
-}
-
-async function sendEmail(to, subject, html) {
-  if (!config.resendApiKey) return { ok: false, reason: 'RESEND_API_KEY غير مضبوط' };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, reason: 'بريد غير صالح' };
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${config.resendApiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: config.emailFrom, to: [to], subject, html }),
-  });
-  return r.ok ? { ok: true } : { ok: false, reason: `Resend ${r.status}` };
 }
 
 async function sendExpiryNotifications(_req, res) {

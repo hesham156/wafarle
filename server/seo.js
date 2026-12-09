@@ -99,6 +99,7 @@ const PUBLIC_PAGES = {
 const PRIVATE_PAGES = {
   '/login': { title: 'تسجيل الدخول | وفرلي', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
   '/signup': { title: 'إنشاء حساب | وفرلي', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
+  '/forgot-password': { title: 'استرداد كلمة المرور | وفرلي', description: 'استرجع الدخول لحسابك في وفرلي بكود يصل إلى بريدك.', robots: 'noindex,follow' },
   '/subscriptions': { title: 'اشتراكاتي | وفرلي', description: 'اشتراكاتك الحالية وتواريخ تجديدها.', robots: 'noindex,nofollow' },
   '/invoices': { title: 'فواتيري | وفرلي', description: 'فواتير اشتراكاتك.', robots: 'noindex,nofollow' },
   '/profile': { title: 'حسابي | وفرلي', description: 'بيانات حسابك.', robots: 'noindex,nofollow' },
@@ -112,7 +113,7 @@ const NOT_FOUND = { title: 'الصفحة غير موجودة | وفرلي', desc
 
 const ROUTES = [
   /^\/$/,
-  /^\/(login|signup|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile|cart)$/,
+  /^\/(login|signup|forgot-password|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile|cart)$/,
   /^\/admin(\/[\w-]*)?$/,
 ];
 const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;
@@ -341,6 +342,7 @@ export function registerSeoRoutes(app) {
         'Disallow: /request-subscription',
         'Disallow: /login',
         'Disallow: /signup',
+        'Disallow: /forgot-password',
         '',
         `Sitemap: ${base}/sitemap.xml`,
         '',

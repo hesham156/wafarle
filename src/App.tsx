@@ -5,6 +5,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import Notifier from './components/ui/Notifier';
 import AuthPage from './components/Auth/AuthPage';
 import CustomerAuthPage from './components/Customer/CustomerAuthPage';
+import ForgotPasswordPage from './components/Auth/ForgotPasswordPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
@@ -104,6 +105,7 @@ const AppContent: React.FC = () => {
       'request-subscription': { title: 'طلب اشتراك | وفرلي', description: 'اطلب اشتراكاً غير معروض.', robots: 'noindex,nofollow' },
       login: { title: 'تسجيل الدخول | وفرلي', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
       signup: { title: 'إنشاء حساب | وفرلي', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
+      'forgot-password': { title: 'استرداد كلمة المرور | وفرلي', description: 'استرجع الدخول لحسابك في وفرلي بكود يصل إلى بريدك.', robots: 'noindex,follow' },
     };
     const privatePage = privatePages[currentPage];
     if (privatePage) {
@@ -131,7 +133,7 @@ const AppContent: React.FC = () => {
   // بعد تسجيل الدخول/إنشاء الحساب من /login أو /signup: إلى صفحة الدفع إن بدأ الزائر شراءً من الرئيسية، وإلا للوحة
   useEffect(() => {
     if (!user || isAdmin || userType !== 'customer') return;
-    if (currentPage !== 'login' && currentPage !== 'signup') return;
+    if (currentPage !== 'login' && currentPage !== 'signup' && currentPage !== 'forgot-password') return;
     let target = 'dashboard';
     try {
       if (sessionStorage.getItem(AFTER_AUTH_KEY) === 'checkout') target = 'checkout';
@@ -162,6 +164,7 @@ const AppContent: React.FC = () => {
   if (currentPage === 'cart') return page(<CartPage />);
 
   if (!user) {
+    if (currentPage === 'forgot-password') return page(<ForgotPasswordPage admin={isAdmin} />);
     if (isAdmin) return page(<AuthPage />);
     // زائر: الرئيسية والمتجر وروابط المنتجات متاحة بدون تسجيل
     if (currentPage === 'dashboard') return page(<LandingPage />);
