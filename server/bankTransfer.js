@@ -12,6 +12,7 @@
  *
  * لا اشتراك ولا فاتورة قبل أن يؤكد المدير استلام المبلغ. السعر يُحسب في الخادم دائماً.
  */
+import express from 'express';
 import { pool } from './db.js';
 import { config } from './config.js';
 import { requireAdmin } from './auth.js';
@@ -19,6 +20,9 @@ import { rateLimit } from './rateLimit.js';
 import { HttpError, requireUser, currentCustomerId, priceCart, fulfillCart, wrap } from './payments.js';
 
 const KEY = 'bank_transfer';
+// الإيصال ييجي base64 داخل JSON (ملف 10 ميجا ≈ 13.4 ميجا نص). الحد الأكبر مسموح
+// لهذا المسار وحده، وبعد المصادقة والحد من الطلبات — لا قبلها.
+const receiptJson = express.json({ limit: '15mb' });
 const FIELDS = ['bank_name', 'account_holder', 'iban', 'account_number', 'instructions'];
 const MAX_FIELD = 500;
 const MAX_RECEIPT_B64 = 14_000_000; // ≈ 10 ميجا ملف (base64 يزيد الحجم نحو الثلث)
@@ -73,7 +77,7 @@ export function registerBankTransferRoutes(app) {
     res.json({ orders: rows });
   }));
 
-  app.post('/api/payments/bank-transfer', requireUser, wrap(async (req, res) => {
+  app.post('/api/payments/bank-transfer', requireUser, receiptJson, wrap(async (req, res) => {
     if (req.ctx.role !== 'customer') throw new HttpError(401, 'يجب تسجيل الدخول كعميل لإتمام الشراء');
     const s = await loadSettings();
     if (!s.enabled) throw new HttpError(403, 'التحويل البنكي غير متاح حالياً');

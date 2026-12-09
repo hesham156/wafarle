@@ -58,10 +58,15 @@ if (config.cspMode !== 'off') {
   });
 }
 
-// إيصال التحويل البنكي ييجي base64 داخل JSON (ملف 10 ميجا ≈ 13.4 ميجا نص)،
-// فنرفع الحد لهذا المسار وحده وباقي الطلبات تفضل على 2 ميجا.
-app.use('/api/payments/bank-transfer', express.json({ limit: '15mb' }));
-app.use(express.json({ limit: '2mb' }));
+// جسم الطلب يُحلَّل قبل المصادقة، فأي حد كبير هنا يدفع ثمنه زائر مجهول.
+// لذلك الحد العام 2 ميجا فقط، وإيصال التحويل البنكي (حتى 15 ميجا) يُحلَّل داخل مساره
+// بعد المصادقة والحد من الطلبات — انظر receiptJson في server/bankTransfer.js.
+const smallJson = express.json({ limit: '2mb' });
+app.use((req, res, next) => (
+  req.method === 'POST' && req.path === '/api/payments/bank-transfer'
+    ? next()
+    : smallJson(req, res, next)
+));
 app.use('/api', authenticate);
 
 app.get('/api/health', (_req, res, next) => {
