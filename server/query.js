@@ -11,6 +11,9 @@
 import { pool, meta } from './db.js';
 import { policyFor } from './policies.js';
 
+// أقصى عدد صفوف تُرجعها قراءة واحدة عبر /api/rest (يمكن ضبطه من البيئة)
+const MAX_ROWS = Number(process.env.REST_MAX_ROWS || 1000);
+
 export class ApiError extends Error {
   constructor(message, code = 'PGRST000', status = 400, details = null, hint = null) {
     super(message);
@@ -274,7 +277,10 @@ async function selectRows(db, ctx, body, nodes, extraFilterSql) {
   // لا يُلصق أي SQL قادم من الطلب: الترتيب يُبنى من body.order بعد التحقق من أسماء
   // الأعمدة. (كان body.orderSql يُلصق كما هو، فيصل حقن SQL إلى أي زائر بلا تسجيل.)
   sql += orderSql(body.table, 't0', body.order);
-  if (Number.isInteger(body.limit)) sql += ` LIMIT ${Math.max(0, body.limit)}`;
+  // سقف صارم لكل قراءة: بلا سقف يستطيع أي عميل طلب ملايين الصفوف (وكل embed يتحول
+  // إلى jsonb_agg) فيستهلك ذاكرة الخادم. السقف يُطبَّق حتى لو لم يطلب العميل limit.
+  const limit = Number.isInteger(body.limit) ? Math.min(Math.max(0, body.limit), MAX_ROWS) : MAX_ROWS;
+  sql += ` LIMIT ${limit}`;
   if (Number.isInteger(body.offset)) sql += ` OFFSET ${Math.max(0, body.offset)}`;
   const res = await db.query(sql, b.P.values);
   return res.rows;
