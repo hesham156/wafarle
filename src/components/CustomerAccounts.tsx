@@ -161,23 +161,6 @@ ${contactTextLines()}
     }
   };
 
-  // دالة مساعدة لتوحيد تنسيق رقم الهاتف (نفس المنطق في AuthContext)
-  const normalizePhone = (phone: string): string => {
-    const cleanPhone = phone.replace(/[^0-9+]/g, '');
-    
-    if (cleanPhone.startsWith('+966')) {
-      return cleanPhone;
-    } else if (cleanPhone.startsWith('966')) {
-      return '+' + cleanPhone;
-    } else if (cleanPhone.startsWith('05')) {
-      return '+966' + cleanPhone.substring(1);
-    } else if (cleanPhone.startsWith('5')) {
-      return '+966' + cleanPhone;
-    }
-    
-    return '+966' + cleanPhone;
-  };
-
   // إنشاء حسابات لجميع العملاء بدون حسابات
   const createAllMissingAccounts = async () => {
     const customersWithoutAccounts = customers.filter(c => !c.auth_user_id);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Phone, Lock, Eye, EyeOff, UserPlus, Loader2, User, Mail, MapPin } from 'lucide-react';
-import { useAuth, normalizePhone } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { normalizePhone, PHONE_FORMATS } from '../../utils/validation';
 import { supabase } from '../../lib/supabase';
 import { navigate } from '../Public/LandingPage';
 
@@ -31,36 +32,6 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
   const [resending, setResending] = useState(false);
   const [pending, setPending] = useState<{ channel: string; target: string; phone: string } | null>(null);
   const [profileData, setProfileData] = useState<{ name: string; phone: string; email: string; address: string } | null>(null);
-
-  const validatePhone = (phone: string) => {
-    const cleanPhone = phone.replace(/[^0-9+]/g, '');
-    
-    // أنماط صحيحة للرقم السعودي
-    const patterns = [
-      /^05[0-9]{8}$/,        // 0501234567
-      /^5[0-9]{8}$/,         // 501234567
-      /^9665[0-9]{8}$/,      // 9665xxxxxxxx
-      /^\+9665[0-9]{8}$/     // +9665xxxxxxxx
-    ];
-    
-    return patterns.some(pattern => pattern.test(cleanPhone));
-  };
-
-  const normalizePhone = (phone: string) => {
-    const cleanPhone = phone.replace(/[^0-9+]/g, '');
-    
-    if (cleanPhone.startsWith('05')) {
-      return '+966' + cleanPhone.substring(1);
-    } else if (cleanPhone.startsWith('5')) {
-      return '+966' + cleanPhone;
-    } else if (cleanPhone.startsWith('966') && !cleanPhone.startsWith('+')) {
-      return '+' + cleanPhone;
-    } else if (cleanPhone.startsWith('+966')) {
-      return cleanPhone;
-    }
-    
-    return cleanPhone;
-  };
 
   const formatPhoneForDisplay = (phone: string) => {
     const cleanPhone = phone.replace(/[^0-9+]/g, '');
@@ -161,9 +132,9 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
       return;
     }
 
-    // التحقق من صحة رقم الهاتف
-    if (!validatePhone(phone)) {
-      setError('رقم الهاتف غير صحيح. يرجى إدخال رقم سعودي صحيح (مثال: 0501234567)');
+    // التحقق من صحة رقم الهاتف (سعودي أو دولي بصيغة دولية)
+    if (!normalizePhone(phone)) {
+      setError(`رقم الهاتف غير صحيح. الصيغ المقبولة: ${PHONE_FORMATS}`);
       setLoading(false);
       return;
     }

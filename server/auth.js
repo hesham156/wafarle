@@ -4,14 +4,42 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { sendOtp, verifyOtp, pickChannel, pruneOtps } from './otp.js';
 
-// نفس منطق normalizePhone في الواجهة (AuthContext)
+// نفس منطق normalizePhone في الواجهة (src/utils/validation.ts) — القائمتان متطابقتان
+// لأن الخادم لا يستورد ملفات TS. أي تعديل هنا يجب أن يقابله تعديل هناك.
+
+/**
+ * أكواد الدول المدعومة في الصيغة الدولية (بعد + أو 00)، من الأطول للأقصر
+ * حتى لا يطابق كودٌ قصير بادئةَ كودٍ أطول. السعودية لها معالجة خاصة قبل القائمة.
+ */
+export const COUNTRY_CODES = [
+  '966', '971', '973', '974', '965', '968', '967', '962', '961', '964', '963', '970', '972',
+  '20', '212', '213', '216', '218', '249', '222', '221', '220', '234', '254', '255', '256',
+  '251', '252', '253', '27', '90', '92', '91', '880', '94', '977', '60', '62', '63', '65',
+  '66', '84', '86', '81', '82', '61', '64', '44', '33', '49', '34', '39', '31', '32', '41',
+  '46', '47', '45', '358', '48', '7', '380', '1',
+].sort((a, b) => b.length - a.length);
+
+/**
+ * توحيد رقم الهاتف إلى صيغة دولية واحدة E.164.
+ * - السعودية: نفس السلوك السابق بالحرف (05…، 5…، 9665…، +9665… → +9665XXXXXXXX).
+ * - غير السعودية: تُقبل بالصيغة الدولية (+973… أو 00973…) أو ببادئة كود دولة معروف،
+ *   وتُحفظ بصيغتها الدولية الحقيقية بدل ما تُلصق بها +966.
+ * - يُرجع '' إذا كان الرقم غير صالح.
+ */
 export const normalizePhone = (phone) => {
-  const clean = String(phone || '').replace(/[^0-9+]/g, '');
-  if (clean.startsWith('+966')) return clean;
-  if (clean.startsWith('966')) return '+' + clean;
-  if (clean.startsWith('05')) return '+966' + clean.substring(1);
-  if (clean.startsWith('5')) return '+966' + clean;
-  return '+966' + clean;
+  const cleaned = String(phone || '').replace(/[^0-9+]/g, '');
+  if (!cleaned) return '';
+  const explicit = cleaned.startsWith('+') || cleaned.startsWith('00');
+  let digits = cleaned.replace(/\+/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  // السعودية أولاً — الصيغ المحلية تبدأ بصفر فلا تمر بفحص E.164، ونتيجتها كما كانت تماماً
+  if (!explicit && /^05\d{8}$/.test(digits)) return '+966' + digits.slice(1);
+  if (!explicit && /^5\d{8}$/.test(digits)) return '+966' + digits;
+  if (/^9665\d{8}$/.test(digits)) return '+' + digits;
+  // 8 أرقام على الأقل (أقصر رقم وطني) و15 على الأكثر (حد E.164)، وبلا صفر بادئ
+  if (!/^[1-9]\d{7,14}$/.test(digits)) return '';
+  if (explicit || COUNTRY_CODES.some((code) => digits.startsWith(code))) return '+' + digits;
+  return '';
 };
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();

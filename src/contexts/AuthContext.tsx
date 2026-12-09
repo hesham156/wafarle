@@ -1,22 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase, type User, type Session } from '../lib/supabase';
+import { normalizePhone } from '../utils/validation';
 
-// دالة مساعدة لتوحيد تنسيق رقم الهاتف - متاحة للتصدير
-export const normalizePhone = (phone: string): string => {
-  const cleanPhone = phone.replace(/[^0-9+]/g, '');
-  
-  if (cleanPhone.startsWith('+966')) {
-    return cleanPhone;
-  } else if (cleanPhone.startsWith('966')) {
-    return '+' + cleanPhone;
-  } else if (cleanPhone.startsWith('05')) {
-    return '+966' + cleanPhone.substring(1);
-  } else if (cleanPhone.startsWith('5')) {
-    return '+966' + cleanPhone;
-  }
-  
-  return '+966' + cleanPhone;
-};
+// توحيد تنسيق رقم الهاتف: منطق واحد مشترك (يدعم الأرقام الدولية) — مُعاد تصديره
+// حتى لا يبقى في كل مكوّن نسخة مختلفة من نفس الدالة.
+export { normalizePhone };
 
 interface AuthContextType {
   user: User | null;

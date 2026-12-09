@@ -34,6 +34,10 @@ async function createCustomerAccounts(req, res) {
       continue;
     }
     const phone = normalizePhone(customer.phone);
+    if (!phone) {
+      results.push({ customerId: customer?.id, success: false, error: 'رقم الهاتف غير صالح' });
+      continue;
+    }
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
