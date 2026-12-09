@@ -100,6 +100,8 @@ registerAccountingRoutes(app);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
+// حد طلبات: بدونها يستطيع عميل واحد إغراق الخادم بقراءات متتابعة (كل قراءة قد تلمس جداول كبيرة)
+app.post('/api/rest', rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.REST_RATE_LIMIT || 2000), message: 'طلبات كثيرة، حاول بعد قليل' }));
 app.post('/api/rest', async (req, res, next) => {
   try {
     const { data, count, status } = await runQuery(req.ctx, req.body);
