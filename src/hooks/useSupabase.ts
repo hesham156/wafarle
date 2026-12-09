@@ -562,6 +562,8 @@ export const useInvoices = () => {
       subscription_id: string;
       amount: number;
       description: string;
+      /** تجديد: عدد الشهور اللي بتتمد على الاشتراك لما الفاتورة تتدفع */
+      renewal_months?: number;
     }>;
   }) => {
     try {

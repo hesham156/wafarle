@@ -241,6 +241,14 @@ ${contactTextLines()}
   };
 
   const handleMarkAsPaid = async (invoice: Invoice) => {
+    // تعليم الفاتورة مدفوعة كان بضغطة واحدة بلا تأكيد وبلا رجعة: بيسجل تاريخ دفع،
+    // بيفعّل الاشتراكات المرتبطة، وبيدخل في تقرير الأرباح. بقى بيسأل الأول.
+    const amount = Number(invoice.total_amount || invoice.amount).toFixed(2);
+    const confirmed = await confirmDialog({
+      message: `تعليم الفاتورة #${invoice.id.slice(-8)} (${amount} ريال) مدفوعة؟\nهيتسجل تاريخ الدفع النهاردة، وتتفعّل الاشتراكات المرتبطة بيها.`
+    });
+    if (!confirmed) return;
+
     await updateInvoice(invoice.id, {
       status: 'paid',
       paid_date: new Date().toISOString().split('T')[0]

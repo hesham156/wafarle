@@ -20,7 +20,7 @@ import { supabase } from '../lib/supabase';
 import { Subscription } from '../types';
 
 const ExpiringSubscriptions: React.FC = () => {
-  const { subscriptions, loading, error, updateSubscription } = useSubscriptions();
+  const { subscriptions, loading, error } = useSubscriptions();
   const { addInvoice } = useInvoices();
   const [renewingIds, setRenewingIds] = useState<Set<string>>(new Set());
   const [sendingNotifications, setSendingNotifications] = useState(false);
@@ -87,34 +87,25 @@ const ExpiringSubscriptions: React.FC = () => {
     setRenewingIds(prev => new Set(prev).add(subscription.id));
     
     try {
-      // تمديد الاشتراك لنفس المدة
-      const currentEndDate = new Date(subscription.end_date);
-      const newEndDate = new Date(currentEndDate);
+      // التجديد مابيمدّدش الاشتراك قبل الدفع. بنعمل فاتورة تجديد فيها عدد شهور
+      // التجديد (renewal_months)، والتمديد بيتم على الخادم لما الفاتورة تتدفع
+      // (trigger على invoices). قبل كده كان الزر بيمدّد المدة ويفعّل الاشتراك
+      // فوراً، فالعميل بياخد شهر مجاناً لو مدفعش.
       const duration = subscription.pricing_tier?.duration_months || 1;
-      newEndDate.setMonth(newEndDate.getMonth() + duration);
+      const finalPrice = subscription.final_price || subscription.custom_price || subscription.pricing_tier?.price || 0;
+      const productName = subscription.pricing_tier?.product?.name || 'غير محدد';
 
-      // تحديث الاشتراك
-      const result = await updateSubscription(subscription.id, {
-        end_date: newEndDate.toISOString().split('T')[0],
-        status: 'active'
+      await addInvoice({
+        customer_id: subscription.customer_id,
+        total_amount: Number(finalPrice),
+        due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        invoice_items: [{
+          subscription_id: subscription.id,
+          amount: Number(finalPrice),
+          description: `تجديد ${productName} - ${duration} شهر`,
+          renewal_months: duration
+        }]
       });
-
-      if (result.success) {
-        // إنشاء فاتورة للتجديد
-        const finalPrice = subscription.final_price || subscription.custom_price || subscription.pricing_tier?.price || 0;
-        const productName = subscription.pricing_tier?.product?.name || 'غير محدد';
-        
-        await addInvoice({
-          customer_id: subscription.customer_id,
-          total_amount: Number(finalPrice),
-          due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          invoice_items: [{
-            subscription_id: subscription.id,
-            amount: Number(finalPrice),
-            description: `تجديد ${productName} - ${duration} شهر`
-          }]
-        });
-      }
     } catch (error) {
       console.error('Error renewing subscription:', error);
     } finally {

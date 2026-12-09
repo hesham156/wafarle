@@ -4,6 +4,7 @@ import { useSubscriptions, useCustomers, useProducts, usePurchases, useInvoices 
 import { supabase } from '../lib/supabase';
 import { Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
+import { addMonths, toISODate } from '../lib/dates';
 import { ltr } from '../lib/contact';
 
 const Subscriptions: React.FC = () => {
@@ -146,9 +147,8 @@ const Subscriptions: React.FC = () => {
       }
     }
 
-    const startDate = new Date(formData.start_date);
-    const endDate = new Date(startDate);
-    endDate.setMonth(endDate.getMonth() + formData.duration_months);
+    // addMonths بتمنع انزلاق نهاية الشهر (31 يناير + شهر = 28/29 فبراير، مش 3 مارس)
+    const endDate = addMonths(formData.start_date, formData.duration_months);
 
     const finalPrice = formData.custom_price > 0 ? formData.custom_price : calculatePrice();
 
@@ -157,8 +157,10 @@ const Subscriptions: React.FC = () => {
       pricing_tier_id: pricingTierId,
       purchase_id: formData.purchase_id || null,
       start_date: formData.start_date,
-      end_date: endDate.toISOString().split('T')[0],
-      status: 'active',
+      end_date: toISODate(endDate),
+      // مع فاتورة: الاشتراك بيفضل معلّق لحد ما الفاتورة تتدفع (trigger على الفواتير
+      // بيفعّله). من غير فاتورة: الأدمن بيديه بنفسه، فيتفعّل على طول.
+      status: autoGenerateInvoice ? 'pending_payment' : 'active',
       discount_percentage: formData.discount_percentage,
       final_price: finalPrice,
       custom_price: formData.custom_price > 0 ? formData.custom_price : null

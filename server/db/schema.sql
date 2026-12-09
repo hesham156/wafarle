@@ -151,6 +151,85 @@ CREATE TABLE IF NOT EXISTS invoice_items (
 );
 CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice_id ON invoice_items(invoice_id);
 
+-- تجديد: عدد شهور التجديد على بند الفاتورة، والتمديد بيتم مرة واحدة لما تتدفع
+ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS renewal_months integer;
+ALTER TABLE invoice_items ADD COLUMN IF NOT EXISTS renewal_applied boolean NOT NULL DEFAULT false;
+
+-- الاشتراك مابيتفعّلش ولا بيتمدّدش قبل الدفع.
+--   - اشتراك اتعمل من الأدمن مع فاتورة: بيفضل pending_payment لحد ما الفاتورة تبقى paid.
+--   - تجديد: البند بيحمل renewal_months، والمدة بتتمدّ من أكبر(نهاية الاشتراك، النهارده).
+-- كل مسارات الدفع (تعليم يدوي من /api/rest، PayPal، تحويل بنكي) بتعدّي من هنا،
+-- فمفيش مسار بيفوّت التفعيل. renewal_applied بيمنع التمديد مرتين لو الحالة اتغيرت ورجعت.
+CREATE OR REPLACE FUNCTION invoice_paid_activates_subscriptions() RETURNS trigger AS $$
+BEGIN
+  IF NEW.status <> 'paid' OR (TG_OP = 'UPDATE' AND OLD.status = 'paid') THEN
+    RETURN NEW;
+  END IF;
+
+  -- 1) اشتراكات معلقة على الفاتورة: تتفعّل
+  UPDATE subscriptions s
+     SET status = 'active', updated_at = now()
+   WHERE s.status = 'pending_payment'
+     AND (s.id = NEW.subscription_id
+          OR s.id IN (SELECT ii.subscription_id FROM invoice_items ii
+                       WHERE ii.invoice_id = NEW.id AND ii.subscription_id IS NOT NULL));
+
+  -- 2) تجديدات: تمدّد المدة مرة واحدة
+  UPDATE subscriptions s
+     SET end_date = (GREATEST(COALESCE(s.end_date, CURRENT_DATE), CURRENT_DATE)
+                     + make_interval(months => ii.renewal_months))::date,
+         status = 'active',
+         updated_at = now()
+    FROM invoice_items ii
+   WHERE ii.invoice_id = NEW.id
+     AND ii.subscription_id = s.id
+     AND ii.renewal_months IS NOT NULL
+     AND ii.renewal_months > 0
+     AND ii.renewal_applied = false;
+
+  UPDATE invoice_items ii
+     SET renewal_applied = true
+   WHERE ii.invoice_id = NEW.id
+     AND ii.renewal_months IS NOT NULL
+     AND ii.renewal_months > 0;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- «تم الدفع» على فاتورة كان بيسيب طلب التحويل البنكي المطابق «قيد المراجعة» للأبد،
+-- والعميل يشوف طلبه معلق في لوحته والفلوس اتقيدت. لما الفاتورة تبقى مدفوعة بنقفل
+-- طلب التحويل المعلق لنفس العميل بنفس المبلغ (لو فيه أكتر من واحد بنفس المبلغ
+-- مابنلمسهمش — القرار وقتها للمدير من صفحة طلبات التحويل).
+CREATE OR REPLACE FUNCTION invoice_paid_closes_bank_transfer() RETURNS trigger AS $$
+BEGIN
+  IF NEW.status <> 'paid' OR (TG_OP = 'UPDATE' AND OLD.status = 'paid') THEN
+    RETURN NEW;
+  END IF;
+
+  UPDATE payment_orders po
+     SET status = 'paid', invoice_id = NEW.id, paid_at = now(), updated_at = now()
+   WHERE po.method = 'bank_transfer'
+     AND po.status = 'pending_review'
+     AND po.customer_id = NEW.customer_id
+     AND abs(po.amount_sar - COALESCE(NEW.total_amount, NEW.amount)) < 0.01
+     AND (SELECT count(*) FROM payment_orders p2
+           WHERE p2.method = 'bank_transfer' AND p2.status = 'pending_review'
+             AND p2.customer_id = NEW.customer_id
+             AND abs(p2.amount_sar - COALESCE(NEW.total_amount, NEW.amount)) < 0.01) = 1;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_invoices_paid_close_transfer ON invoices;
+CREATE TRIGGER trg_invoices_paid_close_transfer AFTER INSERT OR UPDATE OF status ON invoices
+  FOR EACH ROW EXECUTE FUNCTION invoice_paid_closes_bank_transfer();
+
+DROP TRIGGER IF EXISTS trg_invoices_paid ON invoices;
+CREATE TRIGGER trg_invoices_paid AFTER INSERT OR UPDATE OF status ON invoices
+  FOR EACH ROW EXECUTE FUNCTION invoice_paid_activates_subscriptions();
+
 CREATE TABLE IF NOT EXISTS sales (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   purchase_id uuid REFERENCES purchases(id) ON DELETE CASCADE,
