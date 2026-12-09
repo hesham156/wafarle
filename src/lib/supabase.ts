@@ -382,6 +382,12 @@ const auth = {
     return { data: { user: body.user as User, session: body as Session }, error: null };
   },
 
+  /** تعيين جلسة جاهزة من الخادم (مثلاً بعد استرداد كلمة المرور) */
+  setSession(session: Session) {
+    saveSession(session);
+    emit('SIGNED_IN', session);
+  },
+
   async signOut() {
     // إبطال التوكن في الخادم أولاً (يرفع token_version فتصبح كل النسخ القديمة غير صالحة)
     try {

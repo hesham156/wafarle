@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { config, assertServerConfig } from './config.js';
 import { pool, meta, loadMeta } from './db.js';
 import { authenticate, registerAuthRoutes } from './auth.js';
+import { registerPasswordResetRoutes } from './passwordReset.js';
 import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
 import { registerPaymentRoutes } from './payments.js';
@@ -80,8 +81,12 @@ app.post('/api/auth/resend-otp', rateLimit({ windowMs: 15 * 60 * 1000, max: 5, m
 // مسارات الدفع العامة (الأسعار تُحسب في الخادم) — حد يمنع الإغراق
 app.post('/api/payments/quote', rateLimit({ windowMs: 15 * 60 * 1000, max: 60, message: 'طلبات كثيرة، حاول بعد قليل' }));
 app.post('/api/payments/orders/:orderId/capture', rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'طلبات كثيرة، حاول بعد قليل' }));
+// استرداد كلمة المرور: طلب الكود (ضد إغراق البريد) وتأكيده (ضد تخمين الكود)
+app.post('/api/auth/recover', rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'طلبات كثيرة، حاول بعد ساعة' }));
+app.post('/api/auth/recover/verify', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: 'محاولات كثيرة، حاول مرة أخرى بعد قليل' }));
 
 registerAuthRoutes(app);
+registerPasswordResetRoutes(app);
 registerFunctionRoutes(app);
 registerPaymentRoutes(app);
 registerBankTransferRoutes(app);

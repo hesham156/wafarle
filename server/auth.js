@@ -46,7 +46,7 @@ export function toPublicUser(row) {
  * التوكن يحمل رقم إصدار الجلسة (ver). أي تغيير في كلمة المرور أو تسجيل خروج
  * يرفع token_version في القاعدة، فتصبح كل التوكنات القديمة غير صالحة فوراً.
  */
-function issueSession(row) {
+export function issueSession(row) {
   const ver = row.token_version ?? 0;
   const access_token = jwt.sign({ sub: row.id, ver }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
   const { exp } = jwt.decode(access_token);

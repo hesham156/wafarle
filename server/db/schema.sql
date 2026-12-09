@@ -246,6 +246,24 @@ ALTER TABLE payment_orders DROP CONSTRAINT IF EXISTS payment_orders_status_check
 ALTER TABLE payment_orders ADD CONSTRAINT payment_orders_status_check
   CHECK (status IN ('created', 'paid', 'failed', 'review', 'pending_review', 'rejected'));
 
+-- ============ استرداد كلمة المرور ============
+-- (إبطال الجلسات بعد الاسترداد يتم عبر auth_users.token_version)
+
+-- أكواد الاسترداد (مخزنة كبصمة، لا كنص)
+CREATE TABLE IF NOT EXISTS password_resets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  auth_user_id uuid NOT NULL REFERENCES auth_users(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  code_hash text NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_password_resets_email ON password_resets(lower(email), created_at DESC);
+-- تنظيف الأكواد القديمة (أكثر من يوم)
+DELETE FROM password_resets WHERE created_at < now() - interval '1 day';
+
 -- ============ المقاعد المتاحة (تُحسب تلقائياً) ============
 -- max_users = 0 (أو NULL) تعني «غير محدود»: المتجر يعرض المنتج دائماً ويبقى قابلاً للبيع
 -- بعد أي عدد من الاشتراكات. عند ضبط حد رقمي: available_slots = max_users - current_users.

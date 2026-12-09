@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Phone, Lock, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { useAuth, normalizePhone } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { navigate } from '../Public/LandingPage';
 
 interface CustomerLoginFormProps {
   onToggleMode: () => void;
@@ -234,9 +235,12 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-white/80 mb-2">
-            كلمة المرور
-          </label>
+          <div className="flex items-center justify-between mb-2">
+            <label className="block text-sm font-medium text-white/80">كلمة المرور</label>
+            <button type="button" onClick={() => navigate('/forgot-password')} className="text-sm text-mint hover:text-mint-500">
+              نسيت كلمة المرور؟
+            </button>
+          </div>
           <div className="relative">
             <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/65 w-5 h-5" />
             <input
