@@ -117,12 +117,29 @@ export async function authenticate(req, _res, next) {
           email: row.email,
           phone: row.phone,
         };
+      } else {
+        // توقيع سليم لكن الحساب لم يعد صالحاً (موقوف/محذوف/أُبطلت الجلسات)
+        req.authStale = true;
       }
     } catch {
-      // توكن غير صالح/منتهي → يُعامل كزائر
+      // توكن غير صالح أو منتهي المدة
+      req.authStale = true;
     }
   }
   next();
+}
+
+/**
+ * التوكن أُرسل فعلاً لكنه لم يعد صالحاً (انتهت مدته، أو أُبطل بتسجيل خروج/تغيير كلمة مرور).
+ * كان الطلب يُكمل كزائر، فتضيف الصلاحيات «WHERE false» وترجع صفر صفوف بلا خطأ، فتظهر
+ * لوحة العميل فارغة وكأن بياناته اختفت بدل أن يُطلب منه تسجيل الدخول.
+ * مسارات /api/auth مستثناة: تسجيل الدخول يجب أن يعمل حتى لو في المتصفح توكن قديم.
+ */
+export function rejectStaleSession(req, res, next) {
+  if (!req.authStale || String(req.originalUrl || '').startsWith('/api/auth')) return next();
+  return res.status(401).json({
+    error: { message: 'انتهت الجلسة، سجّل الدخول من جديد', status: 401, code: 'session_expired' },
+  });
 }
 
 export function requireAdmin(req, res, next) {
