@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
-import { Plus, Search, Edit, Trash2, Phone, Mail, MapPin, Loader2, Eye, Crown, CreditCard, DollarSign, User, Download } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Archive, RotateCcw, Phone, Mail, MapPin, Loader2, Eye, Crown, CreditCard, DollarSign, User, Download } from 'lucide-react';
 import { useCustomers, useProducts } from '../hooks/useSupabase';
 import { Customer } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
 import Ltr from './ui/Ltr';
 
 const Customers: React.FC = () => {
-  const { customers, loading, error, addCustomer, updateCustomer, deleteCustomer } = useCustomers();
+  const { customers, loading, error, addCustomer, updateCustomer, deleteCustomer, archiveCustomer, restoreCustomer } = useCustomers(true);
   const { products } = useProducts();
   const [searchTerm, setSearchTerm] = useState('');
   const [subscriptionFilter, setSubscriptionFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('created_at');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  // المؤرشفون مخفيون افتراضياً: الأرشفة بدل الحذف فالسجلات المالية بتفضل محفوظة
+  const [showArchived, setShowArchived] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -69,6 +71,9 @@ const Customers: React.FC = () => {
   };
 
   const filteredCustomers = customers.filter(customer => {
+    // المؤرشفون مش ظاهرين غير لما تطلبهم
+    if (customer.archived_at && !showArchived) return false;
+
     // فلتر البحث
     const matchesSearch = customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -160,10 +165,23 @@ const Customers: React.FC = () => {
     setShowAddModal(true);
   };
 
-  const handleDelete = async (id: string) => {
-    if (await confirmDialog({ message: 'هل أنت متأكد من حذف هذا العميل؟', danger: true })) {
-      await deleteCustomer(id);
+  // الحذف الصلب مسموح بس لعميل بلا أي سجل مالي (الخادم بيرفض غير كده)،
+  // والطريق الافتراضي هو الأرشفة: العميل يختفي من القوائم وبياناته تفضل محفوظة.
+  const handleDelete = async (customer: Customer) => {
+    if (customer.archived_at) {
+      if (await confirmDialog({ message: 'استعادة هذا العميل؟ هيرجع يظهر في القوائم ويقدر يدخل بحسابه.' })) {
+        const r = await restoreCustomer(customer.id);
+        toast.auto(r.success ? 'تم استعادة العميل' : (r.error || 'تعذر الاستعادة'));
+      }
+      return;
     }
+    const ok = await confirmDialog({
+      message: `أرشفة ${customer.name}؟ هيختفي من القوائم ومش هيقدر يدخل، وفواتيره واشتراكاته تفضل محفوظة. تقدر ترجّعه في أي وقت.`,
+      danger: true,
+    });
+    if (!ok) return;
+    const r = await archiveCustomer(customer.id);
+    toast.auto(r.success ? 'تم أرشفة العميل' : (r.error || 'تعذر الأرشفة'));
   };
 
   const handleShowDetails = (customer: Customer) => {
@@ -246,6 +264,13 @@ const Customers: React.FC = () => {
             <option value="subscribed">المشتركون فقط</option>
             <option value="not_subscribed">غير المشتركين</option>
           </select>
+          <button
+            onClick={() => setShowArchived(prev => !prev)}
+            className={`px-3 py-2 border rounded-lg text-sm transition-colors ${showArchived ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            title="العملاء المؤرشفون محفوظون بس مش ظاهرين في القوائم"
+          >
+            {showArchived ? 'إخفاء المؤرشفين' : `عرض المؤرشفين (${customers.filter(c => c.archived_at).length})`}
+          </button>
           
           {/* خيارات الترتيب */}
           <div className="flex items-center gap-2">
@@ -336,7 +361,7 @@ const Customers: React.FC = () => {
       <div className="bg-gray-50 p-3 rounded-lg border border-gray-200">
         <div className="flex items-center justify-between text-sm text-gray-600">
           <span>
-            عرض {sortedCustomers.length} من أصل {customers.length} عميل
+            عرض {sortedCustomers.length} من أصل {customers.filter(c => showArchived || !c.archived_at).length} عميل
             {subscriptionFilter !== 'all' && (
               <span className="mr-2">
                 (فلتر: {subscriptionFilter === 'subscribed' ? 'المشتركون فقط' : 'غير المشتركين'})
@@ -405,6 +430,9 @@ const Customers: React.FC = () => {
                   <span className={`px-2 py-1 text-xs font-medium rounded-full ${subscriptionStatus.color}`}>
                     {subscriptionStatus.status}
                   </span>
+                  {customer.archived_at && (
+                    <span className="mr-2 px-2 py-1 text-xs font-medium rounded-full bg-gray-200 text-gray-700">مؤرشف</span>
+                  )}
                 </div>
                 <div className="flex space-x-2 space-x-reverse">
                   <button
@@ -420,12 +448,21 @@ const Customers: React.FC = () => {
                   >
                     <Edit className="w-4 h-4" />
                   </button>
-                  <button aria-label="حذف العميل" title="حذف العميل"
-                    onClick={() => handleDelete(customer.id)}
-                    className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {customer.archived_at ? (
+                    <button aria-label="استعادة العميل" title="استعادة العميل"
+                      onClick={() => handleDelete(customer)}
+                      className="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button aria-label="أرشفة العميل" title="أرشفة العميل (الفواتير والاشتراكات تفضل محفوظة)"
+                      onClick={() => handleDelete(customer)}
+                      className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    >
+                      <Archive className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 
