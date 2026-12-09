@@ -198,7 +198,14 @@ const Customers: React.FC = () => {
         'العنوان': customer.address,
         'تاريخ الإنشاء': new Date(customer.created_at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn'),
         'عدد الاشتراكات': customer.subscriptions?.length || 0,
-        'إجمالي المدفوع': customer.invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || inv.amount), 0).toFixed(2) || '0',
+        // المدفوع فعلاً فقط: الفواتير المدفوعة + المبيعات النشطة (calculateTotalPayments).
+        // الجمع القديم كان بيجمع كل الفواتير مهما كانت حالتها، فالملف بيطلع «إجمالي مدفوع»
+        // أكبر من الخزنة الحقيقية.
+        'إجمالي المدفوع': calculateTotalPayments(customer).toFixed(2),
+        'فواتير غير مدفوعة': (customer.invoices || [])
+          .filter(inv => inv.status !== 'paid')
+          .reduce((sum, inv) => sum + Number(inv.total_amount || inv.amount || 0), 0)
+          .toFixed(2),
         'حالة الاشتراك': customer.subscriptions && customer.subscriptions.length > 0 ? 'مشترك' : 'غير مشترك'
       }));
 
@@ -215,6 +222,7 @@ const Customers: React.FC = () => {
         { wch: 15 }, // تاريخ الإنشاء
         { wch: 15 }, // عدد الاشتراكات
         { wch: 15 }, // إجمالي المدفوع
+        { wch: 18 }, // فواتير غير مدفوعة
         { wch: 15 }  // حالة الاشتراك
       ];
       ws['!cols'] = colWidths;
