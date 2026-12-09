@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import { listBankOrders } from '../lib/bankTransfer';
 import Notifications from './Notifications';
 
 type MenuItem = { id: string; label: string; icon: React.ComponentType<{ className?: string }>; badgeKey?: 'pendingRequests' };
@@ -83,18 +84,30 @@ const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) 
   const { signOut, user } = useAuth();
   const [badges, setBadges] = useState<{ pendingRequests: number }>({ pendingRequests: 0 });
 
-  // عدد الطلبات المعلقة — يُحدَّث عند التنقل بين الصفحات
+  // عدد الطلبات المعلقة (طلبات الاشتراك + التحويلات البنكية بانتظار المراجعة)
+  // يُحدَّث عند التنقل بين الصفحات وبعد تأكيد/رفض أي طلب
+  const [badgeTick, setBadgeTick] = useState(0);
+  useEffect(() => {
+    const refresh = () => setBadgeTick((t) => t + 1);
+    window.addEventListener('admin-badges-refresh', refresh);
+    return () => window.removeEventListener('admin-badges-refresh', refresh);
+  }, []);
   useEffect(() => {
     let active = true;
-    supabase
-      .from('subscription_requests')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'pending')
-      .then(({ count }) => {
-        if (active && typeof count === 'number') setBadges({ pendingRequests: count });
-      });
+    Promise.all([
+      supabase
+        .from('subscription_requests')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending')
+        .then(({ count }) => count ?? 0),
+      listBankOrders()
+        .then(({ orders }) => orders.filter((o) => o.status === 'pending_review').length)
+        .catch(() => 0),
+    ]).then(([requests, transfers]) => {
+      if (active) setBadges({ pendingRequests: requests + transfers });
+    });
     return () => { active = false; };
-  }, [currentPage]);
+  }, [currentPage, badgeTick]);
 
   const menuItems = allMenuItems;
 
