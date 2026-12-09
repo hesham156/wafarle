@@ -665,37 +665,18 @@ export const useDashboardStats = () => {
   const fetchStats = async () => {
     try {
       setLoading(true);
-      
-      // جلب إحصائيات العملاء
-      const { count: customersCount } = await supabase
-        .from('customers')
-        .select('*', { count: 'exact', head: true });
-
-      // جلب الاشتراكات النشطة
-      const { count: activeSubscriptions } = await supabase
-        .from('subscriptions')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'active');
-
-      // جلب إجمالي الإيرادات
-      const { data: paidInvoices } = await supabase
-        .from('invoices')
-        .select('amount')
-        .eq('status', 'paid');
-
-      const totalRevenue = paidInvoices?.reduce((sum, invoice) => sum + Number(invoice.amount), 0) || 0;
-
-      // جلب الفواتير المعلقة
-      const { count: pendingInvoices } = await supabase
-        .from('invoices')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'pending');
-
+      // التجميع على الخادم: جلب الصفوف هنا كان بيتقص عند 1000 فاتورة بهدوء
+      const r = await apiRequest<{
+        total_customers: number;
+        active_subscriptions: number;
+        pending_invoices: number;
+        total_revenue: number;
+      }>('/admin/reports/summary');
       setStats({
-        total_customers: customersCount || 0,
-        active_subscriptions: activeSubscriptions || 0,
-        total_revenue: totalRevenue,
-        pending_invoices: pendingInvoices || 0
+        total_customers: r.total_customers || 0,
+        active_subscriptions: r.active_subscriptions || 0,
+        total_revenue: r.total_revenue || 0,
+        pending_invoices: r.pending_invoices || 0
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'حدث خطأ في تحميل الإحصائيات');

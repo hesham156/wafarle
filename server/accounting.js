@@ -183,6 +183,33 @@ async function profitReport({ from = null } = {}, db = pool) {
   };
 }
 
+/**
+ * أرقام لوحة التحكم في استعلام واحد على الخادم.
+ * اللوحة كانت بتجيب كل الفواتير المدفوعة صف صف وتجمعها في المتصفح، و/api/rest مسقوف
+ * 1000 صف، فالإيراد كان بيتقص بهدوء بعد 1000 فاتورة. التعريف هنا هو نفس تعريف تقرير
+ * الأرباح: مجموع بنود الفاتورة، أو مبلغ الفاتورة لو ملهاش بنود.
+ */
+async function summaryReport(db = pool) {
+  const { rows: [r] } = await db.query(`
+    SELECT
+      (SELECT count(*) FROM customers) AS total_customers,
+      (SELECT count(*) FROM subscriptions WHERE status = 'active') AS active_subscriptions,
+      (SELECT count(*) FROM invoices WHERE status = 'pending') AS pending_invoices,
+      (SELECT count(*) FROM invoices WHERE status = 'paid') AS paid_invoices,
+      (SELECT COALESCE(SUM(COALESCE(
+                NULLIF((SELECT SUM(ii.amount) FROM invoice_items ii WHERE ii.invoice_id = i.id), 0),
+                i.total_amount, i.amount)), 0)
+         FROM invoices i WHERE i.status = 'paid') AS total_revenue
+  `);
+  return {
+    total_customers: Number(r.total_customers),
+    active_subscriptions: Number(r.active_subscriptions),
+    pending_invoices: Number(r.pending_invoices),
+    paid_invoices: Number(r.paid_invoices),
+    total_revenue: r2(r.total_revenue),
+  };
+}
+
 export function registerAccountingRoutes(app) {
   app.get('/api/admin/reports/profit', requireAdmin, async (req, res, next) => {
     try {
@@ -195,6 +222,11 @@ export function registerAccountingRoutes(app) {
       }
       res.json(await profitReport({ from }));
     } catch (e) { next(e); }
+  });
+
+  // أرقام اللوحة: تجميع على الخادم بدل جلب الصفوف (و/api/rest مسقوف 1000 صف)
+  app.get('/api/admin/reports/summary', requireAdmin, async (_req, res, next) => {
+    try { res.json(await summaryReport()); } catch (e) { next(e); }
   });
 }
 
