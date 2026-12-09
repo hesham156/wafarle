@@ -3,6 +3,13 @@ import { Users, CreditCard, DollarSign, AlertTriangle, Loader2, Calendar, Packag
 import { useDashboardStats, useSubscriptions, useInvoices } from '../hooks/useSupabase';
 
 const Dashboard: React.FC = () => {
+  // أزرار «إجراءات سريعة» كانت من غير onClick: بتضغط ومفيش حاجة بتحصل.
+  // التنقل في التطبيق بيتم بتغيير المسار + حدث popstate (نفس ما App بيسمع له).
+  const goTo = (page: string) => {
+    window.history.pushState({}, '', `/admin/${page}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
   const { stats, loading: statsLoading, error: statsError } = useDashboardStats();
   const { subscriptions, loading: subscriptionsLoading } = useSubscriptions();
   const { invoices, loading: invoicesLoading } = useInvoices();
@@ -196,15 +203,27 @@ const Dashboard: React.FC = () => {
       <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-900 mb-6">إجراءات سريعة</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <button className="bg-gradient-to-r from-blue-500 to-blue-600 text-white py-4 px-6 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-200 flex items-center justify-center shadow-lg">
+          <button
+            type="button"
+            onClick={() => goTo('customers')}
+            className="bg-gradient-to-r from-blue-500 to-blue-600 text-white py-4 px-6 rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-200 flex items-center justify-center shadow-lg"
+          >
             <Users className="w-5 h-5 ml-2" />
             إضافة عميل جديد
           </button>
-          <button className="bg-gradient-to-r from-green-500 to-green-600 text-white py-4 px-6 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 flex items-center justify-center shadow-lg">
+          <button
+            type="button"
+            onClick={() => goTo('subscriptions')}
+            className="bg-gradient-to-r from-green-500 to-green-600 text-white py-4 px-6 rounded-lg hover:from-green-600 hover:to-green-700 transition-all duration-200 flex items-center justify-center shadow-lg"
+          >
             <CreditCard className="w-5 h-5 ml-2" />
             إنشاء اشتراك جديد
           </button>
-          <button className="bg-gradient-to-r from-purple-500 to-blue-800 text-white py-4 px-6 rounded-lg hover:from-purple-600 hover:to-blue-900 transition-all duration-200 flex items-center justify-center shadow-lg">
+          <button
+            type="button"
+            onClick={() => goTo('invoices')}
+            className="bg-gradient-to-r from-purple-500 to-blue-800 text-white py-4 px-6 rounded-lg hover:from-purple-600 hover:to-blue-900 transition-all duration-200 flex items-center justify-center shadow-lg"
+          >
             <DollarSign className="w-5 h-5 ml-2" />
             إصدار فاتورة
           </button>
