@@ -157,6 +157,34 @@ async function findUser({ email, phone }) {
   return rows[0] || null;
 }
 
+/**
+ * هل الرقم/البريد مسجّل عندنا كعميل أنشأته الإدارة (أو جاء باستيراد) بلا حساب دخول؟
+ * هذا الصف هو دليل الملكية الوحيد عندنا، فلا يُسمح لتسجيل حساب جديد أن يحجزه.
+ * يرجع 'phone' أو 'email' أو null.
+ */
+async function customerRowWithoutAccount({ phone, email }) {
+  const ph = phone ? normalizePhone(phone) : null;
+  if (ph) {
+    const local = ph.startsWith('+966') ? '0' + ph.slice(4) : ph;
+    const { rows } = await pool.query(
+      `SELECT 1 FROM customers
+        WHERE auth_user_id IS NULL AND (phone_auth = $1 OR phone = $1 OR phone = $2)
+        LIMIT 1`,
+      [ph, local],
+    );
+    if (rows.length) return 'phone';
+  }
+  const em = email ? normalizeEmail(email) : null;
+  if (em) {
+    const { rows } = await pool.query(
+      'SELECT 1 FROM customers WHERE auth_user_id IS NULL AND lower(email) = $1 LIMIT 1',
+      [em],
+    );
+    if (rows.length) return 'email';
+  }
+  return null;
+}
+
 export function registerAuthRoutes(app) {
   // ---------------------------------------------------------------- تسجيل حساب جديد
   // مع REQUIRE_SIGNUP_OTP: لا تُصدر جلسة، بل يُرسل رمز تحقق أولاً، والجلسة تأتي من /verify-otp فقط.
@@ -165,6 +193,20 @@ export function registerAuthRoutes(app) {
     let user = null;
     try {
       const { email, phone, password, data } = req.body || {};
+
+      // بدون رمز تحقق لا شيء يثبت أن المُسجِّل يملك الرقم/البريد، فأي زائر كان يقدر يسجّل
+      // برقم عميل حقيقي فيحتجزه: إنشاء حساب له من الإدارة يفشل بـ«رقم الهاتف مسجل مسبقاً»،
+      // واسترداد كلمة المرور مستحيل لأن الحساب بلا بريد. صف العميل الذي بلا حساب دخول
+      // يعني أن الرقم له عندنا، فالتسجيل به يحتاج تدخّل الإدارة (أو تفعيل رمز التحقق).
+      if (!config.requireSignupOtp) {
+        const claimed = await customerRowWithoutAccount({ phone, email });
+        if (claimed) {
+          return authError(res, 409, claimed === 'phone'
+            ? 'الرقم مسجّل عندنا كعميل بالفعل — تواصل مع الدعم لتفعيل حسابك'
+            : 'البريد مسجّل عندنا كعميل بالفعل — تواصل مع الدعم لتفعيل حسابك');
+        }
+      }
+
       user = await createAuthUser({ email, phone, password, metadata: data || {} });
 
       if (!config.requireSignupOtp) {
