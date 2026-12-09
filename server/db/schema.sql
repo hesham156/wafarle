@@ -304,7 +304,10 @@ CREATE OR REPLACE FUNCTION refresh_product_usage(p_product uuid) RETURNS void AS
   WHERE p.id = p_product;
 $$ LANGUAGE sql;
 
--- الحساب المشترك (purchase): عملاء مميزون لديهم بيع نشط أو اشتراك نشط عليه
+-- الحساب المشترك (purchase): كل مقعد مشغول = اشتراك نشط أو بيع نشط عليه.
+-- العدّ بالصفوف لا بالعملاء: العميل اللي عنده اشتراكين على نفس الحساب المشترك
+-- بياخد مقعدين فعلاً (pickPurchaseFor في accounting.js بيخصص مقعداً لكل اشتراك)،
+-- فعدّ العميل مرة واحدة كان بيسمح ببيع مقاعد مش موجودة.
 CREATE OR REPLACE FUNCTION refresh_purchase_usage(p_purchase uuid) RETURNS void AS $$
   UPDATE purchases pu SET
     current_users = u.n,
@@ -313,11 +316,10 @@ CREATE OR REPLACE FUNCTION refresh_purchase_usage(p_purchase uuid) RETURNS void 
       ELSE pu.status
     END
   FROM (
-    SELECT count(DISTINCT customer_id) AS n FROM (
-      SELECT customer_id FROM sales WHERE purchase_id = p_purchase AND status = 'active'
-      UNION
-      SELECT customer_id FROM subscriptions WHERE purchase_id = p_purchase AND status = 'active'
-    ) x
+    SELECT (SELECT count(*) FROM sales
+             WHERE purchase_id = p_purchase AND status = 'active')
+         + (SELECT count(*) FROM subscriptions
+             WHERE purchase_id = p_purchase AND status = 'active') AS n
   ) u
   WHERE pu.id = p_purchase;
 $$ LANGUAGE sql;
