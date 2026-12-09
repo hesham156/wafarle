@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, assertServerConfig } from './config.js';
 import { pool, meta, loadMeta } from './db.js';
-import { authenticate, registerAuthRoutes, rejectStaleSession } from './auth.js';
+import { authenticate, registerAuthRoutes, rejectStaleSession, normalizePhone } from './auth.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
 import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
@@ -13,7 +13,7 @@ import { registerBankTransferRoutes } from './bankTransfer.js';
 import { registerAccountingRoutes } from './accounting.js';
 import { startExpirySweep } from './expiry.js';
 import { registerInvoiceRoutes } from './invoices.js';
-import { rateLimit } from './rateLimit.js';
+import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { ensureProductSlugs } from './slug.js';
 import { applySchema, describeDatabaseUrl } from './db/migrate.js';
@@ -81,19 +81,50 @@ app.get('/api/health', (_req, res, next) => {
   );
 });
 
-// الحد من محاولات الدخول والتسجيل (ضد تخمين كلمات المرور)
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: config.authRateLimit, message: 'محاولات كثيرة، حاول مرة أخرى بعد قليل' });
-app.post('/api/auth/login', authLimiter);
-app.post('/api/auth/signup', rateLimit({ windowMs: 60 * 60 * 1000, max: Math.max(5, Math.ceil(config.authRateLimit / 2)), message: 'محاولات تسجيل كثيرة، حاول لاحقاً' }));
-// محاولات تخمين رمز التحقق: 10 لكل ربع ساعة لكل IP (وحد المحاولات داخل otp.js لكل رمز)
-app.post('/api/auth/verify-otp', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'محاولات كثيرة، حاول بعد قليل' }));
-app.post('/api/auth/resend-otp', rateLimit({ windowMs: 15 * 60 * 1000, max: 5, message: 'طلبت رموزاً كثيرة، حاول بعد قليل' }));
-// مسارات الدفع العامة (الأسعار تُحسب في الخادم) — حد يمنع الإغراق
-app.post('/api/payments/quote', rateLimit({ windowMs: 15 * 60 * 1000, max: 60, message: 'طلبات كثيرة، حاول بعد قليل' }));
-app.post('/api/payments/orders/:orderId/capture', rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'طلبات كثيرة، حاول بعد قليل' }));
+// ===== الحد من المحاولات =====
+// كل حد له بُعدان: الشبكة (IP) والحساب (بريد/هاتف). بُعد واحد لكل IP كان يقفل على
+// عملاء حقيقيين يشتركون في شبكة موبايل واحدة (CGNAT) عند أول حملة إعلانية، وبُعد
+// الحساب وحده يسمح بتخمين كلمة مرور عبر تدوير الأرقام. الاثنان معاً يحلان الحالتين.
+const ipOf = (req) => req.ip || req.socket.remoteAddress || 'unknown';
+const accountOf = ({ email, phone } = {}) => {
+  const em = email ? String(email).trim().toLowerCase() : '';
+  const ph = phone ? normalizePhone(String(phone)) : '';
+  return em || ph || '';
+};
+const perAccount = (pick) => rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.authRateLimit,
+  key: accountKeyFrom(pick),
+  message: 'محاولات كثيرة على هذا الحساب، حاول بعد قليل',
+});
+const perNetwork = (windowMs, max, message) => rateLimit({ windowMs, max, message, key: ipOf });
+
+// الدخول: 30 لكل شبكة/ربع ساعة + 10 لكل حساب/ربع ساعة (ضد تخمين كلمة المرور)
+app.post('/api/auth/login',
+  perNetwork(15 * 60 * 1000, Number(process.env.AUTH_IP_LIMIT || 30), 'محاولات كثيرة من هذه الشبكة، حاول بعد قليل'),
+  perAccount(accountOf));
+// التسجيل: 20 لكل شبكة/ساعة + 5 لكل حساب/ساعة
+app.post('/api/auth/signup',
+  perNetwork(60 * 60 * 1000, Number(process.env.AUTH_SIGNUP_IP_LIMIT || 20), 'محاولات تسجيل كثيرة من هذه الشبكة، حاول لاحقاً'),
+  perAccount(accountOf));
+// رمز التحقق: حد الشبكة أوسع (قد يعيد العميل المحاولة) وحد الحساب كما كان
+app.post('/api/auth/verify-otp',
+  perNetwork(15 * 60 * 1000, 20, 'محاولات كثيرة من هذه الشبكة، حاول بعد قليل'),
+  perAccount(accountOf));
+app.post('/api/auth/resend-otp',
+  perNetwork(15 * 60 * 1000, 10, 'طلبت رموزاً كثيرة من هذه الشبكة، حاول بعد قليل'),
+  perAccount(accountOf));
+// مسارات الدفع العامة (الأسعار تُحسب في الخادم) — أوسع بكثير: زائر واحد يعدّل السلة
+// عدة مرات، وعشرات الزوار قد يشتركون في نفس شبكة الموبايل
+app.post('/api/payments/quote', perNetwork(15 * 60 * 1000, Number(process.env.QUOTE_IP_LIMIT || 300), 'طلبات كثيرة، حاول بعد قليل'));
+app.post('/api/payments/orders/:orderId/capture', perNetwork(15 * 60 * 1000, Number(process.env.CAPTURE_IP_LIMIT || 60), 'طلبات كثيرة، حاول بعد قليل'));
 // استرداد كلمة المرور: طلب الكود (ضد إغراق البريد) وتأكيده (ضد تخمين الكود)
-app.post('/api/auth/recover', rateLimit({ windowMs: 60 * 60 * 1000, max: 10, message: 'طلبات كثيرة، حاول بعد ساعة' }));
-app.post('/api/auth/recover/verify', rateLimit({ windowMs: 15 * 60 * 1000, max: 15, message: 'محاولات كثيرة، حاول مرة أخرى بعد قليل' }));
+app.post('/api/auth/recover',
+  perNetwork(60 * 60 * 1000, 30, 'طلبات كثيرة من هذه الشبكة، حاول بعد ساعة'),
+  rateLimit({ windowMs: 60 * 60 * 1000, max: 5, key: accountKeyFrom(accountOf), message: 'طلبت رموزاً كثيرة لهذا الحساب، حاول بعد ساعة' }));
+app.post('/api/auth/recover/verify',
+  perNetwork(15 * 60 * 1000, 30, 'محاولات كثيرة، حاول مرة أخرى بعد قليل'),
+  perAccount(accountOf));
 
 registerAuthRoutes(app);
 registerPasswordResetRoutes(app);
