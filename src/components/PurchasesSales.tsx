@@ -80,6 +80,38 @@ const PurchasesSales: React.FC = () => {
   // Available purchases for sale (not full)
   const availablePurchases = purchases.filter(p => p.status === 'active' && p.current_users < p.max_users);
 
+  // تكلفة المقعد: الحساب المشترك سعره بيغطي مدة كاملة (duration_months)، فتكلفة
+  // المقعد في الشهر = السعر ÷ المقاعد ÷ شهور المدة، وتكلفة الاشتراك = التكلفة
+  // الشهرية × شهور الاشتراك. قبل كده كانت بتقسم على المقاعد بس، فحساب 12 شهر
+  // كان بيتحمّل بتكلفة سنة كاملة على اشتراك شهر واحد، والربح يطلع أقل من تقرير
+  // الأرباح بكتير. الحساب اللي بلا مدة يفضل زي الأول (السعر ÷ المقاعد).
+  const seatMonths = (purchase?: { duration_months?: number | null } | null) => {
+    const months = Number(purchase?.duration_months) || 0;
+    return months > 0 ? months : 1;
+  };
+
+  // الحساب المشترك بمدة معروفة هو الوحيد اللي بيتوزّع على شهور؛ غيره تكلفة المقعد فيه ثابتة.
+  // نفس شرط SUB_COST في server/accounting.js بالظبط.
+  const isSpreadPurchase = (purchase?: { cost_type?: string | null; duration_months?: number | null } | null) =>
+    purchase?.cost_type === 'shared' && Number(purchase?.duration_months) > 0;
+
+  const seatCostTotal = (purchase?: { purchase_price?: number | string | null; max_users?: number | null } | null) => {
+    const price = Number(purchase?.purchase_price) || 0;
+    const seats = Math.max(1, Number(purchase?.max_users) || 1);
+    return price > 0 ? price / seats : 0;
+  };
+
+  const seatCostPerMonth = (purchase?: { purchase_price?: number | string | null; max_users?: number | null; duration_months?: number | null; cost_type?: string | null } | null) =>
+    isSpreadPurchase(purchase) ? seatCostTotal(purchase) / Number(purchase?.duration_months) : seatCostTotal(purchase);
+
+  const subscriptionSeatCost = (subscription: any) => {
+    const purchase = subscription?.purchase;
+    if (!purchase) return 0;
+    if (!isSpreadPurchase(purchase)) return seatCostTotal(purchase);
+    const months = Number(subscription?.pricing_tier?.duration_months) || Number(purchase.duration_months);
+    return seatCostPerMonth(purchase) * months;
+  };
+
   // Statistics - حساب المبيعات من الفواتير المدفوعة
   const totalPurchases = purchases.length;
   
@@ -101,24 +133,15 @@ const PurchasesSales: React.FC = () => {
       
       // حساب التكلفة من المشتريات المرتبطة
       invoice.invoice_items.forEach(item => {
-        const subscription = item.subscription;
-        if (subscription?.purchase && subscription.purchase.purchase_price && subscription.purchase.max_users && subscription.purchase.max_users > 0) {
-          const costPerUser = Number(subscription.purchase.purchase_price) / subscription.purchase.max_users;
-          if (!isNaN(costPerUser) && costPerUser > 0) {
-            totalCostFromInvoices += costPerUser;
-          }
-        }
+        const cost = subscriptionSeatCost(item.subscription);
+        if (cost > 0) totalCostFromInvoices += cost;
       });
     } else if (invoice.subscription) {
       totalSalesFromInvoices += 1;
       
       // حساب التكلفة من المشتريات المرتبطة
-      if (invoice.subscription.purchase && invoice.subscription.purchase.purchase_price && invoice.subscription.purchase.max_users) {
-        const costPerUser = Number(invoice.subscription.purchase.purchase_price) / invoice.subscription.purchase.max_users;
-        if (!isNaN(costPerUser) && costPerUser > 0) {
-          totalCostFromInvoices += costPerUser;
-        }
-      }
+      const cost = subscriptionSeatCost(invoice.subscription);
+      if (cost > 0) totalCostFromInvoices += cost;
     }
   });
   
@@ -130,14 +153,10 @@ const PurchasesSales: React.FC = () => {
     return isNaN(salePrice) || salePrice <= 0 ? sum : sum + salePrice;
   }, 0);
   
+  // بيع مباشر لمقعد على حساب مشترك: المقعد بيغطي مدة الحساب كلها، فتكلفته = السعر ÷ المقاعد
   const totalDirectCost = directSales.reduce((sum, s) => {
-    if (s.purchase && s.purchase.purchase_price && s.purchase.max_users && s.purchase.max_users > 0) {
-      const costPerUser = Number(s.purchase.purchase_price) / s.purchase.max_users;
-      if (!isNaN(costPerUser) && costPerUser > 0) {
-        return sum + costPerUser;
-      }
-    }
-    return sum;
+    const cost = seatCostPerMonth(s.purchase) * seatMonths(s.purchase);
+    return cost > 0 ? sum + cost : sum;
   }, 0);
   
   // الإجماليات
@@ -588,14 +607,16 @@ const PurchasesSales: React.FC = () => {
                         )}
                         <button 
                           onClick={() => {
-                            const costPerUser = Number(purchase.purchase_price) / purchase.max_users;
-                            const profitPerUser = Number(purchase.sale_price_per_user) - costPerUser;
+                            const monthlySeatCost = seatCostPerMonth(purchase);
+                            const totalSeatCost = seatCostTotal(purchase);
+                            const months = seatMonths(purchase);
+                            const profitPerUser = Number(purchase.sale_price_per_user) - monthlySeatCost;
                             const profitMargin = Number(purchase.sale_price_per_user) > 0 ? (profitPerUser / Number(purchase.sale_price_per_user)) * 100 : 0;
                             const totalProfit = profitPerUser * purchase.max_users;
                             const remainingUsers = purchase.max_users - purchase.current_users;
                             const potentialProfit = profitPerUser * remainingUsers;
-                            
-                            toast.auto(`تفاصيل المشتريات:\n\nالخدمة: ${purchase.service_name}\nتفاصيل الحساب: ${purchase.account_details}\nسعر الشراء: ${Number(purchase.purchase_price).toFixed(2)} ريال\nسعر البيع لكل مستخدم: ${Number(purchase.sale_price_per_user).toFixed(2)} ريال\nعدد المستخدمين: ${purchase.current_users}/${purchase.max_users}\n\nالحسابات:\nالتكلفة لكل مستخدم: ${costPerUser.toFixed(2)} ريال\nالربح لكل مستخدم: ${profitPerUser.toFixed(2)} ريال\nنسبة الربح: ${profitMargin.toFixed(1)}%\nالربح الإجمالي المحتمل: ${totalProfit.toFixed(2)} ريال\nالربح المتبقي: ${potentialProfit.toFixed(2)} ريال\n\nتاريخ الشراء: ${new Date(purchase.purchase_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}\nالحالة: ${getStatusText(purchase.status)}\nالملاحظات: ${purchase.notes || 'لا توجد ملاحظات'}`);
+
+                            toast.auto(`تفاصيل المشتريات:\n\nالخدمة: ${purchase.service_name}\nتفاصيل الحساب: ${purchase.account_details}\nسعر الشراء: ${Number(purchase.purchase_price).toFixed(2)} ريال\nمدة الحساب: ${purchase.duration_months ? `${months} شهر` : 'بلا مدة محددة'}\nسعر البيع لكل مستخدم: ${Number(purchase.sale_price_per_user).toFixed(2)} ريال\nعدد المستخدمين: ${purchase.current_users}/${purchase.max_users}\n\nالحسابات:\nتكلفة المقعد في الشهر: ${monthlySeatCost.toFixed(2)} ريال\nتكلفة المقعد لكامل المدة: ${totalSeatCost.toFixed(2)} ريال\nالربح لكل مستخدم في الشهر: ${profitPerUser.toFixed(2)} ريال\nنسبة الربح: ${profitMargin.toFixed(1)}%\nالربح الإجمالي المحتمل (شهرياً): ${totalProfit.toFixed(2)} ريال\nالربح المتبقي (شهرياً): ${potentialProfit.toFixed(2)} ريال\n\nتاريخ الشراء: ${new Date(purchase.purchase_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}\nالحالة: ${getStatusText(purchase.status)}\nالملاحظات: ${purchase.notes || 'لا توجد ملاحظات'}`);
                           }}
                           className="text-blue-600 hover:text-blue-900 p-1 hover:bg-blue-50 rounded"
                           title="عرض تفاصيل المشتريات"
@@ -831,25 +852,26 @@ const PurchasesSales: React.FC = () => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">الربح المتوقع لكل مستخدم</label>
                   <div className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-50">
-                    {purchaseFormData.max_users > 0 && purchaseFormData.purchase_price > 0 ? (
-                      <div className="space-y-1">
-                        <span className={`font-medium ${
-                          (purchaseFormData.sale_price_per_user - (purchaseFormData.purchase_price / purchaseFormData.max_users)) >= 0 
-                            ? 'text-green-600' 
-                            : 'text-red-600'
-                        }`}>
-                          {(purchaseFormData.sale_price_per_user - (purchaseFormData.purchase_price / purchaseFormData.max_users)).toFixed(2)} ريال
-                        </span>
-                        <div className="text-xs text-gray-500">
-                          تكلفة المقعد{Number(purchaseFormData.duration_months) > 1 ? ` لمدة ${purchaseFormData.duration_months} شهر` : ''}: {(purchaseFormData.purchase_price / purchaseFormData.max_users).toFixed(2)} ريال
+                    {purchaseFormData.max_users > 0 && purchaseFormData.purchase_price > 0 ? (() => {
+                      // نفس أساس تقرير الأرباح: تكلفة المقعد في الشهر = السعر ÷ المقاعد ÷ شهور المدة
+                      const months = Number(purchaseFormData.duration_months) > 0 ? Number(purchaseFormData.duration_months) : 1;
+                      const monthlyCost = purchaseFormData.purchase_price / purchaseFormData.max_users / months;
+                      const monthlyProfit = purchaseFormData.sale_price_per_user - monthlyCost;
+                      const margin = purchaseFormData.sale_price_per_user > 0 ? (monthlyProfit / purchaseFormData.sale_price_per_user) * 100 : 0;
+                      return (
+                        <div className="space-y-1">
+                          <span className={`font-medium ${monthlyProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            {monthlyProfit.toFixed(2)} ريال
+                          </span>
+                          <div className="text-xs text-gray-500">
+                            تكلفة المقعد في الشهر: {monthlyCost.toFixed(2)} ريال · لكامل المدة ({months} شهر): {(monthlyCost * months).toFixed(2)} ريال
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            نسبة الربح: {margin.toFixed(1)}%
+                          </div>
                         </div>
-                        <div className="text-xs text-gray-500">
-                          نسبة الربح: {purchaseFormData.sale_price_per_user > 0 ? 
-                            (((purchaseFormData.sale_price_per_user - (purchaseFormData.purchase_price / purchaseFormData.max_users)) / purchaseFormData.sale_price_per_user) * 100).toFixed(1) 
-                            : 0}%
-                        </div>
-                      </div>
-                    ) : (
+                      );
+                    })() : (
                       <span className="text-gray-500">0.00 ريال</span>
                     )}
                   </div>
@@ -926,10 +948,11 @@ const PurchasesSales: React.FC = () => {
                   onChange={(e) => {
                     const selectedPurchase = purchases.find(p => p.id === e.target.value);
                     if (selectedPurchase) {
-                      const suggestedPrice = Number(selectedPurchase.sale_price_per_user) || 
-                        Math.round(Number(selectedPurchase.purchase_price) / selectedPurchase.max_users);
-                      const costPerUser = Number(selectedPurchase.purchase_price) / selectedPurchase.max_users;
-                      const profitPerUser = suggestedPrice - costPerUser;
+                      // السعر المقترح لكل شهر: سعر البيع المحدد للحساب، وإلا تكلفة المقعد في الشهر
+                      const monthlyCost = seatCostPerMonth(selectedPurchase);
+                      const suggestedPrice = Number(selectedPurchase.sale_price_per_user) ||
+                        Math.round(monthlyCost * 100) / 100;
+                      const profitPerUser = suggestedPrice - monthlyCost;
                       const profitMargin = suggestedPrice > 0 ? (profitPerUser / suggestedPrice) * 100 : 0;
                       
                       setSaleFormData(prev => ({ 
