@@ -15,6 +15,7 @@ import { startExpirySweep } from './expiry.js';
 import { registerInvoiceRoutes } from './invoices.js';
 import { rateLimit } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
+import { precompressed } from './precompressed.js';
 import { ensureProductSlugs } from './slug.js';
 import { applySchema, describeDatabaseUrl } from './db/migrate.js';
 
@@ -123,7 +124,10 @@ app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 if (fs.existsSync(path.join(distDir, 'index.html'))) {
   // ملفات assets تحمل بصمة في اسمها → تخزين طويل
-  app.use('/assets', express.static(path.join(distDir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+    // النسخ المضغوطة مسبقاً (br/gz) للأصول ذات البصمة في الاسم فقط — أرخص من ضغط كل طلب.
+  // الـ HTML مش هنا: بيتولد لكل صفحة، وضغطه مكانه الـ CDN/edge.
+  app.use('/assets', precompressed(path.join(distDir, 'assets'), { maxAge: 'public, max-age=31536000, immutable' }));
+app.use('/assets', express.static(path.join(distDir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
   app.use(express.static(distDir, { index: false, maxAge: '1h' }));
   // كل المسارات الأخرى تفتح التطبيق: 200 للمعروفة، 404 لغيرها، وبيانات المنتج لروابط /p/:id
   app.get('*', createSpaHandler(distDir));
