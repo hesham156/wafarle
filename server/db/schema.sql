@@ -197,6 +197,35 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- «تم الدفع» على فاتورة كان بيسيب طلب التحويل البنكي المطابق «قيد المراجعة» للأبد،
+-- والعميل يشوف طلبه معلق في لوحته والفلوس اتقيدت. لما الفاتورة تبقى مدفوعة بنقفل
+-- طلب التحويل المعلق لنفس العميل بنفس المبلغ (لو فيه أكتر من واحد بنفس المبلغ
+-- مابنلمسهمش — القرار وقتها للمدير من صفحة طلبات التحويل).
+CREATE OR REPLACE FUNCTION invoice_paid_closes_bank_transfer() RETURNS trigger AS $$
+BEGIN
+  IF NEW.status <> 'paid' OR (TG_OP = 'UPDATE' AND OLD.status = 'paid') THEN
+    RETURN NEW;
+  END IF;
+
+  UPDATE payment_orders po
+     SET status = 'paid', invoice_id = NEW.id, paid_at = now(), updated_at = now()
+   WHERE po.method = 'bank_transfer'
+     AND po.status = 'pending_review'
+     AND po.customer_id = NEW.customer_id
+     AND abs(po.amount_sar - COALESCE(NEW.total_amount, NEW.amount)) < 0.01
+     AND (SELECT count(*) FROM payment_orders p2
+           WHERE p2.method = 'bank_transfer' AND p2.status = 'pending_review'
+             AND p2.customer_id = NEW.customer_id
+             AND abs(p2.amount_sar - COALESCE(NEW.total_amount, NEW.amount)) < 0.01) = 1;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_invoices_paid_close_transfer ON invoices;
+CREATE TRIGGER trg_invoices_paid_close_transfer AFTER INSERT OR UPDATE OF status ON invoices
+  FOR EACH ROW EXECUTE FUNCTION invoice_paid_closes_bank_transfer();
+
 DROP TRIGGER IF EXISTS trg_invoices_paid ON invoices;
 CREATE TRIGGER trg_invoices_paid AFTER INSERT OR UPDATE OF status ON invoices
   FOR EACH ROW EXECUTE FUNCTION invoice_paid_activates_subscriptions();
