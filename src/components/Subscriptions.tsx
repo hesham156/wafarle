@@ -41,30 +41,37 @@ const Subscriptions: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
+  /** باقة المتجر المطابقة للمدة المختارة (لو موجودة ومفعّلة) */
+  const selectedTier = () => {
+    const months = Number(formData.duration_months) || 1;
+    const product = products.find(p => p.id === formData.product_id);
+    return product?.pricing_tiers?.find(tier => tier.duration_months === months && tier.is_active !== false);
+  };
+
+  /**
+   * سعر المدة كاملة قبل الخصم — من تسعير المتجر (الباقة)، مش من تكلفة الشراء.
+   * تكلفة الشراء داخلية وبتتغير حسب المورد؛ اللي العميل بيدفعه هو سعر الباقة.
+   * قبل كده كان السعر بيتحسب من سعر بيع الحساب أو من تكلفته ÷ المقاعد، فاشتراك
+   * شهر كان بيتسعّر بتكلفة المقعد الشهرية، والباقة اللي في المتجر تتجاهل خالص.
+   */
+  const basePriceForDuration = () => {
+    const months = Number(formData.duration_months) || 1;
+    const tier = selectedTier();
+    if (tier) return Number(tier.price) || 0;
+
+    const product = products.find(p => p.id === formData.product_id);
+    if (product) return (Number(product.price) || 0) * months; // مفيش باقة للمدة دي: سعر المنتج الشهري × المدة
+
+    const purchase = purchases.find(p => p.id === formData.purchase_id);
+    if (purchase) return (Number(purchase.sale_price_per_user) || 0) * months;
+
+    return 0;
+  };
+
   const calculatePrice = () => {
-    let basePrice = 0;
-    
-    if (formData.purchase_id) {
-      // إذا تم اختيار مشتريات محددة
-      const selectedPurchase = purchases.find(p => p.id === formData.purchase_id);
-      if (selectedPurchase) {
-        // استخدام سعر البيع المحدد أو حساب السعر من تكلفة الشراء
-        basePrice = Number(selectedPurchase.sale_price_per_user) || 
-                   (Number(selectedPurchase.purchase_price) / selectedPurchase.max_users);
-      }
-    } else if (formData.product_id) {
-      // إذا تم اختيار منتج فقط
-      const selectedProduct = products.find(p => p.id === formData.product_id);
-      if (selectedProduct) {
-        // البحث عن مشتريات مرتبطة بالمنتج لاستخدام سعر البيع
-        const linkedPurchase = purchases.find(p => p.product_id === selectedProduct.id);
-        basePrice = Number(linkedPurchase?.sale_price_per_user) || Number(selectedProduct.price) || 0;
-      }
-    }
-    
-    const totalPrice = basePrice * formData.duration_months;
-    const discountAmount = (totalPrice * formData.discount_percentage) / 100;
-    return totalPrice - discountAmount;
+    const basePrice = basePriceForDuration();
+    const discountAmount = (basePrice * formData.discount_percentage) / 100;
+    return basePrice - discountAmount;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -112,16 +119,20 @@ const Subscriptions: React.FC = () => {
     } else {
       // Create new pricing tier for this product and duration
       try {
+        // باقة داخلية غير مفعّلة: بتتسجل للاشتراك بس، ومش بتظهر في المتجر.
+        // قبل كده كانت بتتضاف مفعّلة بسعر المنتج × المدة، فأي مدة يختارها الأدمن
+        // كانت بتظهر للزوار كباقة بيع بسعر مالوش علاقة بتسعير المتجر.
         const { data: newTier, error } = await supabase
           .from('pricing_tiers')
           .insert([{
             product_id: formData.product_id,
-            name: `${selectedProduct.name} - ${formData.duration_months} شهر`,
+            name: `${selectedProduct.name} - ${formData.duration_months} شهر (باقة داخلية)`,
             duration_months: formData.duration_months,
-            price: Number(selectedProduct.price) * formData.duration_months,
+            price: basePriceForDuration(),
             discount_percentage: formData.discount_percentage,
             features: selectedProduct.features || [],
-            is_recommended: false
+            is_recommended: false,
+            is_active: false
           }])
           .select()
           .single();
@@ -691,20 +702,9 @@ const Subscriptions: React.FC = () => {
                   <h4 className="font-medium text-blue-900 mb-2">ملخص التسعير:</h4>
                   <div className="space-y-1 text-sm text-blue-800">
                     <div className="flex justify-between">
-                      <span>السعر الأساسي:</span>
+                      <span>سعر الشهر:</span>
                       <span>
-                        {formData.purchase_id 
-                          ? (() => {
-                              const purchase = purchases.find(p => p.id === formData.purchase_id);
-                              return (Number(purchase?.sale_price_per_user) || 
-                                     (Number(purchase?.purchase_price || 0) / (purchase?.max_users || 1))).toFixed(2);
-                            })()
-                          : (() => {
-                              const product = products.find(p => p.id === formData.product_id);
-                              const linkedPurchase = purchases.find(p => p.product_id === formData.product_id);
-                              return (Number(linkedPurchase?.sale_price_per_user) || Number(product?.price || 0)).toFixed(2);
-                            })()
-                        } ريال/شهر
+                        {(basePriceForDuration() / (Number(formData.duration_months) || 1)).toFixed(2)} ريال/شهر
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -713,21 +713,14 @@ const Subscriptions: React.FC = () => {
                     </div>
                     <div className="flex justify-between">
                       <span>المجموع قبل الخصم:</span>
+                      <span>{basePriceForDuration().toFixed(2)} ريال</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-blue-700">
+                      <span>مصدر السعر:</span>
                       <span>
-                        {formData.purchase_id 
-                          ? (() => {
-                              const purchase = purchases.find(p => p.id === formData.purchase_id);
-                              const pricePerMonth = Number(purchase?.sale_price_per_user) || 
-                                                  (Number(purchase?.purchase_price || 0) / (purchase?.max_users || 1));
-                              return (pricePerMonth * formData.duration_months).toFixed(2);
-                            })()
-                          : (() => {
-                              const product = products.find(p => p.id === formData.product_id);
-                              const linkedPurchase = purchases.find(p => p.product_id === formData.product_id);
-                              const pricePerMonth = Number(linkedPurchase?.sale_price_per_user) || Number(product?.price || 0);
-                              return (pricePerMonth * formData.duration_months).toFixed(2);
-                            })()
-                        } ريال
+                        {selectedTier()
+                          ? `باقة المتجر (${formData.duration_months} شهر)`
+                          : 'سعر المنتج × المدة — مفيش باقة للمدة دي، ولو اتسجلت هتتسجل باقة داخلية غير ظاهرة في المتجر'}
                       </span>
                     </div>
                     {formData.discount_percentage > 0 && (
