@@ -16,15 +16,15 @@ import {
   Bell
 } from 'lucide-react';
 import { useSubscriptions, useInvoices } from '../hooks/useSupabase';
-import { supabase } from '../lib/supabase';
 import { Subscription } from '../types';
 
 const ExpiringSubscriptions: React.FC = () => {
   const { subscriptions, loading, error } = useSubscriptions();
   const { addInvoice } = useInvoices();
   const [renewingIds, setRenewingIds] = useState<Set<string>>(new Set());
-  const [sendingNotifications, setSendingNotifications] = useState(false);
   const [notificationResult, setNotificationResult] = useState<string | null>(null);
+  const [expiryMessages, setExpiryMessages] = useState<Array<{ id: string; name: string; phone: string; text: string }>>([]);
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>('all');
 
   // حساب الاشتراكات المنتهية قريباً
@@ -117,33 +117,40 @@ const ExpiringSubscriptions: React.FC = () => {
     }
   };
 
-  // إرسال التنبيهات التلقائية
-  const sendExpiryNotifications = async () => {
-    setSendingNotifications(true);
-    setNotificationResult(null);
+  /**
+   * تنبيهات الانتهاء: العملاء مسجلين برقم هاتف، ومفيش عندهم بريد إلكتروني.
+   * الزرار القديم كان بينادي دالة Supabase اسمها send-expiry-notifications،
+   * ودي مش موجودة في السيرفر الحالي (بقى Express + Postgres)، فكان بيرجع خطأ
+   * أو يبعت صفر. بقى بيجهّز رسالة جاهزة لكل عميل تنسخها وتبعتاها على واتساب
+   * من رقمك — لحد ما نربط قناة إرسال تلقائية.
+   */
+  const prepareExpiryMessages = () => {
+    const list = expiringSubscriptions.map(subscription => {
+      const name = subscription.customer?.name || 'عميل';
+      const product = subscription.pricing_tier?.product?.name || 'اشتراكك';
+      const when = subscription.daysLeft === 0
+        ? 'النهاردة'
+        : subscription.daysLeft === 1
+          ? 'بكره'
+          : `بعد ${subscription.daysLeft} أيام`;
+      const endDate = new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn');
+      const text = `مرحباً ${name}،\nاشتراك ${product} في وفرلي بينتهي ${when} (${endDate}).\nلو حابب تجدده، رد على الرسالة دي وهنجدده لك على طول.`;
+      return { id: subscription.id, name, phone: subscription.customer?.phone || '', text };
+    });
 
+    setExpiryMessages(list);
+    setNotificationResult(list.length
+      ? `جاهز ${list.length} رسالة — انسخ كل رسالة وابعتها لصاحبها`
+      : '✅ لا توجد اشتراكات تحتاج تنبيهات في الوقت الحالي');
+  };
+
+  const copyExpiryMessage = async (text: string, id: string) => {
     try {
-      // التحقق من وجود اشتراكات منتهية
-      if (expiringSubscriptions.length === 0) {
-        setNotificationResult('✅ لا توجد اشتراكات تحتاج تنبيهات في الوقت الحالي');
-        setSendingNotifications(false);
-        return;
-      }
-
-      const { data: result, error: invokeError } = await supabase.functions.invoke('send-expiry-notifications');
-
-      if (invokeError || !result) {
-        setNotificationResult(`❌ خطأ: ${invokeError?.message || 'استجابة غير متوقعة'}`);
-      } else if (result.success) {
-        setNotificationResult(`✅ تم الإرسال بنجاح! ${result.message}`);
-      } else {
-        setNotificationResult(`❌ خطأ: ${result.error}`);
-      }
-    } catch (error) {
-      console.error('Error sending notifications:', error);
-      setNotificationResult('❌ حدث خطأ في الاتصال بخدمة البريد الإلكتروني');
-    } finally {
-      setSendingNotifications(false);
+      await navigator.clipboard.writeText(text);
+      setCopiedMessageId(id);
+      setTimeout(() => setCopiedMessageId(null), 2000);
+    } catch {
+      setNotificationResult('❌ المتصفح منع النسخ التلقائي — انسخ النص يدوياً');
     }
   };
 
@@ -205,16 +212,11 @@ const ExpiringSubscriptions: React.FC = () => {
         </div>
         <div className="flex space-x-3 space-x-reverse">
           <button
-            onClick={sendExpiryNotifications}
-            disabled={sendingNotifications}
+            onClick={prepareExpiryMessages}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {sendingNotifications ? (
-              <Loader2 className="w-4 h-4 animate-spin ml-2" />
-            ) : (
-              <Send className="w-4 h-4 ml-2" />
-            )}
-            إرسال تنبيهات البريد الإلكتروني
+            <Send className="w-4 h-4 ml-2" />
+            تجهيز رسائل التنبيه
           </button>
         </div>
       </div>
@@ -281,6 +283,31 @@ const ExpiringSubscriptions: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* رسائل التنبيه الجاهزة للنسخ */}
+      {expiryMessages.length > 0 && (
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3">
+          <h3 className="font-semibold text-gray-900">رسائل جاهزة للإرسال على واتساب</h3>
+          {expiryMessages.map((message) => (
+            <div key={message.id} className="border border-gray-200 rounded-lg p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-sm text-gray-700">
+                  <span className="font-medium">{message.name}</span>
+                  {message.phone ? <span className="text-gray-500"> — {message.phone}</span> : <span className="text-red-600"> — بلا رقم هاتف</span>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyExpiryMessage(message.text, message.id)}
+                  className="text-blue-600 hover:text-blue-800 text-sm px-2 py-1 rounded hover:bg-blue-50"
+                >
+                  {copiedMessageId === message.id ? 'تم النسخ ✓' : 'نسخ الرسالة'}
+                </button>
+              </div>
+              <p className="text-sm text-gray-600 whitespace-pre-line bg-gray-50 rounded p-2">{message.text}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* نتيجة إرسال التنبيهات */}
       {notificationResult && (
@@ -468,8 +495,7 @@ const ExpiringSubscriptions: React.FC = () => {
                 يوجد {stats.today} اشتراك ينتهي اليوم. يرجى التواصل مع العملاء فوراً لتجديد اشتراكاتهم.
               </p>
               <button
-                onClick={sendExpiryNotifications}
-                disabled={sendingNotifications}
+                onClick={prepareExpiryMessages}
                 className="mt-2 bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 transition-colors disabled:opacity-50"
               >
                 إرسال تنبيهات فورية
