@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { Plus, Search, Download, Eye, DollarSign, Calendar, AlertTriangle, Loader2, Edit, Trash2, Link, Copy, Check } from 'lucide-react';
 import { useInvoices, useSubscriptions, useCustomers } from '../hooks/useSupabase';
 import { generatePaymentMessage } from '../lib/paypal';
+import { apiRequest } from '../lib/supabase';
 import { contactTextLines, invoiceContactLine } from '../lib/contact';
 import { Invoice, Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
 
 const Invoices: React.FC = () => {
-  const { invoices, loading, error, addInvoice, updateInvoice, deleteInvoice } = useInvoices();
+  const { invoices, loading, error, addInvoice, updateInvoice, deleteInvoice, refetch: refetchInvoices } = useInvoices();
   const { subscriptions, refetch: refetchSubscriptions } = useSubscriptions();
   const { customers } = useCustomers();
   const [searchTerm, setSearchTerm] = useState('');
@@ -118,12 +119,21 @@ const Invoices: React.FC = () => {
 
     let result;
     if (editingInvoice) {
-      // For editing, we'll update the main invoice and recreate items
-      result = await updateInvoice(editingInvoice.id, {
-        amount: formData.total_amount,
-        total_amount: formData.total_amount,
-        due_date: formData.due_date
-      });
+      // التعديل بيمر على الخادم: مبلغ الفاتورة وبنودها بيتحدّثوا في معاملة واحدة،
+      // وإلا تقرير الأرباح (اللي بيجمع البنود) يفضل بالمبلغ القديم
+      try {
+        await apiRequest(`/admin/invoices/${editingInvoice.id}`, {
+          total_amount: formData.total_amount,
+          due_date: formData.due_date,
+          subscription_ids: formData.selected_subscriptions
+        }, 'PUT');
+        await refetchInvoices();
+        result = { success: true };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'حدث خطأ في تعديل الفاتورة';
+        toast.auto(message);
+        result = { success: false, error: message };
+      }
     } else {
       // Create new invoice with items
       result = await addInvoice(invoiceData);
@@ -200,10 +210,12 @@ ${contactTextLines()}
   };
 
   const handleEdit = (invoice: Invoice) => {
+    // فاتورة السلة فيها بند لكل اشتراك: نرجّعهم كلهم مش الأول بس
+    const fromItems = (invoice.invoice_items || []).map(item => item.subscription_id).filter(Boolean);
     setEditingInvoice(invoice);
     setFormData({
       customer_id: invoice.customer_id,
-      selected_subscriptions: [invoice.subscription_id],
+      selected_subscriptions: fromItems.length ? fromItems : (invoice.subscription_id ? [invoice.subscription_id] : []),
       total_amount: Number(invoice.total_amount || invoice.amount),
       due_date: invoice.due_date
     });
