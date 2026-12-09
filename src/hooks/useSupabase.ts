@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase, apiRequest } from '../lib/supabase';
 import { Customer, Product, PricingTier, Subscription, Invoice, Purchase, Sale } from '../types';
 import { SubscriptionRequest } from '../types';
-import { normalizeSaudiPhone, SAUDI_PHONE_FORMATS } from '../utils/validation';
+import { normalizePhone, PHONE_FORMATS } from '../utils/validation';
 
 // Hook للعملاء
 export const useCustomers = (includeArchived = false) => {
@@ -66,13 +66,14 @@ export const useCustomers = (includeArchived = false) => {
 
   const addCustomer = async (customer: Omit<Customer, 'id' | 'created_at' | 'updated_at'>) => {
     try {
-      // توحيد رقم الهاتف أولاً: يُقبل 05XXXXXXXX أو 966XXXXXXXXX أو +966XXXXXXXXX
+      // توحيد رقم الهاتف أولاً: يُقبل 05XXXXXXXX أو 966XXXXXXXXX أو +966XXXXXXXXX،
+      // وأي رقم دولي بصيغة +973XXXXXXXX أو 00973XXXXXXXX (عميل واتساب من خارج السعودية)،
       // بمسافات أو شرطات أو أقواس أو أرقام عربية-هندية أو محارف غير مرئية،
-      // ويُخزَّن دائماً بصيغة واحدة في phone و phone_auth.
+      // ويُخزَّن دائماً بصيغة دولية واحدة في phone و phone_auth.
       const rawPhone = customer.phone ? String(customer.phone).trim() : '';
-      const phone = rawPhone ? normalizeSaudiPhone(rawPhone) : '';
+      const phone = rawPhone ? normalizePhone(rawPhone) : '';
       if (rawPhone && !phone) {
-        throw new Error(`رقم الهاتف غير صحيح. الصيغ المقبولة: ${SAUDI_PHONE_FORMATS}`);
+        throw new Error(`رقم الهاتف غير صحيح. الصيغ المقبولة: ${PHONE_FORMATS}`);
       }
 
       // تنظيف وتحقق من البيانات
@@ -137,9 +138,9 @@ export const useCustomers = (includeArchived = false) => {
       if (updates.phone !== undefined) {
         const rawPhone = String(updates.phone).trim();
         if (rawPhone) {
-          const phone = normalizeSaudiPhone(rawPhone);
+          const phone = normalizePhone(rawPhone);
           if (!phone) {
-            throw new Error(`رقم الهاتف غير صحيح. الصيغ المقبولة: ${SAUDI_PHONE_FORMATS}`);
+            throw new Error(`رقم الهاتف غير صحيح. الصيغ المقبولة: ${PHONE_FORMATS}`);
           }
           sanitizedUpdates.phone = phone;
           sanitizedUpdates.phone_auth = phone;
