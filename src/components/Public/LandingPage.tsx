@@ -5,6 +5,7 @@ import { cartActions, useCart } from '../../hooks/useCart';
 import Logo from './landing/Logo';
 import ProductCard from './landing/ProductCard';
 import ProductModal from './landing/ProductModal';
+import OfferBanner from './landing/OfferBanner';
 import Reveal from './landing/Reveal';
 import HeroCanvas from './landing/HeroCanvas';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
@@ -216,6 +217,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
       .sort((a, b) => rank(a.art.key) - rank(b.art.key))
       .slice(0, 4);
   }, [products]);
+  // بانر العرض: نفس منتج المتجر ونفس باقته، فلا يُعلن عن سعر غير قابل للشراء.
+  // يظهر فقط لو المنتج متاح (أو بلا حد للمقاعد) وله باقة 3 شهور مفعّلة.
+  const offer = useMemo(() => {
+    const product = products.find((p) => /chat\s*-?\s*gpt|شات\s*جي|openai/i.test(p.name));
+    if (!product) return null;
+    if (product.available_slots != null && product.available_slots <= 0) return null;
+    const tier = product.pricing_tiers.find((t) => Number(t.duration_months) === 3 && t.is_active !== false);
+    return tier ? { product, tier } : null;
+  }, [products]);
+
   const featuredSub =
     featured.length === 1
       ? 'خدمة مميزة واحدة. اكتشف تفاصيلها.'
@@ -396,6 +407,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             </div>
           </div>
         </section>
+
+        {/* ===== بانر العرض (من بيانات المتجر) ===== */}
+        {offer && (
+          <OfferBanner product={offer.product} tier={offer.tier} onOrder={subscribe} onDetails={openProductModal} />
+        )}
 
         {/* ===== كل ما تحتاجه، بثقة تامة ===== */}
         <section className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-16 lg:py-28">
