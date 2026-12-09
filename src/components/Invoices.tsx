@@ -44,9 +44,16 @@ const Invoices: React.FC = () => {
     })
   );
 
-  // Get all customer subscriptions (including those with invoices) for editing
+  // Get all customer subscriptions (including those with invoices) for editing.
+  // اشتراكات الفاتورة نفسها بتفضل معروضة حتى لو بقت expired: فاتورة متأخرة اشتراكها
+  // انتهى كانت بتفتح الفورم فاضي، فيستحيل تعديلها.
+  const editedInvoiceSubscriptionIds = editingInvoice
+    ? [editingInvoice.subscription_id, ...(editingInvoice.invoice_items || []).map(item => item.subscription_id)]
+        .filter(Boolean)
+    : [];
   const allCustomerSubscriptions = subscriptions.filter(
-    sub => sub.customer_id === formData.customer_id && sub.status === 'active'
+    sub => sub.customer_id === formData.customer_id &&
+      (sub.status === 'active' || editedInvoiceSubscriptionIds.includes(sub.id))
   );
 
   // Calculate total amount based on selected subscriptions
@@ -91,9 +98,14 @@ const Invoices: React.FC = () => {
       return;
     }
 
+    // الفاتورة المتأخرة تاريخ استحقاقها في الماضي أصلاً، فمنع الماضي كان بيمنع
+    // تعديلها كلها. نمنع تاريخاً جديداً في الماضي، ونسمح بالإبقاء على التاريخ الحالي.
     const today = new Date().toISOString().split('T')[0];
-    if (formData.due_date < today) {
-      toast.auto('تاريخ الاستحقاق لا يمكن أن يكون في الماضي');
+    const keepingOriginalDueDate = editingInvoice
+      ? formData.due_date === editingInvoice.due_date
+      : false;
+    if (formData.due_date < today && !keepingOriginalDueDate) {
+      toast.auto('تاريخ الاستحقاق الجديد لا يمكن أن يكون في الماضي');
       return;
     }
 
