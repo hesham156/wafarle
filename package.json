@@ -9,7 +9,7 @@
     "server": "node server/index.js",
     "db:init": "node server/scripts/init-db.js",
     "create-admin": "node server/scripts/create-admin.js",
-    "build": "vite build",
+    "build": "vite build && node scripts/precompress.mjs dist",
     "lint": "eslint .",
     "preview": "vite preview",
     "start": "node server/index.js",
