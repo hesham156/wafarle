@@ -541,3 +541,12 @@ FROM (
   ORDER BY s.id, abs(s.sale_date - sub.start_date), sub.created_at
 ) m
 WHERE sa.id = m.sale_id;
+
+-- فهارس على أعمدة الربط التي تُستخدم في كل قراءة تقريباً (تقارير، اشتراكات، فواتير).
+-- بدونها كل استعلام من هذه يمر على الجدول كاملاً؛ التكلفة تكبر مع عدد الاشتراكات.
+-- ملاحظة: payment_orders.paypal_order_id عليه UNIQUE أصلاً، وفهرس الـ UNIQUE يكفي،
+-- فلم نضف له فهرساً ثانياً.
+CREATE INDEX IF NOT EXISTS idx_subscriptions_pricing_tier_id ON subscriptions(pricing_tier_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_purchase_id ON subscriptions(purchase_id);
+CREATE INDEX IF NOT EXISTS idx_purchases_product_id ON purchases(product_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_paid_date ON invoices(paid_date);
