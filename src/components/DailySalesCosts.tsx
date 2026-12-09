@@ -40,133 +40,153 @@ const DailySalesCosts: React.FC = () => {
     fetchDailyData();
   }, [selectedDate]);
 
+  // نهاية يوم (23:59:59.999) ونهايته كتاريخ ISO، لفلترة الحقول من نوع date
+  const dayKey = (d: Date) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    return x.toISOString().split('T')[0];
+  };
+
+  const startOfDay = (d: Date | string) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    return x;
+  };
+
+  /** نهاية مدة الحساب: تاريخ الشراء + عدد الشهور */
+  const addMonths = (d: Date, months: number) => {
+    const x = new Date(d);
+    x.setMonth(x.getMonth() + months);
+    return x;
+  };
+
+  /**
+   * إيراد يوم: الفواتير المدفوعة بتاريخ الدفع (paid_date)، مش بتاريخ إنشائها.
+   * الفواتير القديمة اللي اتدفعت قبل ما نبدأ نسجل paid_date بتتحسب بتاريخ إنشائها.
+   */
+  const salesForDay = async (day: Date) => {
+    const key = dayKey(day);
+    const start = startOfDay(day);
+    const end = new Date(start);
+    end.setHours(23, 59, 59, 999);
+
+    const [byPaidDate, noPaidDate] = await Promise.all([
+      supabase
+        .from('invoices')
+        .select('amount, total_amount, paid_date')
+        .eq('status', 'paid')
+        .gte('paid_date', key)
+        .lte('paid_date', key),
+      supabase
+        .from('invoices')
+        .select('amount, total_amount, paid_date')
+        .eq('status', 'paid')
+        .is('paid_date', null)
+        .gte('created_at', start.toISOString())
+        .lte('created_at', end.toISOString()),
+    ]);
+
+    if (byPaidDate.error) throw new Error(`خطأ في جلب بيانات المبيعات: ${byPaidDate.error.message}`);
+    if (noPaidDate.error) throw new Error(`خطأ في جلب بيانات المبيعات: ${noPaidDate.error.message}`);
+
+    const rows = [...(byPaidDate.data || []), ...(noPaidDate.data || [])];
+    const total = rows.reduce((sum, item) => sum + Number(item.total_amount ?? item.amount ?? 0), 0);
+    return { total, count: rows.length };
+  };
+
+  /**
+   * تكلفة يوم: سعر الحساب بيتوزّع على مدة الحساب كلها (سعر ÷ عدد أيام المدة).
+   * قبل كده كانت التكلفة كلها بتتحسب يوم الشراء، فيوم الشراء يطلع خسارة ضخمة
+   * وباقي المدة بلا تكلفة، وده ما يطابقش تقرير الأرباح اللي بيوزّعها على الشهور.
+   * الحساب اللي بلا مدة (بلا duration_months) تكلفته يوم الشراء زي ما هي.
+   */
+  const costsForDay = (purchases: any[], day: Date) => {
+    const target = startOfDay(day).getTime();
+    let total = 0;
+    let count = 0;
+
+    for (const purchase of purchases) {
+      const price = Number(purchase.purchase_price) || 0;
+      if (price <= 0) continue;
+
+      const start = startOfDay(purchase.purchase_date);
+      const months = Number(purchase.duration_months) || 0;
+      let share = 0;
+
+      if (months > 0) {
+        const end = addMonths(start, months);
+        const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000));
+        if (target >= start.getTime() && target < end.getTime()) share = price / days;
+      } else if (target === start.getTime()) {
+        share = price;
+      }
+
+      if (share > 0) {
+        total += share;
+        count += 1;
+      }
+    }
+
+    return { total, count };
+  };
+
   const fetchDailyData = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      // Get current day data
       const currentDate = new Date(selectedDate);
-      const currentDayStart = new Date(currentDate);
-      currentDayStart.setHours(0, 0, 0, 0);
-      const currentDayEnd = new Date(currentDate);
-      currentDayEnd.setHours(23, 59, 59, 999);
-
-      // Get previous day data
       const previousDate = new Date(currentDate);
       previousDate.setDate(previousDate.getDate() - 1);
-      const previousDayStart = new Date(previousDate);
-      previousDayStart.setHours(0, 0, 0, 0);
-      const previousDayEnd = new Date(previousDate);
-      previousDayEnd.setHours(23, 59, 59, 999);
 
-      console.log('Fetching data for:', {
-        currentDay: selectedDate,
-        previousDay: previousDate.toISOString().split('T')[0],
-        currentDayStart: currentDayStart.toISOString(),
-        currentDayEnd: currentDayEnd.toISOString()
-      });
-
-      // Fetch sales data for current day
-      const { data: currentSales, error: salesError } = await supabase
-        .from('invoices')
-        .select('amount, created_at')
-        .gte('created_at', currentDayStart.toISOString())
-        .lte('created_at', currentDayEnd.toISOString())
-        .eq('status', 'paid');
-
-      if (salesError) {
-        console.error('Sales error:', salesError);
-        throw new Error(`خطأ في جلب بيانات المبيعات: ${salesError.message}`);
-      }
-
-      // Fetch cost data for current day
-      const { data: currentCosts, error: costsError } = await supabase
+      // كل المشتريات مرة واحدة: التكلفة بتتحسب منها لكل يوم على حدة
+      const { data: purchases, error: purchasesError } = await supabase
         .from('purchases')
-        .select('purchase_price, created_at')
-        .gte('created_at', currentDayStart.toISOString())
-        .lte('created_at', currentDayEnd.toISOString());
-
-      if (costsError) {
-        console.error('Costs error:', costsError);
-        throw new Error(`خطأ في جلب بيانات التكاليف: ${costsError.message}`);
+        .select('purchase_price, purchase_date, duration_months');
+      if (purchasesError) {
+        throw new Error(`خطأ في جلب بيانات التكاليف: ${purchasesError.message}`);
       }
 
-      // Fetch sales data for previous day
-      const { data: previousSales, error: prevSalesError } = await supabase
-        .from('invoices')
-        .select('amount, created_at')
-        .gte('created_at', previousDayStart.toISOString())
-        .lte('created_at', previousDayEnd.toISOString())
-        .eq('status', 'paid');
+      const [currentSales, previousSales] = await Promise.all([
+        salesForDay(currentDate),
+        salesForDay(previousDate),
+      ]);
 
-      if (prevSalesError) {
-        console.error('Previous sales error:', prevSalesError);
-        throw new Error(`خطأ في جلب بيانات مبيعات الأمس: ${prevSalesError.message}`);
-      }
-
-      // Fetch cost data for previous day
-      const { data: previousCosts, error: prevCostsError } = await supabase
-        .from('purchases')
-        .select('purchase_price, created_at')
-        .gte('created_at', previousDayStart.toISOString())
-        .lte('created_at', previousDayEnd.toISOString());
-
-      if (prevCostsError) {
-        console.error('Previous costs error:', prevCostsError);
-        throw new Error(`خطأ في جلب بيانات تكاليف الأمس: ${prevCostsError.message}`);
-      }
-
-      console.log('Data fetched successfully:', {
-        currentSales: currentSales?.length || 0,
-        currentCosts: currentCosts?.length || 0,
-        previousSales: previousSales?.length || 0,
-        previousCosts: previousCosts?.length || 0
-      });
-
-      // Calculate current day totals
-      const currentSalesTotal = currentSales?.reduce((sum, item) => sum + (item.amount || 0), 0) || 0;
-      const currentCostsTotal = currentCosts?.reduce((sum, item) => sum + (item.purchase_price || 0), 0) || 0;
-      const currentProfit = currentSalesTotal - currentCostsTotal;
-
-      // Calculate previous day totals
-      const previousSalesTotal = previousSales?.reduce((sum, item) => sum + (item.amount || 0), 0) || 0;
-      const previousCostsTotal = previousCosts?.reduce((sum, item) => sum + (item.purchase_price || 0), 0) || 0;
-      const previousProfit = previousSalesTotal - previousCostsTotal;
+      const currentCosts = costsForDay(purchases || [], currentDate);
+      const previousCosts = costsForDay(purchases || [], previousDate);
 
       const currentData: DailyData = {
         date: selectedDate,
-        sales: currentSalesTotal,
-        costs: currentCostsTotal,
-        profit: currentProfit,
-        salesCount: currentSales?.length || 0,
-        costCount: currentCosts?.length || 0,
+        sales: currentSales.total,
+        costs: currentCosts.total,
+        profit: currentSales.total - currentCosts.total,
+        salesCount: currentSales.count,
+        costCount: currentCosts.count,
       };
 
       const previousData: DailyData = {
-        date: previousDate.toISOString().split('T')[0],
-        sales: previousSalesTotal,
-        costs: previousCostsTotal,
-        profit: previousProfit,
-        salesCount: previousSales?.length || 0,
-        costCount: previousCosts?.length || 0,
+        date: dayKey(previousDate),
+        sales: previousSales.total,
+        costs: previousCosts.total,
+        profit: previousSales.total - previousCosts.total,
+        salesCount: previousSales.count,
+        costCount: previousCosts.count,
       };
 
-      // Calculate changes and percentages
       const change = {
-        sales: currentSalesTotal - previousSalesTotal,
-        costs: currentCostsTotal - previousCostsTotal,
-        profit: currentProfit - previousProfit,
-        salesCount: (currentSales?.length || 0) - (previousSales?.length || 0),
-        costCount: (currentCosts?.length || 0) - (previousCosts?.length || 0),
+        sales: currentData.sales - previousData.sales,
+        costs: currentData.costs - previousData.costs,
+        profit: currentData.profit - previousData.profit,
+        salesCount: currentData.salesCount - previousData.salesCount,
+        costCount: currentData.costCount - previousData.costCount,
       };
 
       const percentage = {
-        sales: previousSalesTotal > 0 ? ((change.sales / previousSalesTotal) * 100) : 0,
-        costs: previousCostsTotal > 0 ? ((change.costs / previousCostsTotal) * 100) : 0,
-        profit: previousProfit !== 0 ? ((change.profit / Math.abs(previousProfit)) * 100) : 0,
-        salesCount: (previousSales?.length || 0) > 0 ? ((change.salesCount / (previousSales?.length || 0)) * 100) : 0,
-        costCount: (previousCosts?.length || 0) > 0 ? ((change.costCount / (previousCosts?.length || 0)) * 100) : 0,
+        sales: previousData.sales > 0 ? ((change.sales / previousData.sales) * 100) : 0,
+        costs: previousData.costs > 0 ? ((change.costs / previousData.costs) * 100) : 0,
+        profit: previousData.profit !== 0 ? ((change.profit / Math.abs(previousData.profit)) * 100) : 0,
+        salesCount: previousData.salesCount > 0 ? ((change.salesCount / previousData.salesCount) * 100) : 0,
+        costCount: previousData.costCount > 0 ? ((change.costCount / previousData.costCount) * 100) : 0,
       };
 
       setComparisonData({
@@ -241,6 +261,9 @@ const DailySalesCosts: React.FC = () => {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">المبيعات والتكاليف اليومية</h1>
             <p className="text-gray-600">مقارنة شاملة مع اليوم السابق</p>
+            <p className="text-xs text-gray-500 mt-1">
+              الإيراد محسوب بتاريخ الدفع، والتكلفة موزّعة على مدة الحساب (سعر الحساب ÷ عدد أيام مدته) — نفس أساس تقرير الأرباح.
+            </p>
           </div>
         </div>
         
