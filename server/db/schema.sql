@@ -48,6 +48,9 @@ CREATE TABLE IF NOT EXISTS customers (
 CREATE INDEX IF NOT EXISTS idx_customers_auth_user_id ON customers(auth_user_id);
 CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
 CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);
+-- أرشفة بدل حذف: حذف العميل كان بيمسح فواتيره واشتراكاته معاه (ON DELETE CASCADE)
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS archived_at timestamptz;
+CREATE INDEX IF NOT EXISTS idx_customers_archived ON customers(archived_at) WHERE archived_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS products (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -351,6 +354,25 @@ $$ LANGUAGE plpgsql;
 DROP TRIGGER IF EXISTS trg_sales_usage ON sales;
 CREATE TRIGGER trg_sales_usage AFTER INSERT OR DELETE OR UPDATE OF status, purchase_id, customer_id ON sales
   FOR EACH ROW EXECUTE FUNCTION sales_usage_changed();
+
+-- ============ حماية السجل المالي للعميل ============
+-- حذف صف العميل كان بيمسح معاه الفواتير والاشتراكات والبنود (ON DELETE CASCADE)،
+-- فيضيع إيراد مسجل بضغطة واحدة. الأرشفة (archived_at) هي الطريق المسموح،
+-- والحذف الصلب مسموح فقط لعميل بلا أي سجل مالي.
+CREATE OR REPLACE FUNCTION customers_block_hard_delete() RETURNS trigger AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM invoices WHERE customer_id = OLD.id)
+     OR EXISTS (SELECT 1 FROM subscriptions WHERE customer_id = OLD.id)
+     OR EXISTS (SELECT 1 FROM sales WHERE customer_id = OLD.id) THEN
+    RAISE EXCEPTION 'العميل له فواتير أو اشتراكات مسجلة — استخدم الأرشفة بدل الحذف' USING ERRCODE = '23503';
+  END IF;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_customers_block_delete ON customers;
+CREATE TRIGGER trg_customers_block_delete BEFORE DELETE ON customers
+  FOR EACH ROW EXECUTE FUNCTION customers_block_hard_delete();
 
 -- إعادة الحساب للبيانات الموجودة (آمن عند التكرار)
 SELECT refresh_product_usage(id) FROM products;

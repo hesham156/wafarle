@@ -23,7 +23,8 @@
 export function ownCustomer(alias, P, ctx) {
   const parts = [`${alias}.auth_user_id = ${P.add(ctx.userId)}`];
   if (ctx.phone) parts.push(`${alias}.phone_auth = ${P.add(ctx.phone)}`);
-  return `(${parts.join(' OR ')})`;
+  // العميل المؤرشف (بديل الحذف) لا يرى بياناته ولا يشتري: السجلات محفوظة للإدارة فقط
+  return `(${alias}.archived_at IS NULL AND (${parts.join(' OR ')}))`;
 }
 
 const ownCustomerIds = (P, ctx) => `(SELECT _oc.id FROM customers _oc WHERE ${ownCustomer('_oc', P, ctx)})`;

@@ -6,6 +6,8 @@ export interface Customer {
   phone: string;
   phone_auth?: string;
   address: string;
+  /** تاريخ الأرشفة (بديل الحذف) — صف مؤرشف لا يظهر للعميل ولا يشتري */
+  archived_at?: string | null;
   created_at: string;
   updated_at: string;
   subscriptions?: Subscription[];

@@ -12,6 +12,7 @@ import { registerPaymentRoutes } from './payments.js';
 import { registerBankTransferRoutes } from './bankTransfer.js';
 import { registerAccountingRoutes } from './accounting.js';
 import { startExpirySweep } from './expiry.js';
+import { registerInvoiceRoutes } from './invoices.js';
 import { rateLimit } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { ensureProductSlugs } from './slug.js';
@@ -100,6 +101,7 @@ registerFunctionRoutes(app);
 registerPaymentRoutes(app);
 registerBankTransferRoutes(app);
 registerAccountingRoutes(app);
+registerInvoiceRoutes(app);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts

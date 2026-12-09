@@ -5,7 +5,7 @@ import { SubscriptionRequest } from '../types';
 import { normalizeSaudiPhone, SAUDI_PHONE_FORMATS } from '../utils/validation';
 
 // Hook للعملاء
-export const useCustomers = () => {
+export const useCustomers = (includeArchived = false) => {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +55,8 @@ export const useCustomers = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setCustomers(data || []);
+      // المؤرشف يظهر في شاشة العملاء فقط، ومش في قوائم اختيار العميل في باقي الشاشات
+      setCustomers(includeArchived ? (data || []) : (data || []).filter((c) => !c.archived_at));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'حدث خطأ في تحميل العملاء');
     } finally {
@@ -206,6 +207,34 @@ export const useCustomers = () => {
     }
   };
 
+  /** أرشفة بدل الحذف: الفواتير والاشتراكات تفضل زي ما هي */
+  const archiveCustomer = async (id: string) => {
+    try {
+      const archived_at = new Date().toISOString();
+      const { error } = await supabase.from('customers').update({ archived_at }).eq('id', id);
+      if (error) throw error;
+      setCustomers(prev => prev.map(c => (c.id === id ? { ...c, archived_at } : c)));
+      return { success: true };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'حدث خطأ في أرشفة العميل';
+      setError(message);
+      return { success: false, error: message };
+    }
+  };
+
+  const restoreCustomer = async (id: string) => {
+    try {
+      const { error } = await supabase.from('customers').update({ archived_at: null }).eq('id', id);
+      if (error) throw error;
+      setCustomers(prev => prev.map(c => (c.id === id ? { ...c, archived_at: null } : c)));
+      return { success: true };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'حدث خطأ في استعادة العميل';
+      setError(message);
+      return { success: false, error: message };
+    }
+  };
+
   useEffect(() => {
     fetchCustomers();
   }, []);
@@ -217,6 +246,8 @@ export const useCustomers = () => {
     addCustomer,
     updateCustomer,
     deleteCustomer,
+    archiveCustomer,
+    restoreCustomer,
     refetch: fetchCustomers
   };
 };

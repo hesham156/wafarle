@@ -413,6 +413,10 @@ async function runWrite(ctx, body, nodes) {
     return { data, count: null, status: action === 'insert' || action === 'upsert' ? 201 : body.returning ? 200 : 204 };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
+    // 23503 على حذف = في سجلات مرتبطة بيه (مثل عميل ليه فواتير). رسالة مفهومة بدل «تعذر تنفيذ الطلب»
+    if (e?.code === '23503' && body.action === 'delete') {
+      throw new ApiError('لا يمكن حذف هذا الصف: له سجلات مرتبطة به (فواتير أو اشتراكات) — استخدم الأرشفة', '23503', 409);
+    }
     throw e;
   } finally {
     client.release();
