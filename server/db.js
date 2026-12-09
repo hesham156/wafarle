@@ -6,10 +6,26 @@ pg.types.setTypeParser(1700, (v) => (v === null ? null : parseFloat(v))); // num
 pg.types.setTypeParser(20, (v) => (v === null ? null : parseInt(v, 10))); // int8 (count)
 pg.types.setTypeParser(1082, (v) => v); // date
 
+// بلا سقف زمني، استعلام واحد بطيء — أو معاملة انتهت بخطأ ولم تُغلق — يحتجز اتصالاً
+// من الحوض (10 افتراضياً) إلى ما لا نهاية؛ ومع تكرارها تفرغ الاتصالات ويتوقف الموقع
+// كله عن الرد. القيم كلها قابلة للضبط من البيئة.
+const envNum = (name, fallback) => {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
 export const pool = new pg.Pool({
   connectionString: config.databaseUrl,
   ...(config.databaseSsl ? { ssl: { rejectUnauthorized: false } } : {}),
-  max: Number(process.env.DB_POOL_MAX || 10),
+  max: envNum('DB_POOL_MAX', 10),
+  // إغلاق الاتصالات الخاملة بدل إبقائها (Railway يغلقها من طرفه بعد فترة قصيرة)
+  idleTimeoutMillis: envNum('DB_POOL_IDLE_MS', 10000),
+  // بدل انتظار اتصال من الحوض إلى ما لا نهاية عند التشبع: فشل سريع وواضح
+  connectionTimeoutMillis: envNum('DB_POOL_CONNECT_MS', 10000),
+  // أقصى مدة لأي استعلام على مستوى الاتصال
+  statement_timeout: envNum('DB_STATEMENT_TIMEOUT_MS', 15000),
+  // معاملة مفتوحة ومنسية تُغلق تلقائياً، فيتحرر الاتصال والأقفال
+  idle_in_transaction_session_timeout: envNum('DB_IDLE_TX_MS', 15000),
 });
 
 /**
