@@ -71,6 +71,19 @@ const Invoices: React.FC = () => {
     setFormData(prev => ({ ...prev, total_amount: totalAmount }));
   }, [formData.selected_subscriptions, subscriptions]);
 
+  // فتح فاتورة محددة من رابط (?invoice=<id>) — بيستخدمه زر «افتح الفاتورة» في صفحة المدفوعات
+  const openedFromLink = React.useRef(false);
+  React.useEffect(() => {
+    if (openedFromLink.current || !invoices.length) return;
+    const wanted = new URLSearchParams(window.location.search).get('invoice');
+    if (!wanted) return;
+    const match = invoices.find((inv) => inv.id === wanted || inv.id.endsWith(wanted));
+    if (!match) return;
+    openedFromLink.current = true;
+    setSelectedInvoice(match);
+    setShowInvoiceModal(true);
+  }, [invoices]);
+
   const filteredInvoices = invoices.filter(invoice => {
     const customerName = invoice.customer?.name || '';
     const matchesSearch = customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
