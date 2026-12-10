@@ -152,7 +152,7 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
  * تحويل بنكي) قد يبيع طلب آخر آخر مقعد، فيتفعّل اشتراك على مقعد غير موجود.
  * القفل FOR UPDATE بترتيب ثابت للمعرّفات حتى لا يتصادم طلبان متزامنان (deadlock).
  */
-async function assertSlotsAvailable(client, items) {
+export async function assertSlotsAvailable(client, items) {
   const needed = new Map();
   for (const line of Array.isArray(items) ? items : []) {
     const qty = Number(line?.quantity) || 0;

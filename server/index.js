@@ -16,6 +16,7 @@ import { registerOutreachRoutes, startOutreachSweep } from './outreach.js';
 import { registerReviewRoutes, startReviewSweep } from './reviews.js';
 import { registerInvoiceRoutes } from './invoices.js';
 import { rateLimit, accountKeyFrom } from './rateLimit.js';
+import { registerActivationRoutes } from './activation.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { precompressed } from './precompressed.js';
 import { ensureProductSlugs } from './slug.js';
@@ -138,6 +139,7 @@ registerAccountingRoutes(app);
 registerInvoiceRoutes(app);
 registerOutreachRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerReviewRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
+registerActivationRoutes(app, requireAdmin);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
