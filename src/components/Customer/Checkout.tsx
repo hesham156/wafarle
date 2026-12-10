@@ -45,7 +45,7 @@ interface CheckoutProps {
 }
 
 const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [{ isPending }] = usePayPalScriptReducer();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
@@ -57,6 +57,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   const [bankDone, setBankDone] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // الحساب اللي داخل بيه مش حساب عميل (حساب إدارة مثلاً) — الدفع مرفوض بـ403 وبنعرضله طريق واضح
+  const [needsCustomerAccount, setNeedsCustomerAccount] = useState(false);
   
   const [customerForm, setCustomerForm] = useState({
     name: '',
@@ -348,7 +350,16 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   const handlePaymentError = (error: any) => {
     console.error('Payment failed:', error);
     const serverMessage = error instanceof Error && /[؀-ۿ]/.test(error.message) ? error.message : null;
-    setError(serverMessage || 'فشل في عملية الدفع. يرجى المحاولة مرة أخرى.');
+    const message = serverMessage || 'فشل في عملية الدفع. يرجى المحاولة مرة أخرى.';
+    // الخادم بيرفض الشراء لو الحساب مش حساب عميل — بنقول له يعمل إيه بدل ما يدور
+    setNeedsCustomerAccount(/حساب عميل/.test(message));
+    setError(message);
+  };
+
+  // الخروج والدخول بحساب عميل: الحساب الحالي (إدارة) مش بيقدر يشتري
+  const switchToCustomerAccount = async () => {
+    try { await signOut(); } catch { /* تجاهل */ }
+    onPageChange('login');
   };
 
   if (bankDone) {
@@ -411,6 +422,14 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <AlertTriangle className="w-5 h-5 text-red-400 ml-2" />
             <p className="text-red-300">{error}</p>
           </div>
+          {needsCustomerAccount && (
+            <button
+              onClick={switchToCustomerAccount}
+              className="mt-3 w-full rounded-lg bg-mint text-navy font-semibold py-2.5 hover:bg-mint-500 transition-colors"
+            >
+              تسجيل الخروج والدخول بحساب عميل
+            </button>
+          )}
         </div>
       )}
 
@@ -725,9 +744,16 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 createOrder={async () => {
                   // الخادم يحسب المبلغ من أسعار قاعدة البيانات وينشئ الطلب
                   setError(null);
-                  return createCheckoutOrder(
-                    cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity }))
-                  );
+                  setNeedsCustomerAccount(false);
+                  try {
+                    return await createCheckoutOrder(
+                      cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity }))
+                    );
+                  } catch (e) {
+                    // بدون كده PayPal بيبلع الخطأ ويظهر رسالة إنجليزية عامة
+                    handlePaymentError(e);
+                    throw e;
+                  }
                 }}
                 onApprove={async (data) => {
                   setProcessing(true);

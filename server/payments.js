@@ -119,7 +119,12 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
     description = `فاتورة #${inv.id.slice(-8)}`;
     row = { kind: 'invoice', customer_id: inv.customer_id, invoice_id: inv.id, items: [], totalSar, totalUsd };
   } else if (body?.kind === 'cart') {
-    if (ctx.role !== 'customer') throw new HttpError(401, 'يجب تسجيل الدخول كعميل لإتمام الشراء');
+    // 403 مش 401: المستخدم مسجّل فعلاً، بس حسابه مش حساب عميل (مثلاً حساب إدارة).
+    // الواجهة بتعتبر أي 401 جلسة منتهية فتمسحها وتوديه لشاشة الدخول — وده اللي كان
+    // بيحصل مع حساب المدير: يدوس دفع فيطلع له لوجين بدل الدفع. 403 بتعرض رسالة بس.
+    if (ctx.role !== 'customer') {
+      throw new HttpError(403, 'الدفع متاح من حساب عميل فقط. الحساب اللي داخل بيه حساب إدارة — سجّل الخروج وادخل بحساب العميل عشان تدفع.');
+    }
     const customerId = await currentCustomerId(pool, ctx);
     if (!customerId) throw new HttpError(400, 'أكمل بيانات العميل أولاً');
     const { lines, totalSar, totalUsd } = await priceCart(pool, body.items);
@@ -298,13 +303,13 @@ export async function capturePayment(paypalOrderId) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function resultPage(ok, title, message) {
+function resultPage(ok, title, message, link) {
   return `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="font-family:Tahoma,Arial,sans-serif;background:#f3f4f6;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px">
 <div style="background:#fff;border-radius:12px;padding:32px;max-width:420px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.08)">
 <div style="font-size:48px">${ok ? '✅' : '⚠️'}</div><h1 style="font-size:22px">${esc(title)}</h1>
-<p style="color:#4b5563">${esc(message)}</p></div></body></html>`;
+<p style="color:#4b5563">${esc(message)}</p>${link ? `<p style="margin-top:18px"><a href="${esc(link.href)}" style="color:#2547ea;font-weight:600">${esc(link.label)}</a></p>` : ''}</div></body></html>`;
 }
 
 export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch((e) => {
@@ -327,7 +332,10 @@ export function registerPaymentRoutes(app) {
   }));
 
   app.post('/api/payments/orders', requireUser, wrap(async (req, res) => {
-    const { po } = await openOrder(req.ctx, req.body);
+    // نفس return_url بتاع روابط الفاتورة: لو PayPal حوّل المتصفح بدل النافذة المنبثقة
+    // (بيحصل على الموبايل)، العميل يرجع على صفحة تأكيد من السيرفر بتعمل capture وتفعيل،
+    // بدل ما يرجع على /checkout كزائر فيطلع له لوجين والدفع يضيع.
+    const { po } = await openOrder(req.ctx, req.body, { returnUrl: `${config.appUrl}/api/payments/return` });
     res.json({ orderID: po.paypal_order_id, amount_sar: po.amount_sar, amount_usd: po.amount_usd });
   }));
 
@@ -352,7 +360,7 @@ export function registerPaymentRoutes(app) {
     try {
       const r = await capturePayment(token);
       if (r.status === 'pending') return res.send(resultPage(true, 'الدفع قيد المراجعة', r.message));
-      res.send(resultPage(true, 'تم الدفع بنجاح', `تم استلام ${r.amount_sar} ر.س. شكراً لك!`));
+      res.send(resultPage(true, 'تم الدفع بنجاح', `تم استلام ${r.amount_sar} ر.س. اشتراكك اتفعّل وفاتورتك جاهزة.`, { href: `${config.appUrl}/invoices`, label: 'افتح فواتيري' }));
     } catch (e) {
       const msg = e instanceof HttpError ? e.message : 'حدث خطأ أثناء تأكيد الدفع. تواصل مع الدعم.';
       if (!(e instanceof HttpError)) console.error(e);
