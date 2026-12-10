@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { X, Check, Share2 } from 'lucide-react';
 import { toast } from '../../../lib/toast';
 import ProductArt from './ProductArt';
+import Reviews from './Reviews';
 import { IMAGES, categoryNames } from './content';
 import { formatSar, type Product, type Tier } from './types';
 import { writtenFeatures } from '../../../lib/features';
@@ -131,6 +132,8 @@ const ProductModal: React.FC<{
             </p>
           )}
         </div>
+
+        <Reviews productId={product.id} />
       </div>
     </div>
   );
