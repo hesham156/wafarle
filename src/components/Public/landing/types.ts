@@ -52,5 +52,13 @@ export function priceSummary(p: Product) {
   return { price, original, discount, tiersCount: tiers.length };
 }
 
-export const formatSar = (n: number) =>
-  `${Number(n).toLocaleString('ar-SA-u-nu-latn', { maximumFractionDigits: 2 })} ر.س`;
+export const formatSar = (n: number) => {
+  const v = Number(n);
+  // سعر فيه كسور يتكتب بخانتين عشريتين (46.20) عشان يبان سعر مش رقم مقطوع،
+  // والسعر الصحيح يفضل زي ما هو (55).
+  const hasFraction = Math.abs(v % 1) > 1e-9;
+  const formatted = hasFraction
+    ? v.toLocaleString('ar-SA-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : v.toLocaleString('ar-SA-u-nu-latn', { maximumFractionDigits: 0 });
+  return `${formatted} ر.س`;
+};
