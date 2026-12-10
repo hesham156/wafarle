@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Search, Calendar, DollarSign, User, AlertCircle, Loader2, Edit, Trash2, Percent, Package, Eye, Download } from 'lucide-react';
-import { useSubscriptions, useCustomers, useProducts, usePurchases } from '../hooks/useSupabase';
+import { useSubscriptions, useCustomers, useProducts, usePurchases, useInvoices } from '../hooks/useSupabase';
 import { supabase, apiRequest } from '../lib/supabase';
 import { Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
@@ -12,6 +12,7 @@ const Subscriptions: React.FC = () => {
   const { customers } = useCustomers();
   const { products, fetchProducts } = useProducts();
   const { purchases, refetch: refetchPurchases } = usePurchases();
+  const { invoices, refetch: refetchInvoices } = useInvoices();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -168,9 +169,77 @@ const Subscriptions: React.FC = () => {
     let success = false;
 
     if (editingSubscription) {
+      // تغيير سعر أو مدة اشتراك نشط: بنورّي الفرق قبل الحفظ، ولو الفاتورة المرتبطة
+      // لسه معلّقة بنعرض عليه يحدّث مبلغها كمان. المدفوعة مبلغها مقفول على السيرفر.
+      const oldPrice = Number(editingSubscription.final_price || 0);
+      const priceChanged = Math.abs(oldPrice - finalPrice) >= 0.01;
+      const newEndDate = toISODate(endDate);
+      const durationChanged = editingSubscription.end_date !== newEndDate;
+
+      let invoiceToUpdate: typeof invoices[number] | null = null;
+
+      if (editingSubscription.status === 'active' && (priceChanged || durationChanged)) {
+        const linked = invoices.filter(inv =>
+          inv.subscription_id === editingSubscription.id ||
+          (inv.invoice_items || []).some(it => it.subscription_id === editingSubscription.id)
+        );
+        const pendingInvoice = linked.find(inv => inv.status !== 'paid') || null;
+        const paidInvoice = linked.find(inv => inv.status === 'paid') || null;
+
+        const changes: string[] = [];
+        if (priceChanged) {
+          changes.push(`السعر: ${oldPrice.toFixed(2)} ← ${finalPrice.toFixed(2)} ريال`);
+        }
+        if (durationChanged) {
+          changes.push(`تاريخ الانتهاء: ${editingSubscription.end_date} ← ${newEndDate}`);
+        }
+
+        let note = '';
+        if (paidInvoice) {
+          note = `\nالفاتورة المرتبطة (#${paidInvoice.id.slice(-8)}) مدفوعة، فمبلغها هيفضل زي ما هو.`;
+        } else if (pendingInvoice) {
+          note = `\nالفاتورة المرتبطة (#${pendingInvoice.id.slice(-8)}) لسه معلّقة بمبلغ ${Number(pendingInvoice.total_amount || pendingInvoice.amount).toFixed(2)} ريال.`;
+        }
+
+        const proceed = await confirmDialog({
+          message: `بعدّل بيانات اشتراك نشط:\n${changes.join('\n')}${note}`,
+        });
+        if (!proceed) return;
+
+        if (pendingInvoice) {
+          const itemCount = (pendingInvoice.invoice_items || []).length || (pendingInvoice.subscription_id ? 1 : 0);
+          if (itemCount > 1) {
+            toast.info(`الفاتورة #${pendingInvoice.id.slice(-8)} فيها ${itemCount} اشتراكات، فمش هتتحدّث تلقائياً — عدّلها من شاشة الفواتير.`);
+          } else {
+            const yes = await confirmDialog({
+              message: `أحدّث الفاتورة #${pendingInvoice.id.slice(-8)} للمبلغ الجديد ${finalPrice.toFixed(2)} ريال كمان؟`,
+              confirmText: 'حدّث الفاتورة',
+              cancelText: 'سيبها زي ما هي',
+            });
+            if (yes) invoiceToUpdate = pendingInvoice;
+          }
+        }
+      }
+
       const result = await updateSubscription(editingSubscription.id, subscriptionData);
       success = result.success;
       if (!success && result.error) toast.auto(result.error);
+
+      if (success && invoiceToUpdate) {
+        try {
+          await apiRequest(`/admin/invoices/${invoiceToUpdate.id}`, {
+            total_amount: finalPrice,
+            due_date: invoiceToUpdate.due_date,
+            subscription_ids: invoiceToUpdate.invoice_items?.length
+              ? invoiceToUpdate.invoice_items.map(it => it.subscription_id).filter(Boolean)
+              : [editingSubscription.id],
+          }, 'PUT');
+          await refetchInvoices();
+          toast.success(`اتحدّثت الفاتورة #${invoiceToUpdate.id.slice(-8)} للمبلغ الجديد`);
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : 'اتحفظ الاشتراك بس الفاتورة ما اتحدّثتش');
+        }
+      }
     } else {
       // فحص قبل التفعيل على السيرفر: مقاعد (منع)، اشتراك قائم لنفس المنتج (تأكيد)،
       // وفاتورة مدفوعة مش مربوطة (تأكيد). القاعدة نفسها اللي مسار الدفع بيستخدمها.
@@ -281,6 +350,11 @@ const Subscriptions: React.FC = () => {
                      subscription.pricing_tier?.product_id || 
                      '';
     
+    // سعر الاشتراك الحالي بيتحفظ كسعر مخصص، وإلا فتح الفورم وحفظه من غير أي تعديل
+    // كان بيرجّع السعر لسعر الباقة ويغيّر مبلغ العميل من غير ما حد يقصد.
+    const currentPrice = Number(subscription.final_price || 0);
+    const listPrice = Number(subscription.pricing_tier?.price || 0);
+
     setFormData({
       customer_id: subscription.customer_id,
       product_id: productId,
@@ -288,7 +362,7 @@ const Subscriptions: React.FC = () => {
       duration_months: durationMonths,
       start_date: subscription.start_date,
       discount_percentage: 0,
-      custom_price: 0
+      custom_price: currentPrice > 0 && Math.abs(currentPrice - listPrice) >= 0.01 ? currentPrice : 0
     });
     
     // تعيين اسم العميل في البحث
@@ -987,7 +1061,7 @@ const Subscriptions: React.FC = () => {
                       })()} ريال/شهر
                     </span>
                   </div>
-                  {selectedSubscription.discount_percentage > 0 && (
+                  {Number(selectedSubscription.discount_percentage || 0) > 0 && (
                     <div className="flex justify-between items-center">
                       <span className="text-gray-600">نسبة الخصم:</span>
                       <span className="text-lg font-semibold text-red-600">
@@ -995,7 +1069,7 @@ const Subscriptions: React.FC = () => {
                       </span>
                     </div>
                   )}
-                  {selectedSubscription.custom_price > 0 && (
+                  {Number(selectedSubscription.custom_price || 0) > 0 && (
                     <div className="flex justify-between items-center">
                       <span className="text-gray-600">السعر المخصص:</span>
                       <span className="text-lg font-semibold text-blue-600">

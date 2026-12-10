@@ -62,7 +62,10 @@ export interface Subscription {
   purchase_id?: string;
   start_date: string;
   end_date: string;
-  status: 'active' | 'expired' | 'cancelled';
+  status: 'active' | 'expired' | 'cancelled' | 'pending_payment';
+  final_price?: number | null;
+  custom_price?: number | null;
+  discount_percentage?: number | null;
   created_at: string;
   updated_at: string;
   customer?: Customer;
@@ -80,6 +83,7 @@ export interface Invoice {
   issue_date: string;
   due_date: string;
   paid_date?: string;
+  notes?: string | null;
   created_at: string;
   updated_at: string;
   subscription?: Subscription;

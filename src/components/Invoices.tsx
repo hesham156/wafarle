@@ -23,8 +23,13 @@ const Invoices: React.FC = () => {
     customer_id: '',
     selected_subscriptions: [] as string[],
     total_amount: 0,
-    due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0] // 30 days from now
+    due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
+    notes: ''
   });
+
+  // الفاتورة المدفوعة مبلغها وبنودها مقفولين (السيرفر بيرفض تعديلهم)، الملاحظات
+  // وتاريخ الاستحقاق بس اللي بيتعدّلوا. الحقول بتتقفل هنا كمان قبل ما يتبعت حاجة.
+  const paidLock = editingInvoice?.status === 'paid';
 
   // Get customer's active subscriptions
   const customerSubscriptions = subscriptions.filter(sub => 
@@ -101,14 +106,17 @@ const Invoices: React.FC = () => {
       return;
     }
 
-    if (formData.selected_subscriptions.length === 0) {
-      toast.auto('يرجى اختيار اشتراك واحد على الأقل');
-      return;
-    }
+    // فاتورة مدفوعة: المبلغ والبنود مقفولين، فمش بنشترط اختيار اشتراكات
+    if (!paidLock) {
+      if (formData.selected_subscriptions.length === 0) {
+        toast.auto('يرجى اختيار اشتراك واحد على الأقل');
+        return;
+      }
 
-    if (formData.total_amount <= 0) {
-      toast.auto('مبلغ الفاتورة يجب أن يكون أكبر من صفر');
-      return;
+      if (formData.total_amount <= 0) {
+        toast.auto('مبلغ الفاتورة يجب أن يكون أكبر من صفر');
+        return;
+      }
     }
 
     // الفاتورة المتأخرة تاريخ استحقاقها في الماضي أصلاً، فمنع الماضي كان بيمنع
@@ -147,11 +155,16 @@ const Invoices: React.FC = () => {
       // التعديل بيمر على الخادم: مبلغ الفاتورة وبنودها بيتحدّثوا في معاملة واحدة،
       // وإلا تقرير الأرباح (اللي بيجمع البنود) يفضل بالمبلغ القديم
       try {
-        await apiRequest(`/admin/invoices/${editingInvoice.id}`, {
-          total_amount: formData.total_amount,
-          due_date: formData.due_date,
-          subscription_ids: formData.selected_subscriptions
-        }, 'PUT');
+        // فاتورة مدفوعة: السيرفر بيرفض تعديل المبلغ أو البنود، فبنبعت
+        // الملاحظات وتاريخ الاستحقاق بس.
+        await apiRequest(`/admin/invoices/${editingInvoice.id}`, paidLock
+          ? { due_date: formData.due_date, notes: formData.notes }
+          : {
+              total_amount: formData.total_amount,
+              due_date: formData.due_date,
+              subscription_ids: formData.selected_subscriptions,
+              notes: formData.notes
+            }, 'PUT');
         await refetchInvoices();
         result = { success: true };
       } catch (err) {
@@ -174,7 +187,8 @@ const Invoices: React.FC = () => {
         customer_id: '',
         selected_subscriptions: [],
         total_amount: 0,
-        due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+        due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        notes: ''
       });
     }
   };
@@ -242,7 +256,8 @@ ${contactTextLines()}
       customer_id: invoice.customer_id,
       selected_subscriptions: fromItems.length ? fromItems : (invoice.subscription_id ? [invoice.subscription_id] : []),
       total_amount: Number(invoice.total_amount || invoice.amount),
-      due_date: invoice.due_date
+      due_date: invoice.due_date,
+      notes: invoice.notes || ''
     });
     setShowAddModal(true);
   };
@@ -1052,9 +1067,9 @@ ${contactTextLines()}
                               id={`sub-${subscription.id}`}
                               checked={formData.selected_subscriptions.includes(subscription.id)}
                               onChange={() => handleSubscriptionToggle(subscription.id)}
-                              disabled={hasInvoice}
+                              disabled={hasInvoice || paidLock}
                               className={`w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 ${
-                                hasInvoice ? 'opacity-50 cursor-not-allowed' : ''
+                                hasInvoice || paidLock ? 'opacity-50 cursor-not-allowed' : ''
                               }`}
                             />
                             <label htmlFor={`sub-${subscription.id}`} className="mr-3 cursor-pointer">
@@ -1075,7 +1090,7 @@ ${contactTextLines()}
                             <div className="font-bold text-gray-900">
                               {Number(subscription.final_price || subscription.pricing_tier?.price || 0).toFixed(2)} ريال
                             </div>
-                            {subscription.discount_percentage > 0 && (
+                            {Number(subscription.discount_percentage || 0) > 0 && (
                               <div className="text-xs text-green-600">
                                 خصم {subscription.discount_percentage}%
                               </div>
@@ -1103,6 +1118,21 @@ ${contactTextLines()}
                 </div>
               )}
 
+              {paidLock && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                  <div className="flex items-start">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 ml-2 mt-0.5" />
+                    <div className="text-sm text-amber-800">
+                      <div className="font-medium">الفاتورة مدفوعة — المبلغ والبنود مقفولين</div>
+                      <div className="mt-1">
+                        عشان تقرير الأرباح والاشتراكات المرتبطة يفضلوا متطابقين مع اللي اتدفع فعلاً.
+                        تقدر تعدّل الملاحظات وتاريخ الاستحقاق بس.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1115,14 +1145,18 @@ ${contactTextLines()}
                     step="0.01"
                     value={formData.total_amount}
                     onChange={(e) => setFormData(prev => ({ ...prev, total_amount: parseFloat(e.target.value) }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50 ${
+                      paidLock ? 'text-gray-500 cursor-not-allowed' : ''
+                    }`}
                     placeholder="0.00"
-                    readOnly={formData.selected_subscriptions.length > 0}
+                    readOnly={formData.selected_subscriptions.length > 0 || paidLock}
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    {formData.selected_subscriptions.length > 0 
-                      ? `فاتورة واحدة تحتوي على ${formData.selected_subscriptions.length} اشتراك`
-                      : 'اختر الاشتراكات لحساب المبلغ تلقائياً'
+                    {paidLock
+                      ? 'مقفول بعد الدفع'
+                      : formData.selected_subscriptions.length > 0
+                        ? `فاتورة واحدة تحتوي على ${formData.selected_subscriptions.length} اشتراك`
+                        : 'اختر الاشتراكات لحساب المبلغ تلقائياً'
                     }
                   </p>
                 </div>
@@ -1138,6 +1172,17 @@ ${contactTextLines()}
                 </div>
               </div>
 
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">ملاحظات الفاتورة</label>
+                <textarea
+                  rows={3}
+                  value={formData.notes}
+                  onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="ملاحظة داخلية تظهر في سجل الفاتورة فقط"
+                />
+              </div>
+
               <div className="flex justify-end space-x-3 space-x-reverse pt-4">
                 <button
                   type="button"
@@ -1148,7 +1193,8 @@ ${contactTextLines()}
                       customer_id: '',
                       selected_subscriptions: [],
                       total_amount: 0,
-                      due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+                      due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                      notes: ''
                     });
                   }}
                   className="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 transition-colors"
