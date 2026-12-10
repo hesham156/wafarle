@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search, Calendar, DollarSign, User, AlertCircle, Loader2, Edit, Trash2, Percent, Package, Eye, Download } from 'lucide-react';
+import { Plus, Search, Calendar, DollarSign, User, AlertCircle, Loader2, Edit, Trash2, Percent, Package, Eye, Download, CheckCircle2 } from 'lucide-react';
 import { useSubscriptions, useCustomers, useProducts, usePurchases, useInvoices } from '../hooks/useSupabase';
 import { supabase, apiRequest } from '../lib/supabase';
 import { Subscription } from '../types';
@@ -14,6 +14,9 @@ const Subscriptions: React.FC = () => {
   const { purchases, refetch: refetchPurchases } = usePurchases();
   const { invoices, refetch: refetchInvoices } = useInvoices();
   const [searchTerm, setSearchTerm] = useState('');
+  // تحديد متعدد للتفعيل الجماعي (الاشتراكات المعلّقة بس)
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkRunning, setBulkRunning] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
@@ -337,6 +340,42 @@ const Subscriptions: React.FC = () => {
     }
   };
 
+  // من ملف العميل: ?edit=<id> يفتح تعديل الاشتراك، و?customer=<id> يفتح «إضافة اشتراك» بعميل مختار
+  const deepLinkDone = React.useRef(false);
+  React.useEffect(() => {
+    if (deepLinkDone.current || !subscriptions.length || !customers.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('edit');
+    const customerId = params.get('customer');
+    if (!editId && !customerId) return;
+    deepLinkDone.current = true;
+
+    if (editId) {
+      const sub = subscriptions.find((s) => s.id === editId || s.id.endsWith(editId));
+      if (sub) {
+        handleEdit(sub);
+        return;
+      }
+    }
+    if (customerId) {
+      const customer = customers.find((c) => c.id === customerId || c.id.endsWith(customerId));
+      if (customer) {
+        setEditingSubscription(null);
+        setFormData({
+          customer_id: customer.id,
+          product_id: '',
+          purchase_id: '',
+          duration_months: 1,
+          start_date: new Date().toISOString().split('T')[0],
+          discount_percentage: 0,
+          custom_price: 0,
+        });
+        setCustomerSearchTerm(customer.name || '');
+        setShowAddModal(true);
+      }
+    }
+  });
+
   const handleEdit = (subscription: Subscription) => {
     setEditingSubscription(subscription);
     
@@ -427,6 +466,8 @@ const Subscriptions: React.FC = () => {
     switch (status) {
       case 'active':
         return 'bg-green-100 text-green-800';
+      case 'pending_payment':
+        return 'bg-amber-100 text-amber-800';
       case 'expired':
         return 'bg-red-100 text-red-800';
       case 'cancelled':
@@ -439,9 +480,50 @@ const Subscriptions: React.FC = () => {
   const getStatusText = (status: string) => {
     switch (status) {
       case 'active': return 'نشط';
+      case 'pending_payment': return 'معلّق لحد الدفع';
       case 'expired': return 'منتهي الصلاحية';
       case 'cancelled': return 'ملغي';
       default: return status;
+    }
+  };
+
+  const pendingIds = filteredSubscriptions.filter((s) => s.status === 'pending_payment').map((s) => s.id);
+  const selectedPending = selectedIds.filter((id) => pendingIds.includes(id));
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const bulkActivate = async () => {
+    if (!selectedPending.length) return;
+    const ok = await confirmDialog({
+      message:
+        `تفعيل ${selectedPending.length} اشتراك معلّق؟\n` +
+        'هيتم تعليم فاتورة كل واحد منهم مدفوعة، وبعدها الاشتراك بيتفعّل تلقائياً (نفس مسار دفع الفاتورة).\n' +
+        'اللي ملوش فاتورة معلّقة هيتخطى ومش هيتغير.',
+      confirmText: 'فعّل المحدد',
+    });
+    if (!ok) return;
+
+    setBulkRunning(true);
+    try {
+      const res = await apiRequest<{ activated_count: number; skipped_count: number; skipped: Array<{ id: string; reason: string }> }>(
+        '/admin/subscriptions/bulk-activate',
+        { ids: selectedPending },
+      );
+      await refetchSubscriptions();
+      setSelectedIds([]);
+      if (res.activated_count && res.skipped_count) {
+        toast.warning(`اتفعّل ${res.activated_count} واتخطى ${res.skipped_count} (${res.skipped[0]?.reason || ''})`);
+      } else if (res.activated_count) {
+        toast.success(`اتفعّل ${res.activated_count} اشتراك`);
+      } else {
+        toast.warning(res.skipped[0]?.reason || 'مفيش حاجة اتفعّلت');
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'تعذر التفعيل الجماعي');
+    } finally {
+      setBulkRunning(false);
     }
   };
 
@@ -484,6 +566,7 @@ const Subscriptions: React.FC = () => {
           >
             <option value="all">جميع الحالات</option>
             <option value="active">نشط</option>
+            <option value="pending_payment">معلّق لحد الدفع</option>
             <option value="expired">منتهي الصلاحية</option>
             <option value="cancelled">ملغي</option>
           </select>
@@ -506,12 +589,47 @@ const Subscriptions: React.FC = () => {
         </div>
       </div>
 
+      {/* شريط التفعيل الجماعي */}
+      {selectedPending.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3">
+          <span className="text-sm text-blue-900">
+            محدد {selectedPending.length} اشتراك معلّق
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSelectedIds([])}
+              className="px-3 py-1.5 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+            >
+              إلغاء التحديد
+            </button>
+            <button
+              onClick={bulkActivate}
+              disabled={bulkRunning}
+              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+            >
+              {bulkRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              تفعيل المحدد
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Subscriptions Table */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
+                <th className="px-4 py-3 text-right">
+                  <input
+                    type="checkbox"
+                    aria-label="تحديد كل المعلّق"
+                    checked={pendingIds.length > 0 && selectedPending.length === pendingIds.length}
+                    onChange={(e) => setSelectedIds(e.target.checked ? pendingIds : [])}
+                    disabled={pendingIds.length === 0}
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded"
+                  />
+                </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">العميل</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المنتج</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المدة</th>
@@ -524,7 +642,18 @@ const Subscriptions: React.FC = () => {
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {filteredSubscriptions.map((subscription) => (
-                <tr key={subscription.id} className="hover:bg-gray-50">
+                <tr key={subscription.id} className={`hover:bg-gray-50 ${selectedIds.includes(subscription.id) ? 'bg-blue-50/40' : ''}`}>
+                  <td className="px-4 py-4">
+                    <input
+                      type="checkbox"
+                      aria-label="تحديد الاشتراك"
+                      checked={selectedIds.includes(subscription.id)}
+                      onChange={() => toggleSelected(subscription.id)}
+                      disabled={subscription.status !== 'pending_payment'}
+                      title={subscription.status === 'pending_payment' ? 'معلّق — ينفع يتفعّل' : 'التفعيل الجماعي للمعلّق بس'}
+                      className="w-4 h-4 text-blue-600 border-gray-300 rounded disabled:opacity-30"
+                    />
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <User className="w-5 h-5 text-gray-400 ml-3" />

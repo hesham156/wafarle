@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useSubscriptions, useInvoices } from '../hooks/useSupabase';
 import { Subscription } from '../types';
+import { toast } from '../lib/toast';
 
 const ExpiringSubscriptions: React.FC = () => {
   const { subscriptions, loading, error } = useSubscriptions();
@@ -34,15 +35,16 @@ const ExpiringSubscriptions: React.FC = () => {
   // حساب الاشتراكات المنتهية قريباً
   const expiringSubscriptions = useMemo(() => {
     const today = new Date();
-    const fiveDaysFromNow = new Date();
-    fiveDaysFromNow.setDate(today.getDate() + 5);
+    // أسبوع: نفس نافذة «هتنتهي خلال 7 أيام» في شاشة النهارده
+    const weekFromNow = new Date();
+    weekFromNow.setDate(today.getDate() + 7);
 
     return subscriptions
       .filter(subscription => {
         if (subscription.status !== 'active') return false;
         
         const endDate = new Date(subscription.end_date);
-        return endDate <= fiveDaysFromNow && endDate >= today;
+        return endDate <= weekFromNow && endDate >= today;
       })
       .map(subscription => {
         const endDate = new Date(subscription.end_date);
@@ -131,14 +133,18 @@ const ExpiringSubscriptions: React.FC = () => {
   const prepareExpiryMessages = () => {
     const list = expiringSubscriptions.map(subscription => {
       const name = subscription.customer?.name || 'عميل';
-      const product = subscription.pricing_tier?.product?.name || 'اشتراكك';
+      // اسم المنتج في المتجر أصلاً «اشتراك ادوبي…»، فمنع تكرار كلمة اشتراك
+      const rawProduct = subscription.pricing_tier?.product?.name || '';
+      const product = !rawProduct ? 'اشتراكك' : (/^اشتراك/.test(rawProduct) ? rawProduct : `اشتراك ${rawProduct}`);
       const when = subscription.daysLeft === 0
         ? 'النهاردة'
         : subscription.daysLeft === 1
           ? 'بكره'
           : `بعد ${subscription.daysLeft} أيام`;
-      const endDate = new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn');
-      const text = `مرحباً ${name}،\nاشتراك ${product} في وفرلي بينتهي ${when} (${endDate}).\nلو حابب تجدده، رد على الرسالة دي وهنجدده لك على طول.`;
+      // يوم/شهر/سنة صريحة (13/12/2026) — الصيغة الافتراضية كانت بتطلع شهر/يوم
+      const d = new Date(subscription.end_date);
+      const endDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+      const text = `مرحباً ${name}،\n${product} في وفرلي بينتهي ${when} (${endDate}).\nلو حابب تجدده، رد على الرسالة دي وهنجدده لك على طول.`;
       return { id: subscription.id, name, phone: subscription.customer?.phone || '', text };
     });
 
@@ -146,6 +152,17 @@ const ExpiringSubscriptions: React.FC = () => {
     setNotificationResult(list.length
       ? `جاهز ${list.length} رسالة — انسخ كل رسالة وابعتها لصاحبها`
       : '✅ لا توجد اشتراكات تحتاج تنبيهات في الوقت الحالي');
+  };
+
+  // نسخ كل الرسائل مرة واحدة — الرسائل بتتنسخ وتتبعت يدوياً، مفيش إرسال تلقائي
+  const copyAllExpiryMessages = async () => {
+    try {
+      await navigator.clipboard.writeText(expiryMessages.map((m) => m.text).join('\n\n---\n\n'));
+      setCopiedMessageId('all');
+      setTimeout(() => setCopiedMessageId(null), 2500);
+    } catch {
+      toast.auto('تعذر النسخ — انسخ كل رسالة لوحدها');
+    }
   };
 
   const copyExpiryMessage = async (text: string, id: string) => {
@@ -212,7 +229,7 @@ const ExpiringSubscriptions: React.FC = () => {
             <AlertTriangle className="w-6 h-6 text-orange-500 ml-2" />
             الاشتراكات المنتهية قريباً
           </h1>
-          <p className="text-gray-600">الاشتراكات التي ستنتهي خلال 5 أيام أو أقل</p>
+          <p className="text-gray-600">الاشتراكات التي ستنتهي خلال 7 أيام أو أقل</p>
         </div>
         <div className="flex space-x-3 space-x-reverse">
           <button
@@ -291,7 +308,19 @@ const ExpiringSubscriptions: React.FC = () => {
       {/* رسائل التنبيه الجاهزة للنسخ */}
       {expiryMessages.length > 0 && (
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 space-y-3">
-          <h3 className="font-semibold text-gray-900">رسائل جاهزة للإرسال على واتساب</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold text-gray-900">رسائل جاهزة للإرسال على واتساب</h3>
+            <button
+              type="button"
+              onClick={copyAllExpiryMessages}
+              className="text-sm px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+            >
+              {copiedMessageId === 'all' ? 'تم نسخ الكل ✓' : 'نسخ كل الرسائل'}
+            </button>
+          </div>
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-900">
+            الرسائل دي بتتجهّز للنسخ بس — مفيش حاجة بتتبعت تلقائياً، والنص محتاج موافقة قبل أي إرسال.
+          </div>
           {expiryMessages.map((message) => (
             <div key={message.id} className="border border-gray-200 rounded-lg p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
