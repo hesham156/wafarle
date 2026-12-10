@@ -20,7 +20,7 @@ const GENERIC = new Set([
 /** أسماء خدمات معروفة: الكلمة العربية ← الكتابة اللاتينية المتعارف عليها */
 const BRANDS = {
   ادوبي: 'adobe', ادوبى: 'adobe', كريتيف: 'creative', كريتف: 'creative', كرياتيف: 'creative', كلاود: 'cloud',
-  اكريتيف: 'creative', فوتوشوب: 'photoshop', اليستريتور: 'illustrator', بريمير: 'premiere',  جوجل: 'google', قوقل: 'google', يوتيوب: 'youtube', نتفليكس: 'netflix', سبوتيفاي: 'spotify', شاهد: 'shahid',
+  اكريتيف: 'creative', فوتوشوب: 'photoshop', اليستريتور: 'illustrator', بريمير: 'premiere',  جوجل: 'google', قوقل: 'google', يوتيوب: 'youtube', نتفليكس: 'netflix', نتفلكس: 'netflix', نيتفليكس: 'netflix', سبوتيفاي: 'spotify', شاهد: 'shahid',
   انغامي: 'anghami', كانفا: 'canva', فيغما: 'figma', ميدجورني: 'midjourney', كلود: 'claude', كوبايلوت: 'copilot',
   جيميني: 'gemini', جيميناي: 'gemini', شاتجبت: 'chatgpt', جيبيتي: 'gpt', لينكدان: 'linkedin', لينكدن: 'linkedin',
   مايكروسوفت: 'microsoft', اوفيس: 'office', ويندوز: 'windows', ويندز: 'windows', اكس: 'x',
