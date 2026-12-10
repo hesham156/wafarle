@@ -39,6 +39,7 @@ import CustomerFile from './components/CustomerFile';
 import Subscriptions from './components/Subscriptions';
 import Invoices from './components/Invoices';
 import Payments from './components/Payments';
+import Today from './components/Today';
 import PurchasesSales from './components/PurchasesSales';
 import ProfitLoss from './components/ProfitLoss';
 import ExpiringSubscriptions from './components/ExpiringSubscriptions';
@@ -61,8 +62,9 @@ const AppContent: React.FC = () => {
     
     // تحديث الصفحة الحالية بناءً على URL
     if (path.startsWith('/admin')) {
-      const adminPage = path.replace('/admin', '') || '/dashboard';
-      setCurrentPage(adminPage.substring(1) || 'dashboard');
+      // /admin من غير مسار = شاشة «النهارده» (بديل لوحة المراقبة)
+      const adminPage = path.replace('/admin', '') || '/today';
+      setCurrentPage(adminPage.substring(1) || 'today');
     } else {
       setCurrentPage(path.substring(1) || 'dashboard');
     }
@@ -84,8 +86,8 @@ const AppContent: React.FC = () => {
       setIsAdmin(isAdminPath);
       
       if (isAdminPath) {
-        const adminPage = path.replace('/admin', '') || '/dashboard';
-        setCurrentPage(adminPage.substring(1) || 'dashboard');
+        const adminPage = path.replace('/admin', '') || '/today';
+        setCurrentPage(adminPage.substring(1) || 'today');
       } else {
         setCurrentPage(path.substring(1) || 'dashboard');
       }
@@ -250,6 +252,8 @@ const AppContent: React.FC = () => {
       return id ? <CustomerFile customerId={id} /> : <Customers />;
     }
     switch (currentPage) {
+      case 'today':
+        return <Today />;
       case 'dashboard':
         return <Dashboard />;
       case 'products':
