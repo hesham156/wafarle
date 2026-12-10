@@ -1,5 +1,6 @@
 import React from 'react';
 import SiteHeader from './SiteHeader';
+import SiteFooter from './SiteFooter';
 import { navigate } from './LandingPage';
 import { useCart } from '../../hooks/useCart';
 import ServicesPage from '../Customer/ServicesPage';
@@ -38,6 +39,8 @@ const GuestStorefront: React.FC<{ onPageChange: (page: string) => void }> = ({ o
       <main className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 py-8">
         <ServicesPage onPageChange={onPageChange} />
       </main>
+
+      <SiteFooter />
     </div>
   );
 };

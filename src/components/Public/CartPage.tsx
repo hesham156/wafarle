@@ -1,6 +1,7 @@
 import React from 'react';
 import { Minus, Plus, Trash2, ShoppingCart, ArrowLeft, LogIn } from 'lucide-react';
 import SiteHeader from './SiteHeader';
+import SiteFooter from './SiteFooter';
 import { navigate, AFTER_AUTH_KEY } from './LandingPage';
 import { useCart } from '../../hooks/useCart';
 import { useAuth } from '../../contexts/AuthContext';
@@ -131,6 +132,8 @@ const CartPage: React.FC = () => {
           </div>
         )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 };
