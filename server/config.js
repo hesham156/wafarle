@@ -50,6 +50,8 @@ export const config = {
     clientId: process.env.PAYPAL_CLIENT_ID || process.env.VITE_PAYPAL_CLIENT_ID || '',
     clientSecret: process.env.PAYPAL_CLIENT_SECRET || '',
     mode: process.env.PAYPAL_MODE === 'live' ? 'live' : 'sandbox',
+    // معرّف الـWebhook اللي PayPal بيبعته في الهيدرز؛ بدونه مسار الأحداث بيرفض
+    webhookId: process.env.PAYPAL_WEBHOOK_ID || '',
     // للاختبار فقط: توجيه الطلبات لخادم وهمي
     apiBase: process.env.PAYPAL_API_BASE || '',
   },
