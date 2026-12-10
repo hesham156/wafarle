@@ -32,8 +32,9 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 /** أسماء شائعة بالعربي لكل خدمة، تُضاف إلى نص البحث عند مطابقة اسم المنتج */
 const ALIASES: Array<{ names: string[]; terms: string[] }> = [
-  { names: ['chatgpt', 'chat gpt', 'openai', 'شات جي بي تي', 'شات'], terms: ['شات جي بي تي', 'شات', 'جي بي تي', 'شات جيبيتي', 'openai'] },
-  { names: ['gemini', 'جيميناي', 'جيميني'], terms: ['جيميناي', 'جيميني', 'جوجل', 'بارد', 'google'] },
+  { names: ['chatgpt', 'chat gpt', 'openai', 'شات جي بي تي', 'شات'], terms: ['شات جي بي تي', 'شات', 'جي بي تي', 'شات جيبيتي', 'جبت', 'شات جبت', 'openai'] },
+  // «جيمناي» هي نفس كتابة كارت الخدمة في الصفحة الرئيسية — كانت لا تُرجع شيئاً
+  { names: ['gemini', 'جيميناي', 'جيميني', 'جيمناي'], terms: ['جيميناي', 'جيميني', 'جيمناي', 'جمناي', 'جيمني', 'جوجل', 'بارد', 'google'] },
   { names: ['adobe', 'creative', 'ادوبي', 'كريتف'], terms: ['ادوبي', 'كريتف', 'فوتوشوب', 'فوتو شوب', 'اليستريتور', 'photoshop', 'illustrator'] },
   { names: ['linkedin', 'لينكد ان', 'لينكدان'], terms: ['لينكد ان', 'لينكدان', 'لينكدإن'] },
   { names: ['canva', 'كانفا'], terms: ['كانفا'] },
@@ -74,8 +75,15 @@ export function matchesSearch(product: SearchableProduct, query: string | null |
   if (haystack.includes(q)) return true;
   const tokens = q.split(' ').filter((token) => token.length > 1);
   if (tokens.length === 0) return haystack.includes(q);
-  return tokens.every((token) => haystack.includes(token) || haystack.includes(stripArticle(token)));
+  // «اشتراك شات جي بي تي» كانت لا تُرجع شيئاً: كل المنتجات اشتراكات، لكن الكلمة ليست في اسمها.
+  // كلمات عامة كهذه تُتجاهل إن جاءت مع غيرها، ووحدها تعني «اعرض الكل».
+  const meaningful = tokens.filter((token) => !GENERIC_WORDS.has(token) && !GENERIC_WORDS.has(stripArticle(token)));
+  if (meaningful.length === 0) return true;
+  return meaningful.every((token) => haystack.includes(token) || haystack.includes(stripArticle(token)));
 }
+
+/** كلمات تصف كل المنتجات (بعد التطبيع: ة → ه) */
+const GENERIC_WORDS = new Set(['اشتراك', 'اشتراكات', 'باقه', 'باقات', 'حساب', 'سعر', 'اسعار', 'في', 'من', 'علي', 'عن']);
 
 /** «الاشتراك» يطابق «اشتراك» */
 function stripArticle(token: string): string {
