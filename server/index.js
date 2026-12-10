@@ -18,6 +18,7 @@ import { registerInvoiceRoutes } from './invoices.js';
 import { registerTodayRoutes } from './today.js';
 import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerActivationRoutes } from './activation.js';
+import { registerBulkRoutes } from './bulk.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { precompressed } from './precompressed.js';
 import { ensureProductSlugs } from './slug.js';
@@ -143,6 +144,8 @@ registerTodayRoutes(app);
 registerOutreachRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerReviewRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerActivationRoutes(app, requireAdmin);
+// عمليات جماعية: تفعيل عدة اشتراكات مرة واحدة
+registerBulkRoutes(app);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
