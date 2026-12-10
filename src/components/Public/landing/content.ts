@@ -34,7 +34,8 @@ export interface ServiceArt {
   text: string;
   match: RegExp;
   icon: string;
-  bg: string;
+  /** خلفية مزخرفة للكارت المميز — اختيارية: مش كل خدمة ليها خلفية جاهزة */
+  bg?: string;
 }
 
 /** صور ثلاثية الأبعاد للخدمات، تُطابق مع المنتجات بالاسم */
@@ -62,6 +63,13 @@ const SERVICE_ART: ServiceArt[] = [
     match: /gemini|جيمن/i,
     icon: img('featured-gemini.webp'),
     bg: img('featured-gemini-bg.webp'),
+  },
+  {
+    key: 'canva',
+    title: 'كانفا',
+    text: 'تصميم بوسترات وعروض ومحتوى سوشيال ميديا من قوالب جاهزة.',
+    match: /canva|كانفا/i,
+    icon: img('featured-canva.webp'),
   },
   {
     key: 'youtube',

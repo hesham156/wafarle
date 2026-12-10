@@ -484,7 +484,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 </div>
                 <div className="relative w-[38%] sm:w-[40%] lg:w-[300px] self-stretch shrink-0" aria-hidden="true">
                   <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[220%] lg:w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-                  <img src={f.art.bg} alt="" loading="lazy" className="absolute top-[8%] left-[45%] w-[95%] opacity-20 rotate-[12deg]" />
+                  {f.art.bg && (
+                    <img src={f.art.bg} alt="" loading="lazy" className="absolute top-[8%] left-[45%] w-[95%] opacity-20 rotate-[12deg]" />
+                  )}
                   <img src={f.art.icon} alt="" loading="lazy" className="absolute top-1/2 left-1/2 w-[80%] lg:w-[250px] -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl transition-transform duration-500 group-hover:scale-105" />
                 </div>
               </article>

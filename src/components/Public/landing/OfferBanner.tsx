@@ -85,7 +85,7 @@ const OfferBanner: React.FC<{
 
             {/* صورة الخدمة */}
             <div className="relative order-1 lg:order-2 w-[124px] sm:w-[160px] lg:w-[300px] shrink-0 mx-auto lg:mx-0 aspect-square" aria-hidden="true">
-              {art && (
+              {art?.bg && (
                 <img
                   src={art.bg}
                   alt=""
