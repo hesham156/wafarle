@@ -15,6 +15,7 @@ import { startExpirySweep } from './expiry.js';
 import { registerOutreachRoutes, startOutreachSweep } from './outreach.js';
 import { registerReviewRoutes, startReviewSweep } from './reviews.js';
 import { registerInvoiceRoutes } from './invoices.js';
+import { registerCustomerFileRoutes } from './customerFile.js';
 import { registerTodayRoutes } from './today.js';
 import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerActivationRoutes } from './activation.js';
@@ -143,6 +144,8 @@ registerTodayRoutes(app);
 registerOutreachRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerReviewRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerActivationRoutes(app, requireAdmin);
+// ملف العميل: قراءة شاملة للعميل + حفظ الملاحظات الداخلية
+registerCustomerFileRoutes(app);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
