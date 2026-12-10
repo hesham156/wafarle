@@ -13,6 +13,7 @@ import { registerBankTransferRoutes } from './bankTransfer.js';
 import { registerAccountingRoutes } from './accounting.js';
 import { startExpirySweep } from './expiry.js';
 import { registerOutreachRoutes, startOutreachSweep } from './outreach.js';
+import { registerReviewRoutes, startReviewSweep } from './reviews.js';
 import { registerInvoiceRoutes } from './invoices.js';
 import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
@@ -136,6 +137,7 @@ registerBankTransferRoutes(app);
 registerAccountingRoutes(app);
 registerInvoiceRoutes(app);
 registerOutreachRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
+registerReviewRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
@@ -230,6 +232,7 @@ async function start() {
   // إنهاء الاشتراكات المنتهية: مرة الآن وكل EXPIRY_SWEEP_HOURS ساعة داخل نفس العملية
   startExpirySweep();
   startOutreachSweep();
+  startReviewSweep();
   app.listen(config.port, config.host, () => {
     console.log(`✅ الخادم يعمل على http://${config.host}:${config.port}`);
   });

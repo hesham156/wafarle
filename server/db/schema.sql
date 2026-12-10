@@ -569,3 +569,21 @@ CREATE TABLE IF NOT EXISTS customer_outreach (
   UNIQUE (subscription_id, kind, due_date, channel)
 );
 CREATE INDEX IF NOT EXISTS idx_customer_outreach_queue ON customer_outreach (kind, status, due_date);
+
+-- تقييمات العملاء. مفيش تقييم بيظهر على المتجر غير بـ status='approved'.
+CREATE TABLE IF NOT EXISTS reviews (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id uuid NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  customer_id uuid REFERENCES customers(id) ON DELETE SET NULL,
+  subscription_id uuid REFERENCES subscriptions(id) ON DELETE SET NULL,
+  author_name text NOT NULL DEFAULT '',
+  rating integer NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body text NOT NULL DEFAULT '',
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  approved_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_product_status ON reviews(product_id, status, created_at DESC);
+-- اشتراك واحد = تقييم واحد، فطلب التقييم مايتكررش لنفس الاشتراك
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_reviews_subscription ON reviews(subscription_id) WHERE subscription_id IS NOT NULL;
