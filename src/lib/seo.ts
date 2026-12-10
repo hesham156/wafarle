@@ -24,7 +24,9 @@ export function productSeo(name: string, description: string, lowestPrice?: numb
   const offer = lowestPrice == null ? 'باقات مرنة تناسب استخدامك' : `باقات تبدأ من ${Number(lowestPrice)} ر.س`;
   const sentence = `${offer} في وفرلي، مع تفعيل سريع ودفع آمن عبر PayPal ودعم على مدار الساعة.`;
   const desc = own.length >= 90 ? own.slice(0, 200) : (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
-  return { title: `${name} — الباقات والأسعار | وفرلي`, description: desc };
+  // يبدأ بكلمة «اشتراك» (صيغة البحث الشائعة) — نفس productTitle في server/seo.js
+  const n = (name || '').trim();
+  return { title: `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | وفرلي`, description: desc };
 }
 
 export interface SeoInput {

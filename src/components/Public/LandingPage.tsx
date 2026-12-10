@@ -12,7 +12,7 @@ import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/c
 import SupportContact from '../ui/SupportContact';
 import { hasContact } from '../../lib/contact';
 import { toast } from '../../lib/toast';
-import { priceSummary, type Product, type Tier } from './landing/types';
+import { priceSummary, productHref, onProductLinkClick, type Product, type Tier } from './landing/types';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
 import { matchesSearch } from '../../lib/search';
 import { useSmoothScroll } from '../../motion/useSmoothScroll';
@@ -40,23 +40,30 @@ const HERO_MASK: React.CSSProperties = {
 };
 
 /** زر نعناعي بسهم (نمط التصميم) */
-const MintButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { size?: 'sm' | 'md' | 'lg' }> = ({
-  size = 'md', className = '', children, ...rest
+type MintButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
+  size?: 'sm' | 'md' | 'lg';
+  /** يحوّل الزر إلى رابط <a> حقيقي (لروابط المنتجات التي يجب أن يتتبعها محرك البحث) */
+  href?: string;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+};
+
+const MintButton: React.FC<MintButtonProps> = ({
+  size = 'md', className = '', children, href, onClick, ...rest
 }) => {
   const sizes = {
     sm: 'px-4 py-2 text-[13px] rounded-[10px] gap-2',
     md: 'px-6 py-2.5 text-base rounded-xl gap-3',
     lg: 'px-8 sm:px-10 py-3 text-lg sm:text-[22px] rounded-[17px] gap-4',
   };
-  return (
-    <button
-      {...rest}
-      className={`inline-flex items-center justify-center bg-mint text-navy font-display transition-all duration-300 hover:bg-mint-500 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_-12px_rgba(56,223,174,0.75)] active:translate-y-0 active:shadow-none focus-visible:ring-offset-navy ${sizes[size]} ${className}`}
-    >
+  const cls = `inline-flex items-center justify-center bg-mint text-navy font-display transition-all duration-300 hover:bg-mint-500 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_-12px_rgba(56,223,174,0.75)] active:translate-y-0 active:shadow-none focus-visible:ring-offset-navy ${sizes[size]} ${className}`;
+  const inner = (
+    <>
       {children}
       <img src={size === 'sm' ? IMAGES.arrowDarkSm : IMAGES.arrowDark} alt="" aria-hidden="true" className={`rotate-180 ${size === 'sm' ? 'w-3.5' : 'w-5'}`} />
-    </button>
+    </>
   );
+  if (href) return <a href={href} onClick={onClick} className={cls}>{inner}</a>;
+  return <button {...rest} onClick={onClick} className={cls}>{inner}</button>;
 };
 
 /** عنوان قسم: سطر نعناعي صغير + عنوان + وصف */
@@ -481,7 +488,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 <div className="relative flex-1 min-w-0 p-5 sm:p-6 lg:pr-12 text-right z-10">
                   <h3 className="text-[22px] sm:text-2xl lg:text-[32px] leading-tight">{f.art.title}</h3>
                   <p className="mt-3 text-[#8f8f96] text-sm lg:text-base leading-[1.35] max-w-[330px] font-sans">{f.art.text}</p>
-                  <MintButton size="sm" className="mt-4 sm:mt-5 lg:mt-7 w-[171px]" onClick={() => openProductModal(f.product)}>عرض الاشتراك</MintButton>
+                  <MintButton size="sm" className="mt-4 sm:mt-5 lg:mt-7 w-[171px]" href={productHref(f.product)} onClick={(e) => onProductLinkClick(e, () => openProductModal(f.product))}>عرض الاشتراك</MintButton>
                 </div>
                 <div className="relative w-[38%] sm:w-[40%] lg:w-[300px] self-stretch shrink-0" aria-hidden="true">
                   <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[220%] lg:w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
@@ -705,7 +712,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             <h3 className="font-display text-mint text-lg">تسوق</h3>
             <ul className="mt-3 space-y-2 text-sm text-white/70">
               {products.slice(0, 5).map((p) => (
-                <li key={p.id}><button onClick={() => openProductModal(p)} className="hover:text-white">{p.name}</button></li>
+                <li key={p.id}><a href={productHref(p)} onClick={(e) => onProductLinkClick(e, () => openProductModal(p))} className="hover:text-white">{p.name}</a></li>
               ))}
               {products.length === 0 && <li><button onClick={() => scrollToId('plans')} className="hover:text-white">كل الاشتراكات</button></li>}
             </ul>

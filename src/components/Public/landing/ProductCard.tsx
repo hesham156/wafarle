@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import ProductArt from './ProductArt';
 import { IMAGES } from './content';
-import { priceSummary, formatSar, type Product } from './types';
+import { priceSummary, formatSar, productHref, onProductLinkClick, type Product } from './types';
 import { useTilt } from '../../../motion/useTilt';
 
 /** كارت المنتج (Component 35 في التصميم) */
@@ -14,8 +14,9 @@ const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> 
   useTilt(artRef, 6);
 
   return (
-    <button
-      onClick={() => onOpen(product)}
+    <a
+      href={productHref(product)}
+      onClick={(e) => onProductLinkClick(e, () => onOpen(product))}
       className="group block text-center w-full rounded-2xl focus-visible:ring-offset-navy transition-transform duration-300 hover:-translate-y-1"
       aria-label={`${product.name}${s ? ` — يبدأ من ${formatSar(s.price)}` : ''}`}
     >
@@ -41,7 +42,7 @@ const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> 
           </p>
         )}
       </div>
-    </button>
+    </a>
   );
 };
 
