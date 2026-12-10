@@ -230,7 +230,7 @@ const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) 
               <Menu className="w-6 h-6" />
             </button>
             <h1 className="flex-1 mx-3 lg:mx-0 text-lg sm:text-2xl font-semibold text-gray-900 truncate">
-              {menuItems.find(item => item.id === currentPage)?.label || 'لوحة المراقبة'}
+              {currentPage.startsWith('customers/') ? 'ملف العميل' : (menuItems.find(item => item.id === currentPage)?.label || 'لوحة المراقبة')}
             </h1>
             <div className="flex items-center gap-2 sm:gap-4">
               <Notifications />

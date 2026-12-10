@@ -76,6 +76,26 @@ const Invoices: React.FC = () => {
     setFormData(prev => ({ ...prev, total_amount: totalAmount }));
   }, [formData.selected_subscriptions, subscriptions]);
 
+  // فتح «فاتورة جديدة» لعميل محدد من ملف العميل (?customer=<id>)
+  const openedForCustomer = React.useRef(false);
+  React.useEffect(() => {
+    if (openedForCustomer.current || !customers.length) return;
+    const wanted = new URLSearchParams(window.location.search).get('customer');
+    if (!wanted) return;
+    const match = customers.find((c) => c.id === wanted || c.id.endsWith(wanted));
+    if (!match) return;
+    openedForCustomer.current = true;
+    setEditingInvoice(null);
+    setFormData({
+      customer_id: match.id,
+      selected_subscriptions: [],
+      total_amount: 0,
+      due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      notes: ''
+    });
+    setShowAddModal(true);
+  }, [customers]);
+
   // فتح فاتورة محددة من رابط (?invoice=<id>) — بيستخدمه زر «افتح الفاتورة» في صفحة المدفوعات
   const openedFromLink = React.useRef(false);
   React.useEffect(() => {

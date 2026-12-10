@@ -337,6 +337,42 @@ const Subscriptions: React.FC = () => {
     }
   };
 
+  // من ملف العميل: ?edit=<id> يفتح تعديل الاشتراك، و?customer=<id> يفتح «إضافة اشتراك» بعميل مختار
+  const deepLinkDone = React.useRef(false);
+  React.useEffect(() => {
+    if (deepLinkDone.current || !subscriptions.length || !customers.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('edit');
+    const customerId = params.get('customer');
+    if (!editId && !customerId) return;
+    deepLinkDone.current = true;
+
+    if (editId) {
+      const sub = subscriptions.find((s) => s.id === editId || s.id.endsWith(editId));
+      if (sub) {
+        handleEdit(sub);
+        return;
+      }
+    }
+    if (customerId) {
+      const customer = customers.find((c) => c.id === customerId || c.id.endsWith(customerId));
+      if (customer) {
+        setEditingSubscription(null);
+        setFormData({
+          customer_id: customer.id,
+          product_id: '',
+          purchase_id: '',
+          duration_months: 1,
+          start_date: new Date().toISOString().split('T')[0],
+          discount_percentage: 0,
+          custom_price: 0,
+        });
+        setCustomerSearchTerm(customer.name || '');
+        setShowAddModal(true);
+      }
+    }
+  });
+
   const handleEdit = (subscription: Subscription) => {
     setEditingSubscription(subscription);
     

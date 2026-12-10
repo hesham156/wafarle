@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search, Edit, Trash2, Archive, RotateCcw, Phone, Mail, MapPin, Loader2, Eye, Crown, CreditCard, DollarSign, User, Download } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Archive, RotateCcw, Phone, Mail, MapPin, Loader2, Eye, Crown, CreditCard, DollarSign, User, Download, FileText } from 'lucide-react';
 import { useCustomers, useProducts } from '../hooks/useSupabase';
 import { Customer } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
@@ -434,7 +434,16 @@ const Customers: React.FC = () => {
             <div key={customer.id} className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">{customer.name}</h3>
+                  <button
+                    onClick={() => {
+                      window.history.pushState({}, '', `/admin/customers/${customer.id}`);
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }}
+                    className="text-lg font-semibold text-gray-900 mb-2 hover:text-blue-700 hover:underline"
+                    title="افتح ملف العميل"
+                  >
+                    {customer.name}
+                  </button>
                   <span className={`px-2 py-1 text-xs font-medium rounded-full ${subscriptionStatus.color}`}>
                     {subscriptionStatus.status}
                   </span>
@@ -443,6 +452,16 @@ const Customers: React.FC = () => {
                   )}
                 </div>
                 <div className="flex space-x-2 space-x-reverse">
+                  <button
+                    aria-label="ملف العميل" title="ملف العميل"
+                    onClick={() => {
+                      window.history.pushState({}, '', `/admin/customers/${customer.id}`);
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }}
+                    className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                  >
+                    <FileText className="w-4 h-4" />
+                  </button>
                   <button
                     onClick={() => handleShowDetails(customer)}
                     className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"

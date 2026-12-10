@@ -35,6 +35,7 @@ import Dashboard from './components/Dashboard';
 import Products from './components/Products';
 import PricingTiers from './components/PricingTiers';
 import Customers from './components/Customers';
+import CustomerFile from './components/CustomerFile';
 import Subscriptions from './components/Subscriptions';
 import Invoices from './components/Invoices';
 import Payments from './components/Payments';
@@ -243,6 +244,11 @@ const AppContent: React.FC = () => {
   };
 
   const renderAdminPage = () => {
+    // ملف العميل: /admin/customers/<id>
+    if (currentPage.startsWith('customers/')) {
+      const id = currentPage.slice('customers/'.length);
+      return id ? <CustomerFile customerId={id} /> : <Customers />;
+    }
     switch (currentPage) {
       case 'dashboard':
         return <Dashboard />;
