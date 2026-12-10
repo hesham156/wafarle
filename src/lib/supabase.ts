@@ -104,6 +104,11 @@ function authHeaders(): Record<string, string> {
  * نمسحها فوراً ليرجع المستخدم إلى شاشة الدخول، بدل أن تعرض الشاشات بيانات فارغة.
  */
 function handleStaleSession(status: number) {
+  // جلسة انتهت والعميل في نص الدفع: نحفظ نية الشراء عشان بعد الدخول يرجع للدفع
+  // بدل ما يضيع منه الطلب (نفس مفتاح AFTER_AUTH_KEY في LandingPage).
+  if (status === 401 && typeof window !== 'undefined' && /^\/(checkout|cart)\b/.test(window.location.pathname)) {
+    try { sessionStorage.setItem('wafarle.afterAuth', 'checkout'); } catch { /* التخزين غير متاح */ }
+  }
   if (status === 401 && currentSession) {
     saveSession(null);
     emit('SIGNED_OUT', null);

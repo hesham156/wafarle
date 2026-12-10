@@ -48,7 +48,7 @@ export default defineConfig({
   server: {
     // طلبات /api تذهب لخادم Express (server/index.js)
     proxy: {
-      '/api': `http://127.0.0.1:${process.env.API_PORT || 3001}`,
+      '/api': { target: process.env.PREVIEW_API || `http://127.0.0.1:${process.env.API_PORT || 3001}`, changeOrigin: true, secure: true },
     },
   },
 });
