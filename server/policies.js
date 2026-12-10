@@ -7,6 +7,7 @@
  *   read(alias, P)  → شرط SQL يحدد الصفوف المرئية، أو true (الكل) أو false (لا شيء)
  *   write           → العمليات المسموحة: insert / update / delete
  *   force(row)      → قيم تُفرض على الصف عند الإدراج (مثل user_id = المستخدم الحالي)
+ *   readonly        → أعمدة لا يكتبها هذا الدور (الطلب يُرفض إن أرسلها)
  *
  * عمليات الكتابة تُنفَّذ داخل transaction، وبعدها يُتحقق أن كل صف ناتج ما زال
  * يحقق شرط read — وإلا يُلغى كل شيء (مثل WITH CHECK في RLS).
@@ -42,6 +43,8 @@ function customerPolicy(table, ctx) {
         write: ['insert', 'update'],
         // الهوية تُفرض من الجلسة: لا يمكن للعميل إنشاء/تعديل صف بهاتف أو بريد غيره
         force: (row) => ({ ...row, auth_user_id: ctx.userId, phone_auth: ctx.phone || null }),
+        // الأرشفة قرار إداري: العميل المؤرشف لا يعيد تفعيل نفسه، ولا يغيّر تاريخ إنشاء سجله
+        readonly: ['archived_at', 'created_at'],
       };
     case 'subscriptions':
     case 'invoices':

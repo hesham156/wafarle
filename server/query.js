@@ -314,6 +314,13 @@ function rlsError(table) {
   return new ApiError(`new row violates row-level security policy for table "${table}"`, '42501', 403);
 }
 
+/** أعمدة إدارية لا يكتبها غير المدير (مثل archived_at): رفض صريح بدل تجاهلها بصمت */
+function assertWritableCols(table, pol, cols) {
+  if (!pol.readonly?.length) return;
+  const bad = cols.find((c) => pol.readonly.includes(c));
+  if (bad) throw new ApiError(`permission denied for column ${table}.${bad}`, '42501', 403);
+}
+
 function conflictTarget(table, rows, onConflict) {
   if (onConflict) return String(onConflict).split(',').map((c) => checkCol(table, c.trim()));
   const t = tableMeta(table);
@@ -338,6 +345,7 @@ async function runWrite(ctx, body, nodes) {
       let rows = Array.isArray(body.values) ? body.values : [body.values];
       rows = rows.filter((r) => r && typeof r === 'object');
       if (pol.force) rows = rows.map(pol.force);
+      assertWritableCols(table, pol, rows.flatMap((r) => Object.keys(r)));
       if (rows.length) {
         const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))].map((c) => checkCol(table, c));
         const P = new Params();
@@ -346,16 +354,30 @@ async function runWrite(ctx, body, nodes) {
           return v === undefined ? 'DEFAULT' : P.add(v);
         }).join(', ') + ')');
         let sql = cols.length
-          ? `INSERT INTO ${q(table)} (${cols.map(q).join(', ')}) VALUES ${valuesSql.join(', ')}`
-          : `INSERT INTO ${q(table)} DEFAULT VALUES`;
+          ? `INSERT INTO ${q(table)} AS t0 (${cols.map(q).join(', ')}) VALUES ${valuesSql.join(', ')}`
+          : `INSERT INTO ${q(table)} AS t0 DEFAULT VALUES`;
+        let guardedUpdate = false;
         if (action === 'upsert') {
           const target = conflictTarget(table, rows, body.onConflict);
           const updatable = cols.filter((c) => !target.includes(c));
-          sql += ` ON CONFLICT (${target.map(q).join(', ')}) ` + (body.ignoreDuplicates || !updatable.length
-            ? 'DO NOTHING'
-            : `DO UPDATE SET ${updatable.map((c) => `${q(c)} = EXCLUDED.${q(c)}`).join(', ')}`);
+          if (body.ignoreDuplicates || !updatable.length) {
+            sql += ` ON CONFLICT (${target.map(q).join(', ')}) DO NOTHING`;
+          } else {
+            sql += ` ON CONFLICT (${target.map(q).join(', ')}) DO UPDATE SET ${updatable.map((c) => `${q(c)} = EXCLUDED.${q(c)}`).join(', ')}`;
+            // الصف الموجود أصلاً يجب أن يكون ضمن صلاحية المستخدم قبل تعديله، كما في update.
+            // بدون هذا الشرط كان العميل يرسل upsert بمعرّف سجل عميل آخر، فيُعدَّل ذلك السجل
+            // وتُفرض عليه auth_user_id الخاصة بالمهاجم، فينجح فحص WITH CHECK بعدها.
+            if (typeof pol.read === 'function') {
+              sql += ` WHERE ${pol.read('t0', P)}`;
+              guardedUpdate = true;
+            } else if (pol.read === false) {
+              throw rlsError(table);
+            }
+          }
         }
-        const res = await client.query(sql + ' RETURNING id', P.values);
+        const res = await client.query(sql + ' RETURNING t0.id', P.values);
+        // صف تعارض مع سجل خارج الصلاحية: Postgres يتخطاه بصمت، ونحن نرفض الطلب كله
+        if (guardedUpdate && res.rows.length !== rows.length) throw rlsError(table);
         ids = res.rows.map((r) => r.id);
       }
     } else if (action === 'update') {
@@ -365,6 +387,7 @@ async function runWrite(ctx, body, nodes) {
         for (const k of Object.keys(forced)) if (k in values) values[k] = forced[k];
       }
       const cols = Object.keys(values).filter((c) => values[c] !== undefined).map((c) => checkCol(table, c));
+      assertWritableCols(table, pol, cols);
       if (cols.length) {
         const b = new Builder(ctx);
         const set = cols.map((c) => `${q(c)} = ${b.P.add(serialize(table, c, values[c]))}`);
