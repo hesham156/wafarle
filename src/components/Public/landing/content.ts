@@ -81,6 +81,20 @@ const SERVICE_ART: ServiceArt[] = [
     icon: img('featured-canva.webp'),
   },
   {
+    key: 'netflix',
+    title: 'نتفلكس',
+    text: 'أفلام ومسلسلات على أجهزتك مع اشتراك نتفلكس.',
+    match: /netflix|نتفلكس|نتفليكس/i,
+    icon: img('featured-netflix.webp'),
+  },
+  {
+    key: 'shahid',
+    title: 'شاهد VIP',
+    text: 'مسلسلات وأفلام عربية على شاهد VIP.',
+    match: /shahid|شاهد/i,
+    icon: img('featured-shahid.webp'),
+  },
+  {
     key: 'youtube',
     title: 'يوتيوب بريميوم',
     text: 'استمتع بتجربة مشاهدة مميزة واكتشف تفاصيل الباقة المناسبة لك.',

@@ -275,7 +275,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         return art ? [{ product, art }] : [];
       })
       .sort((a, b) => rank(a.art.key) - rank(b.art.key))
-      .slice(0, 4);
+      .slice(0, 6);
   }, [products]);
   // بانر العرض: نفس منتج المتجر ونفس باقته، فلا يُعلن عن سعر غير قابل للشراء.
   // يظهر فقط لو المنتج متاح (أو بلا حد للمقاعد) وله باقة 3 شهور مفعّلة.
