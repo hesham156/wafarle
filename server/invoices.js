@@ -1,7 +1,10 @@
 /**
- * تعديل فاتورة من لوحة الإدارة في معاملة واحدة: المبلغ وتاريخ الاستحقاق والبنود.
+ * تعديل فاتورة من لوحة الإدارة في معاملة واحدة: المبلغ وتاريخ الاستحقاق والبنود والملاحظات.
  *
- *   PUT /api/admin/invoices/:id   { total_amount, due_date, subscription_ids? }
+ *   PUT /api/admin/invoices/:id   { total_amount?, due_date?, subscription_ids?, notes? }
+ *
+ * فاتورة مدفوعة: المبلغ والبنود مقفولين (409)، والملاحظات وتاريخ الاستحقاق بس
+ * اللي بيتعدّلوا — عشان تقرير الأرباح والاشتراكات تفضل مطابقة لللي اتدفع.
  *
  * السبب: شاشة الفواتير كانت بتحدّث صف الفاتورة بس، والبنود تفضل بمبالغها القديمة.
  * تقرير الأرباح بيجمع البنود، فالفاتورة تبقى 100 في عين العميل والتقرير لسه 349.
@@ -17,8 +20,12 @@ export function registerInvoiceRoutes(app) {
   app.put('/api/admin/invoices/:id', requireAdmin, async (req, res, next) => {
     if (!UUID.test(req.params.id)) return res.status(400).json({ error: 'فاتورة غير صالحة' });
 
-    const total = round2(req.body?.total_amount);
-    if (!(total > 0)) return res.status(400).json({ error: 'مبلغ الفاتورة يجب أن يكون أكبر من صفر' });
+    // المبلغ ممكن ييجي ناقص في تعديل جزئي (ملاحظات/تاريخ استحقاق بس، زي الفاتورة المدفوعة)
+    const rawTotal = req.body?.total_amount;
+    const total = rawTotal === undefined || rawTotal === null || rawTotal === '' ? null : round2(rawTotal);
+    if (total !== null && !(total > 0)) {
+      return res.status(400).json({ error: 'مبلغ الفاتورة يجب أن يكون أكبر من صفر' });
+    }
 
     const dueDate = req.body?.due_date ? String(req.body.due_date) : null;
     if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
@@ -34,17 +41,32 @@ export function registerInvoiceRoutes(app) {
     try {
       await client.query('BEGIN');
       const { rows: [inv] } = await client.query(
-        'SELECT id, customer_id, status FROM invoices WHERE id = $1 FOR UPDATE', [req.params.id]);
+        `SELECT id, customer_id, status, COALESCE(total_amount, amount) AS total
+           FROM invoices WHERE id = $1 FOR UPDATE`, [req.params.id]);
       if (!inv) {
         await client.query('ROLLBACK');
         return res.status(404).json({ error: 'الفاتورة غير موجودة' });
       }
 
+      // فاتورة مدفوعة: المبلغ والبنود مقفولين، وإلا تقرير الأرباح والاشتراكات
+      // المرتبطة بيختلفوا عن اللي اتدفع فعلاً. الملاحظات وتاريخ الاستحقاق مسموحين.
+      const currentTotal = round2(inv.total);
+      const newTotal = total === null ? currentTotal : total;
+      if (inv.status === 'paid' && ((total !== null && Math.abs(total - currentTotal) >= 0.005) || subscriptionIds)) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({
+          error: `الفاتورة مدفوعة بمبلغ ${currentTotal.toFixed(2)} ريال — المبلغ والبنود مقفولين. تقدر تعدّل الملاحظات أو تاريخ الاستحقاق بس.`,
+        });
+      }
+
+      const notes = typeof req.body?.notes === 'string' ? req.body.notes.slice(0, 2000) : null;
+
       await client.query(
         `UPDATE invoices
-            SET amount = $2, total_amount = $2, due_date = COALESCE($3, due_date), updated_at = now()
+            SET amount = $2, total_amount = $2, due_date = COALESCE($3, due_date),
+                notes = COALESCE($4, notes), updated_at = now()
           WHERE id = $1`,
-        [inv.id, total, dueDate],
+        [inv.id, newTotal, dueDate, notes],
       );
 
       let items = null;
@@ -71,7 +93,7 @@ export function registerInvoiceRoutes(app) {
         lines.forEach((l, i) => {
           const last = i === lines.length - 1;
           const amount = sum > 0
-            ? (last ? round2(total - written) : round2((Number(l.price || 0) / sum) * total))
+            ? (last ? round2(newTotal - written) : round2((Number(l.price || 0) / sum) * newTotal))
             : 0;
           items.push({
             subscription_id: l.id,
@@ -81,8 +103,8 @@ export function registerInvoiceRoutes(app) {
           written = round2(written + items[items.length - 1].amount);
         });
         // لو التقريب صفّر كل البنود أو خلّى الأخير <= 0، سجّل المبلغ في بند واحد
-        if (!items.length || !(round2(items.reduce((n, it) => n + it.amount, 0)) === total)) {
-          items = [{ subscription_id: null, amount: total, description: 'قيمة الفاتورة' }];
+        if (!items.length || !(round2(items.reduce((n, it) => n + it.amount, 0)) === newTotal)) {
+          items = [{ subscription_id: null, amount: newTotal, description: 'قيمة الفاتورة' }];
         }
 
         await client.query('DELETE FROM invoice_items WHERE invoice_id = $1', [inv.id]);
@@ -95,7 +117,7 @@ export function registerInvoiceRoutes(app) {
       }
 
       await client.query('COMMIT');
-      res.json({ invoice_id: inv.id, total_amount: total, items });
+      res.json({ invoice_id: inv.id, total_amount: newTotal, notes, items });
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
       next(e);

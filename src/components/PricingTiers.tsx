@@ -75,6 +75,45 @@ const PricingTiers: React.FC = () => {
     if (!Number.isInteger(months) || months < 1 || months > 120) return toast.auto('المدة يجب أن تكون بين 1 و 120 شهراً');
     if (!(price >= 0)) return toast.auto('السعر لا يمكن أن يكون سالباً');
 
+    // باقة تابعة لمنتج بمقاعد محدودة: أي تعديل فيها بيغيّر اللي بيتباع من مقاعد
+    // محدودة، فبنسأل الأول ونقول كم مقعد فاضل وكم اشتراك نشط عليها.
+    if (editing) {
+      const product = products.find((p) => p.id === formData.product_id);
+      const seatLimited = !!product && (Number(product.max_users) > 0 || product.available_slots !== null);
+      const changed =
+        formData.product_id !== editing.product_id ||
+        name !== editing.name ||
+        months !== Number(editing.duration_months) ||
+        Math.abs(price - Number(editing.price)) >= 0.01 ||
+        formData.is_active !== (editing.is_active !== false);
+
+      if (seatLimited && changed) {
+        let activeCount = 0;
+        try {
+          const { count } = await supabase
+            .from('subscriptions')
+            .select('id', { count: 'exact', head: true })
+            .eq('pricing_tier_id', editing.id)
+            .eq('status', 'active');
+          activeCount = count || 0;
+        } catch {
+          activeCount = 0;
+        }
+
+        const seats = product!.available_slots === null
+          ? `${product!.max_users} مقعد (${product!.current_users} مستخدم)`
+          : `${product!.available_slots} مقعد متاح`;
+
+        const proceed = await confirmDialog({
+          message:
+            `باقة "${editing.name}" تابعة لمنتج بمقاعد محدودة: ${product!.name} — ${seats}.\n` +
+            `فيه ${activeCount} اشتراك نشط على الباقة دي.\n` +
+            'تعديل الباقة مش بيغيّر اشتراكات قائمة، لكنه بيغيّر اللي بيتعرض للبيع. تحب تكمل؟',
+        });
+        if (!proceed) return;
+      }
+    }
+
     setSaving(true);
     try {
       const payload = {
