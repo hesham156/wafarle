@@ -275,7 +275,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         return art ? [{ product, art }] : [];
       })
       .sort((a, b) => rank(a.art.key) - rank(b.art.key))
-      .slice(0, 4);
+      .slice(0, 6);
   }, [products]);
   // بانر العرض: نفس منتج المتجر ونفس باقته، فلا يُعلن عن سعر غير قابل للشراء.
   // يظهر فقط لو المنتج متاح (أو بلا حد للمقاعد) وله باقة 3 شهور مفعّلة.
@@ -336,7 +336,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
     <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
       {(limit ? list.slice(0, limit) : list).map((p, i) => (
         <Reveal key={p.id} delay={Math.min(i, 7) * 60} className="basis-[calc(50%-0.375rem)] sm:basis-[calc(50%-0.5rem)] lg:basis-[calc(25%-0.75rem)] max-w-[369px]">
-          <ProductCard product={p} onOpen={openProductModal} />
+          <ProductCard product={p} onOpen={(prod) => navigate(productHref(prod))} />
         </Reveal>
       ))}
     </div>
@@ -510,7 +510,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         {loading ? (
           <OfferBannerPlaceholder />
         ) : offer && (
-          <OfferBanner product={offer.product} tier={offer.tier} onOrder={subscribe} onDetails={openProductModal} />
+          <OfferBanner product={offer.product} tier={offer.tier} onOrder={subscribe} onDetails={(prod) => navigate(productHref(prod))} />
         )}
 
         {/* ===== كل ما تحتاجه، بثقة تامة ===== */}
@@ -580,7 +580,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 <div className="relative flex-1 min-w-0 p-5 sm:p-6 lg:pr-12 text-right z-10">
                   <h3 className="text-[22px] sm:text-2xl lg:text-[32px] leading-tight">{f.art.title}</h3>
                   <p className="mt-3 text-[#8f8f96] text-sm lg:text-base leading-[1.35] max-w-[330px] font-sans">{f.art.text}</p>
-                  <MintButton size="sm" className="mt-4 sm:mt-5 lg:mt-7 w-[171px]" href={productHref(f.product)} onClick={(e) => onProductLinkClick(e, () => openProductModal(f.product))}>عرض الاشتراك</MintButton>
+                  <MintButton size="sm" className="mt-4 sm:mt-5 lg:mt-7 w-[171px]" href={productHref(f.product)} onClick={(e) => { e.preventDefault(); navigate(productHref(f.product)); }}>عرض الاشتراك</MintButton>
                 </div>
                 <div className="relative w-[38%] sm:w-[40%] lg:w-[300px] self-stretch shrink-0" aria-hidden="true">
                   <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[220%] lg:w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
@@ -804,7 +804,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             <h3 className="font-display text-mint text-lg">تسوق</h3>
             <ul className="mt-3 space-y-2 text-sm text-white/70">
               {products.slice(0, 5).map((p) => (
-                <li key={p.id}><a href={productHref(p)} onClick={(e) => onProductLinkClick(e, () => openProductModal(p))} className="hover:text-white">{p.name}</a></li>
+                <li key={p.id}><a href={productHref(p)} onClick={(e) => { e.preventDefault(); navigate(productHref(p)); }} className="hover:text-white">{p.name}</a></li>
               ))}
               {products.length === 0 && <li><button onClick={() => scrollToId('plans')} className="hover:text-white">كل الاشتراكات</button></li>}
             </ul>

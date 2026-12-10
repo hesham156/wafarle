@@ -171,8 +171,9 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   });
 
   const handleProductView = (product: Product) => {
-    setSelectedProduct(product);
-    setShowProductModal(true);
+    // صفحة منتج مستقلة بدل النافذة المنبثقة (نفس رابط /p/<slug> اللي في المتجر)
+    window.history.pushState({}, '', `/p/${(product as Product & { slug?: string | null }).slug || product.id}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
   const handleAddToCart = (product: Product, tier: PricingTier) => {

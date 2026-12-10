@@ -7,6 +7,7 @@ import AuthPage from './components/Auth/AuthPage';
 import CustomerAuthPage from './components/Customer/CustomerAuthPage';
 import ForgotPasswordPage from './components/Auth/ForgotPasswordPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
+import ProductPage from './components/Public/ProductPage';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
 import GuestStorefront from './components/Public/GuestStorefront';
@@ -200,7 +201,7 @@ const AppContent: React.FC = () => {
     if (currentPage === 'dashboard') return page(<LandingPage />);
     // الزائر يتصفّح المتجر كاملاً ويضيف للسلة؛ الحساب مطلوب عند الدفع فقط
     if (currentPage === 'services' || currentPage === 'store') return page(<GuestStorefront onPageChange={handlePageChange} />);
-    if (currentPage.startsWith('p/')) return page(<LandingPage productId={currentPage.slice(2)} />);
+    if (currentPage.startsWith('p/')) return page(<ProductPage slug={currentPage.slice(2)} />);
     if (currentPage === 'signup') return page(<CustomerAuthPage initialMode="signup" />);
     // صفحات تحتاج حساباً → الدخول، وأي رابط آخر → «غير موجودة»
     if (currentPage === 'login' || CUSTOMER_PAGES.has(currentPage)) return page(<CustomerAuthPage initialMode="login" />);
@@ -241,7 +242,7 @@ const AppContent: React.FC = () => {
         return <CustomerDashboard onPageChange={handlePageChange} />;
       default:
         // رابط منتج مشارَك → المتجر
-        if (currentPage.startsWith('p/')) return <ServicesPage onPageChange={handlePageChange} />;
+        if (currentPage.startsWith('p/')) return <ProductPage slug={currentPage.slice(2)} />;
         return <NotFound onHome={() => handlePageChange('dashboard')} homeLabel="العودة للوحة التحكم" />;
     }
   };
