@@ -19,12 +19,14 @@ import {
   Layers,
   Landmark,
   Wallet,
-  Sun
+  Sun,
+  Search
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { listBankOrders } from '../lib/bankTransfer';
 import Notifications from './Notifications';
+import CommandPalette from './CommandPalette';
 
 type MenuItem = { id: string; label: string; icon: React.ComponentType<{ className?: string }>; badgeKey?: 'pendingRequests' };
 
@@ -233,6 +235,15 @@ const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) 
               {currentPage.startsWith('customers/') ? 'ملف العميل' : (menuItems.find(item => item.id === currentPage)?.label || 'لوحة المراقبة')}
             </h1>
             <div className="flex items-center gap-2 sm:gap-4">
+              <button
+                onClick={() => window.dispatchEvent(new Event('admin:open-search'))}
+                className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-gray-700"
+                title="بحث سريع (Ctrl+K)"
+              >
+                <Search className="w-4 h-4" />
+                <span>بحث</span>
+                <kbd className="text-xs border border-gray-300 rounded px-1 text-gray-400">Ctrl K</kbd>
+              </button>
               <Notifications />
               <span className="hidden sm:inline text-sm text-gray-600 truncate max-w-[14rem]">مرحباً، {user?.email || 'مستخدم'}</span>
               <button
@@ -250,6 +261,8 @@ const Layout: React.FC<LayoutProps> = ({ children, currentPage, onPageChange }) 
         <main className="flex-1 overflow-auto p-4 sm:p-6">
           {children}
         </main>
+
+        <CommandPalette />
       </div>
     </div>
   );

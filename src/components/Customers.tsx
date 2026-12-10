@@ -8,7 +8,8 @@ import Ltr from './ui/Ltr';
 const Customers: React.FC = () => {
   const { customers, loading, error, addCustomer, updateCustomer, deleteCustomer, archiveCustomer, restoreCustomer } = useCustomers(true);
   const { products } = useProducts();
-  const [searchTerm, setSearchTerm] = useState('');
+  // البحث ممكن ييجي من الرابط (?q=) من البحث السريع Ctrl+K
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [subscriptionFilter, setSubscriptionFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<string>('created_at');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');

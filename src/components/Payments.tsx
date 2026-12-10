@@ -72,7 +72,8 @@ const Payments: React.FC = () => {
     const q = new URLSearchParams(window.location.search).get('filter');
     return (TABS.find((t) => t.id === q)?.id || 'needs_review') as (typeof TABS)[number]['id'];
   });
-  const [search, setSearch] = useState('');
+  // البحث ممكن ييجي من الرابط (?q=) من البحث السريع Ctrl+K — برقم عملية PayPal مثلاً
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
 
   const load = useCallback(async () => {
     setLoading(true);

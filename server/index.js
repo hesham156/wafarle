@@ -17,6 +17,7 @@ import { registerReviewRoutes, startReviewSweep } from './reviews.js';
 import { registerInvoiceRoutes } from './invoices.js';
 import { registerCustomerFileRoutes } from './customerFile.js';
 import { registerTodayRoutes } from './today.js';
+import { registerSearchRoutes } from './search.js';
 import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerActivationRoutes } from './activation.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
@@ -141,6 +142,8 @@ registerBankTransferRoutes(app);
 registerAccountingRoutes(app);
 registerInvoiceRoutes(app);
 registerTodayRoutes(app);
+// بحث واحد للوحة الإدارة (Ctrl+K)
+registerSearchRoutes(app);
 registerOutreachRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerReviewRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerActivationRoutes(app, requireAdmin);
