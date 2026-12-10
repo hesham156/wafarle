@@ -67,7 +67,11 @@ const Payments: React.FC = () => {
   const [orders, setOrders] = useState<PaymentOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('needs_review');
+  // الفلتر بييجي من الرابط (?filter=paid) عشان شاشة «النهارده» تفتح على القائمة الصح
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>(() => {
+    const q = new URLSearchParams(window.location.search).get('filter');
+    return (TABS.find((t) => t.id === q)?.id || 'needs_review') as (typeof TABS)[number]['id'];
+  });
   const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {

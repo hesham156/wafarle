@@ -3,7 +3,6 @@ import {
   Users,
   CreditCard,
   FileText,
-  BarChart3,
   Menu,
   X,
   Building,
@@ -19,7 +18,8 @@ import {
   KeyRound,
   Layers,
   Landmark,
-  Wallet
+  Wallet,
+  Sun
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -30,7 +30,7 @@ type MenuItem = { id: string; label: string; icon: React.ComponentType<{ classNa
 
 // القائمة مقسمة حسب طبيعة العمل
 const menuSections: { title?: string; items: MenuItem[] }[] = [
-  { items: [{ id: 'dashboard', label: 'لوحة المراقبة', icon: BarChart3 }] },
+  { items: [{ id: 'today', label: 'النهارده', icon: Sun }] },
   {
     title: 'المبيعات',
     items: [

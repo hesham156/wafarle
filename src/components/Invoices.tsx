@@ -12,7 +12,11 @@ const Invoices: React.FC = () => {
   const { subscriptions, refetch: refetchSubscriptions } = useSubscriptions();
   const { customers } = useCustomers();
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  // الفلتر بييجي من الرابط (?status=overdue) عشان شاشة «النهارده» تفتح على القائمة الصح
+  const [statusFilter, setStatusFilter] = useState<string>(() => {
+    const q = new URLSearchParams(window.location.search).get('status');
+    return q && ['all', 'paid', 'pending', 'overdue'].includes(q) ? q : 'all';
+  });
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
@@ -93,7 +97,12 @@ const Invoices: React.FC = () => {
     const customerName = invoice.customer?.name || '';
     const matchesSearch = customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          invoice.id.toString().includes(searchTerm);
-    const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
+    // «متأخرة» = فاتورة معلّقة تاريخها عدّى، مش بس الحالة المخزّنة overdue
+    const todayISO = new Date().toISOString().slice(0, 10);
+    const isOverdue = invoice.status === 'overdue' ||
+      (invoice.status === 'pending' && !!invoice.due_date && invoice.due_date < todayISO);
+    const matchesStatus = statusFilter === 'all' ||
+      (statusFilter === 'overdue' ? isOverdue : invoice.status === statusFilter);
     return matchesSearch && matchesStatus;
   });
 
