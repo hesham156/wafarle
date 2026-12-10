@@ -1,3 +1,19 @@
+import type { MouseEvent } from 'react';
+
+/** رابط صفحة المنتج المقروء — نفس productPath في server/slug.js */
+export const productHref = (p: { slug?: string | null; id: string }) => `/p/${p.slug || p.id}`;
+
+/**
+ * روابط المنتجات <a href> حقيقية حتى يتتبعها محرك البحث وتنقل قيمة الرئيسية لصفحات
+ * المنتجات (الأزرار لا تُتتبع). النقرة العادية تفتح نافذة المنتج داخل الصفحة كما كانت؛
+ * Ctrl/Cmd/Shift أو الزر الأوسط تُترك للمتصفح فيفتح صفحة المنتج في تبويب جديد.
+ */
+export function onProductLinkClick(e: MouseEvent<HTMLElement>, open: () => void) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  open();
+}
+
 export interface Tier {
   id: string;
   name: string;

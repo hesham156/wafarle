@@ -15,6 +15,7 @@ import path from 'node:path';
 import { pool } from './db.js';
 import { config } from './config.js';
 import { findProduct, ensureProductSlugs, productPath, UUID } from './slug.js';
+import { listApprovedReviews } from './reviews.js';
 
 const SITE = {
   name: 'وفرلي',
@@ -22,6 +23,9 @@ const SITE = {
   locale: 'ar_SA',
   email: 'team@wafarle.com',
   ogImage: '/og-cover.png',
+  // شعار مربع للبيانات المنظمة: Google يطلب صورة شعار مربعة (112×112 على الأقل)،
+  // وصورة المشاركة 1200×630 لا تصلح شعاراً
+  logo: '/logo-512.png',
   ogImageWidth: 1200,
   ogImageHeight: 630,
   description:
@@ -69,6 +73,28 @@ const money = (n) => {
   const v = Number(n || 0);
   return Number.isInteger(v) ? String(v) : v.toFixed(2);
 };
+
+/**
+ * عنوان المنتج: يبدأ بكلمة «اشتراك» لأنها صيغة البحث الشائعة («اشتراك شات جي بي تي»).
+ * نفس القاعدة في الواجهة (productSeo في src/lib/seo.ts) — أي تعديل هنا يقابله تعديل هناك.
+ */
+export function productTitle(name) {
+  const n = String(name || '').trim();
+  return `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | ${SITE.name}`;
+}
+
+/**
+ * صورة الخدمة للمنتج (نفس مطابقة SERVICE_ART في src/components/Public/landing/content.ts).
+ * تُستخدم في بيانات Product المنظمة بدل صورة الغلاف العامة نفسها لكل المنتجات.
+ */
+const PRODUCT_ART = [
+  [/chat\s*-?\s*gpt|شات\s*جي|openai/i, '/landing/featured-chatgpt.webp'],
+  [/adobe|أدوب|ادوب/i, '/landing/featured-adobe.webp'],
+  [/gemini|جيمن/i, '/landing/featured-gemini.webp'],
+  [/canva|كانفا/i, '/landing/featured-canva.webp'],
+  [/youtube|يوتيوب/i, '/landing/featured-youtube.webp'],
+];
+const productArt = (name) => PRODUCT_ART.find(([re]) => re.test(String(name || '')))?.[1] || null;
 
 // ------------------------------------------------------------------ خريطة الصفحات
 
@@ -183,7 +209,7 @@ function organizationLd(base) {
     name: SITE.name,
     alternateName: SITE.latin,
     url: `${base}/`,
-    logo: `${base}${SITE.ogImage}`,
+    logo: { '@type': 'ImageObject', url: `${base}${SITE.logo}`, width: 512, height: 512 },
     image: `${base}${SITE.ogImage}`,
     email: SITE.email,
     areaServed: { '@type': 'Country', name: 'SA' },
@@ -221,17 +247,23 @@ function productsNoscript(products, base) {
   }<p><a href="${esc(base)}/services">كل الاشتراكات والأسعار</a></p></div>`;
 }
 
-function productNoscript(product, tiers, base) {
+function productNoscript(product, tiers, base, reviews) {
   const rows = tiers
     .map(
       (t) =>
         `<tr><td>${esc(t.name || `${t.duration_months} شهر`)}</td><td>${esc(t.duration_months)}</td><td>${esc(money(t.price))} ر.س</td></tr>`,
     )
     .join('');
+  const reviewItems = (reviews?.items || [])
+    .slice(0, 5)
+    .map((r) => `<li><strong>${esc(r.author_name || 'عميل وفرلي')}</strong> — ${esc(r.rating)}/5${r.body ? `: ${esc(r.body)}` : ''}</li>`)
+    .join('');
   return `<div style="${noscriptStyle}"><h1>${esc(product.name)} — ${esc(SITE.name)}</h1><p>${esc(product.description)}</p>${
     rows
       ? `<table><caption>الباقات والأسعار</caption><thead><tr><th>الباقة</th><th>المدة (شهر)</th><th>السعر</th></tr></thead><tbody>${rows}</tbody></table>`
       : ''
+  }${
+    reviewItems ? `<h2>تقييمات العملاء (${esc(reviews.average)} من 5 — ${esc(reviews.count)} تقييم)</h2><ul>${reviewItems}</ul>` : ''
   }<p><a href="${esc(base)}/services">بقية الاشتراكات</a></p></div>`;
 }
 
@@ -277,11 +309,37 @@ function productDescription(product, lowest) {
   return (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
 }
 
-function productPage(product, tiers, base) {
+/**
+ * تقييمات المنتج في البيانات المنظمة: نفس التقييمات المعتمدة التي تظهر للزائر على صفحة
+ * المنتج (Reviews.tsx ← GET /api/reviews)، فلا يُعلَن في البحث ما لا يراه الزائر.
+ * بلا تقييمات معتمدة → لا شيء (لا نجمة وهمية).
+ */
+function reviewsLd(reviews) {
+  if (!reviews?.count || reviews.average == null) return {};
+  return {
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: reviews.average,
+      reviewCount: reviews.count,
+      bestRating: 5,
+      worstRating: 1,
+    },
+    review: reviews.items.slice(0, 5).map((r) => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: String(r.author_name || '').trim() || 'عميل وفرلي' },
+      datePublished: new Date(r.created_at).toISOString().slice(0, 10),
+      reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+      ...(r.body ? { reviewBody: String(r.body).slice(0, 500) } : {}),
+    })),
+  };
+}
+
+function productPage(product, tiers, base, reviews) {
   const path = productPath(product);
   const lowest = tiers.length ? Math.min(...tiers.map((t) => Number(t.price))) : null;
   const highest = tiers.length ? Math.max(...tiers.map((t) => Number(t.price))) : null;
   const description = productDescription(product, lowest);
+  const art = productArt(product.name);
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -290,7 +348,8 @@ function productPage(product, tiers, base) {
       description,
       url: `${base}${path}`,
       brand: { '@type': 'Brand', name: product.name },
-      image: `${base}${SITE.ogImage}`,
+      image: art ? [`${base}${art}`, `${base}${SITE.ogImage}`] : `${base}${SITE.ogImage}`,
+      ...reviewsLd(reviews),
       offers:
         lowest == null
           ? { '@type': 'Offer', priceCurrency: 'SAR', availability: 'https://schema.org/PreOrder', url: `${base}${path}` }
@@ -317,12 +376,12 @@ function productPage(product, tiers, base) {
   ];
   return {
     path,
-    title: `${product.name} — الباقات والأسعار | ${SITE.name}`,
+    title: productTitle(product.name),
     description,
     ogType: 'product',
     price: lowest,
     jsonLd,
-    noscript: productNoscript(product, tiers, base),
+    noscript: productNoscript(product, tiers, base, reviews),
   };
 }
 
@@ -342,9 +401,8 @@ export function registerSeoRoutes(app) {
         'Disallow: /invoices',
         'Disallow: /profile',
         'Disallow: /request-subscription',
-        'Disallow: /login',
-        'Disallow: /signup',
-        'Disallow: /forgot-password',
+        // login/signup/forgot-password غير محجوبة عمداً: عليها noindex، والحجب هنا
+        // يمنع Google من قراءة noindex فقد يفهرس الرابط بلا محتوى
         '',
         `Sitemap: ${base}/sitemap.xml`,
         '',
@@ -364,9 +422,12 @@ export function registerSeoRoutes(app) {
           ORDER BY p.is_popular DESC, p.name`,
       );
       const lastmod = (d) => new Date(d).toISOString().slice(0, 10);
+      // الرئيسية وصفحة الاشتراكات تعرضان المنتجات: تتغيران بتغيّر أحدث منتج
+      const newest = rows.reduce((m, r) => (r.updated_at && new Date(r.updated_at) > m ? new Date(r.updated_at) : m), new Date(0));
+      const listMod = newest.getTime() ? `<lastmod>${lastmod(newest)}</lastmod>` : '';
       const urls = [
-        `<url><loc>${base}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
-        `<url><loc>${base}/services</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+        `<url><loc>${base}/</loc>${listMod}<changefreq>daily</changefreq><priority>1.0</priority></url>`,
+        `<url><loc>${base}/services</loc>${listMod}<changefreq>daily</changefreq><priority>0.9</priority></url>`,
         ...rows.map(
           (r) =>
             `<url><loc>${esc(base + productPath(r))}</loc><lastmod>${lastmod(r.updated_at)}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
@@ -414,7 +475,12 @@ export function createSpaHandler(distDir) {
         if (!product) return send(404, NOT_FOUND);
         // الرابط القديم بالمعرّف → 301 إلى الرابط المقروء (نفس الصفحة)
         if (product.slug && key !== product.slug) return res.redirect(301, productPath(product) + query);
-        return send(200, productPage(product, await activeTiers(product.id), base));
+        const [tiers, reviews] = await Promise.all([
+          activeTiers(product.id),
+          // التقييمات تحسين إضافي: فشلها (مثلاً جدول لم يُنشأ بعد) لا يُسقط صفحة المنتج
+          listApprovedReviews(pool, product.id, 5).catch(() => null),
+        ]);
+        return send(200, productPage(product, tiers, base, reviews));
       }
 
       const isKnown = ROUTES.some((re) => re.test(raw));

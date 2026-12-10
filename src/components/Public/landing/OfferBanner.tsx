@@ -2,7 +2,7 @@ import React from 'react';
 import Reveal from './Reveal';
 import ProductArt from './ProductArt';
 import { IMAGES, serviceArt } from './content';
-import { formatSar, type Product, type Tier } from './types';
+import { formatSar, productHref, onProductLinkClick, type Product, type Tier } from './types';
 
 const durationLabel = (m: number) => (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهراً`);
 
@@ -73,12 +73,13 @@ const OfferBanner: React.FC<{
                     اطلب العرض الآن
                     <img src={IMAGES.arrowDark} alt="" aria-hidden="true" className="w-5 rotate-180" />
                   </button>
-                  <button
-                    onClick={() => onDetails(product)}
-                    className="px-5 py-3 rounded-xl border border-white/45 text-white text-base transition-colors duration-300 hover:bg-white/10"
+                  <a
+                    href={productHref(product)}
+                    onClick={(e) => onProductLinkClick(e, () => onDetails(product))}
+                    className="px-5 py-3 rounded-xl border border-white/45 text-white text-base text-center transition-colors duration-300 hover:bg-white/10"
                   >
                     تفاصيل الباقة
-                  </button>
+                  </a>
                 </div>
               </div>
             </div>
