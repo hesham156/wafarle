@@ -35,14 +35,12 @@
   }
 
   /* ===== خط العناوين =====
-     خط العناوين في تصميم Figma اسمه VEXA (خط تجاري مش موجود معانا كملف)،
-     فالبديل المجاني اللي التصميم نفسه حدده هو Reem Kufi — وهو نفس الخط اللي
-     كان ظاهر في كروت المتجر (شات جي بي تي / يوتيوب بريميوم / أدوبي).
-     الوزن 400 زي الكروت بالظبط، والعناوين بس هي اللي بتاخد الخط؛
-     النصوص العادية تفضل على IBM Plex Sans Arabic. */
+     VEXA بقى متاح كملف (Regular)، فالعناوين بتاخده الأول، وReem Kufi بديل
+     لو الجليف مش موجود (زي الحروف اللاتينية في «ChatGPT»).
+     الوزن 400 زي التصميم، عشان الملف مالوش أوزان تانية. */
   .display-headings :is(h1, h2, h3),
   :is(h1, h2, h3).font-display {
-    font-family: 'Reem Kufi', 'IBM Plex Sans Arabic', system-ui, Tahoma, sans-serif;
+    font-family: 'VEXA', 'Reem Kufi', 'IBM Plex Sans Arabic', system-ui, Tahoma, sans-serif;
     font-weight: 400;
   }
 
