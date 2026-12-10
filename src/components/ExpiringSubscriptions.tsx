@@ -25,7 +25,11 @@ const ExpiringSubscriptions: React.FC = () => {
   const [notificationResult, setNotificationResult] = useState<string | null>(null);
   const [expiryMessages, setExpiryMessages] = useState<Array<{ id: string; name: string; phone: string; text: string }>>([]);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>('all');
+  // الفلتر بييجي من الرابط (?filter=week) عشان شاشة «النهارده» تفتح على نفس القائمة
+  const [filter, setFilter] = useState<'all' | 'today' | 'tomorrow' | 'week'>(() => {
+    const q = new URLSearchParams(window.location.search).get('filter');
+    return (['today', 'tomorrow', 'week'].includes(q || '') ? q : 'all') as 'all' | 'today' | 'tomorrow' | 'week';
+  });
 
   // حساب الاشتراكات المنتهية قريباً
   const expiringSubscriptions = useMemo(() => {
