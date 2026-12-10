@@ -37,6 +37,7 @@ import PricingTiers from './components/PricingTiers';
 import Customers from './components/Customers';
 import Subscriptions from './components/Subscriptions';
 import Invoices from './components/Invoices';
+import Payments from './components/Payments';
 import PurchasesSales from './components/PurchasesSales';
 import ProfitLoss from './components/ProfitLoss';
 import ExpiringSubscriptions from './components/ExpiringSubscriptions';
@@ -259,6 +260,8 @@ const AppContent: React.FC = () => {
         return <SubscriptionRequests />;
       case 'invoices':
         return <Invoices />;
+      case 'payments':
+        return <Payments />;
       case 'purchases-sales':
         return <PurchasesSales />;
       case 'profit-loss':

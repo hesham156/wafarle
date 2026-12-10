@@ -18,7 +18,8 @@ import {
   Clock,
   KeyRound,
   Layers,
-  Landmark
+  Landmark,
+  Wallet
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -37,6 +38,7 @@ const menuSections: { title?: string; items: MenuItem[] }[] = [
       { id: 'subscriptions', label: 'الاشتراكات', icon: CreditCard },
       { id: 'expiring-subscriptions', label: 'تنتهي قريباً', icon: AlertTriangle },
       { id: 'invoices', label: 'الفواتير', icon: FileText },
+      { id: 'payments', label: 'المدفوعات', icon: Wallet },
     ],
   },
   {
