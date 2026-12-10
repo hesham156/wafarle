@@ -119,6 +119,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   const [showAll, setShowAll] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
+  // الشريط العلوي ثابت: شفاف أعلى الصفحة، وبخلفية مضغوطة بعد النزول
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 24);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [openProduct, setOpenProduct] = useState<Product | null>(null);
   const [openFaq, setOpenFaq] = useState(0);
   const { getItemsCount } = useCart();
@@ -203,6 +207,53 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
       goToPlans();
     }
   }, [loading, productId, section]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // القائمة تُغلق بـ Escape (ويعود التركيز لزرها) أو بالنقر خارجها
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [menuOpen]);
+
+  /**
+   * البحث: كان كل حرف ينقل الصفحة لقسم الاشتراكات (3500px لأسفل) والشريط العلوي غير ثابت،
+   * فيختفي مربع البحث بعد أول حرف ويكمل الزائر الكتابة دون أن يرى ما يكتب.
+   * الآن الانتقال للنتائج مرة واحدة عند أول حرف (أو Enter)، والشريط الثابت يُبقي المربع ظاهراً.
+   */
+  const showResults = useCallback(() => {
+    const el = document.getElementById('plans');
+    if (!el) return;
+    const top = el.getBoundingClientRect().top;
+    // النتائج ظاهرة بالفعل أعلى الشاشة: لا داعي للقفز
+    if (top < 80 || top > window.innerHeight * 0.4) scrollToId('plans');
+  }, []);
+  const onSearchChange = (value: string) => {
+    if (!query.trim() && value.trim()) showResults();
+    setQuery(value);
+  };
+  const onSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) showResults();
+  };
 
   // ارتفاع الصفحة يتغيّر بعد وصول المنتجات: أخبر حركة التمرير لتعيد حساب مواضعها
   useEffect(() => {
@@ -294,36 +345,82 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   return (
     <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-hidden display-headings" dir="rtl">
       {/* ===== الشريط العلوي ===== */}
-      <header className="absolute top-0 inset-x-0 z-30">
-        {/* القوس الفاتح أعلى الصفحة (Ellipse 469) */}
-        <div aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 -top-[160px] w-[115%] h-[280px] lg:h-[325px] rounded-[50%] bg-navy-800/90 border-b border-white/5" />
-        <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-4 lg:pt-7 flex items-center justify-between gap-3">
+      {/* ثابت أعلى الشاشة: البحث والقائمة متاحان من أي مكان في الصفحة (كان يختفي مع أول تمرير) */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-[background-color,box-shadow] duration-300 ${
+          scrolled ? 'bg-navy/90 backdrop-blur-md border-b border-white/10 shadow-[0_12px_32px_-20px_rgba(0,0,0,0.9)]' : ''
+        }`}
+      >
+        {/* القوس الفاتح أعلى الصفحة (Ellipse 469) — يختفي بعد النزول ويحل محله الشريط المضغوط */}
+        <div
+          aria-hidden="true"
+          className={`absolute left-1/2 -translate-x-1/2 -top-[160px] w-[115%] h-[280px] lg:h-[325px] rounded-[50%] bg-navy-800/90 border-b border-white/5 pointer-events-none transition-opacity duration-300 ${scrolled ? 'opacity-0' : ''}`}
+        />
+        <div
+          className={`relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 transition-[padding] duration-300 ${
+            scrolled ? 'py-2.5 lg:py-3' : 'pt-4 lg:pt-7'
+          }`}
+        >
           <div className="flex items-center gap-3 sm:gap-6">
-            <button
-              onClick={() => setMenuOpen((v) => !v)}
-              className="w-11 h-11 lg:w-[60px] lg:h-[59px] rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700"
-              aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
-              aria-expanded={menuOpen}
-            >
-              {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
+            {/* القائمة مثبتة تحت زرها مباشرة (كانت تُحاذي حافة الشاشة فتبتعد عنه على الشاشات العريضة) */}
+            <div ref={menuRef} className="relative">
+              <button
+                ref={menuButtonRef}
+                onClick={() => setMenuOpen((v) => !v)}
+                className={`w-11 h-11 rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700 transition-[width,height] duration-300 ${
+                  scrolled ? 'lg:w-12 lg:h-12' : 'lg:w-[60px] lg:h-[59px]'
+                }`}
+                aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+                aria-expanded={menuOpen}
+                aria-controls="site-menu"
+              >
+                {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
+              {menuOpen && (
+                <nav
+                  id="site-menu"
+                  className="absolute right-0 top-full mt-3 w-[min(18rem,calc(100vw-2rem))] rounded-2xl bg-navy-800/95 backdrop-blur-md border border-white/15 p-2 shadow-2xl origin-top-right animate-[menu-in_160ms_ease-out]"
+                  aria-label="أقسام الصفحة"
+                >
+                  {navLinks.map((l) => (
+                    <button key={l.id} onClick={() => { setMenuOpen(false); scrollToId(l.id); }} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 focus-visible:bg-white/5 text-lg">
+                      {l.label}
+                    </button>
+                  ))}
+                  <hr className="border-white/10 my-1" />
+                  <button onClick={() => navigate('/login')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 focus-visible:bg-white/5 text-lg">تسجيل الدخول</button>
+                  <button onClick={() => navigate('/signup')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 focus-visible:bg-white/5 text-lg text-mint">إنشاء حساب</button>
+                </nav>
+              )}
+            </div>
             <a href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label="وفرلي — الرئيسية">
               <Logo />
             </a>
           </div>
 
           {/* البحث (سطح المكتب) */}
-          <label className="hidden lg:flex relative items-center w-[540px] max-w-[36vw] h-[65px] rounded-[11px] bg-navy-800 border border-white/50">
-            <span className="sr-only">ابحث عن الاشتراك</span>
+          <form
+            role="search"
+            onSubmit={onSearchSubmit}
+            className={`hidden lg:flex relative items-center w-[540px] max-w-[36vw] rounded-[11px] bg-navy-800 border border-white/50 focus-within:border-mint transition-[height,border-color] duration-300 ${
+              scrolled ? 'h-12' : 'h-[65px]'
+            }`}
+          >
+            <label htmlFor="site-search" className="sr-only">ابحث عن الاشتراك</label>
             <input
+              id="site-search"
               value={query}
-              onChange={(e) => { setQuery(e.target.value); if (e.target.value) scrollToId('plans'); }}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder="ابحث عن الاشتراك"
-              className="w-full h-full bg-transparent px-6 text-[22px] text-white placeholder:text-white/60 outline-none"
+              className={`w-full h-full bg-transparent pr-6 pl-14 text-white placeholder:text-white/60 outline-none transition-[font-size] duration-300 ${scrolled ? 'text-lg' : 'text-[22px]'}`}
               type="search"
+              enterKeyHint="search"
+              autoComplete="off"
             />
-            <img src={IMAGES.search} alt="" aria-hidden="true" className="absolute left-5 w-5 h-5" />
-          </label>
+            <button type="submit" className="absolute left-2 w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5" aria-label="عرض نتائج البحث">
+              <img src={IMAGES.search} alt="" aria-hidden="true" className="w-5 h-5" />
+            </button>
+          </form>
 
           <div className="flex items-center gap-1 sm:gap-2">
             <button onClick={() => { setMobileSearch((v) => !v); setTimeout(() => searchRef.current?.focus(), 50); }} className="lg:hidden w-11 h-11 flex items-center justify-center text-white" aria-label="بحث">
@@ -349,30 +446,19 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </div>
 
         {mobileSearch && (
-          <div className="relative lg:hidden px-4 mt-3">
+          <form role="search" onSubmit={onSearchSubmit} className="relative lg:hidden px-4 pt-1 pb-3">
             <input
               ref={searchRef}
               value={query}
-              onChange={(e) => { setQuery(e.target.value); if (e.target.value) scrollToId('plans'); }}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder="ابحث عن الاشتراك"
               aria-label="ابحث عن الاشتراك"
-              className="w-full h-12 rounded-xl bg-navy-800 border border-white/50 px-4 text-white placeholder:text-white/60 outline-none"
+              className="w-full h-12 rounded-xl bg-navy-800 border border-white/50 focus:border-mint px-4 text-white placeholder:text-white/60 outline-none"
               type="search"
+              enterKeyHint="search"
+              autoComplete="off"
             />
-          </div>
-        )}
-
-        {menuOpen && (
-          <nav className="relative mx-4 sm:mx-6 mt-3 max-w-xs rounded-2xl bg-navy-800 border border-white/15 p-2 shadow-2xl" aria-label="أقسام الصفحة">
-            {navLinks.map((l) => (
-              <button key={l.id} onClick={() => { setMenuOpen(false); scrollToId(l.id); }} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-lg">
-                {l.label}
-              </button>
-            ))}
-            <hr className="border-white/10 my-1" />
-            <button onClick={() => navigate('/login')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-lg">تسجيل الدخول</button>
-            <button onClick={() => navigate('/signup')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 text-lg text-mint">إنشاء حساب</button>
-          </nav>
+          </form>
         )}
       </header>
 

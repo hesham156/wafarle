@@ -185,6 +185,15 @@
   animation: modal-in 0.22s ease-out both;
 }
 
+/* ظهور قائمة الشريط العلوي تحت زرها */
+@keyframes menu-in {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #site-menu { animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal,
   .reveal-zoom {
