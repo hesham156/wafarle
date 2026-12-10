@@ -103,3 +103,22 @@ export function extractCapture(order) {
 export function approvalUrl(order) {
   return order?.links?.find((l) => l.rel === 'payer-action' || l.rel === 'approve')?.href || null;
 }
+
+/**
+ * التحقق من توقيع Webhook عبر PayPal نفسه (مش HMAC محلي): بنبعت الهيدرز والحدث
+ * والـWebhook ID على /v1/notifications/verify-webhook-signature، والرد SUCCESS يعني موثوق.
+ */
+export async function verifyWebhookSignature(headers, event, webhookId) {
+  const need = ['paypal-auth-algo', 'paypal-cert-url', 'paypal-transmission-id', 'paypal-transmission-sig', 'paypal-transmission-time'];
+  if (!webhookId || !event || need.some((h) => !headers?.[h])) return false;
+  const r = await call('POST', '/v1/notifications/verify-webhook-signature', {
+    auth_algo: headers['paypal-auth-algo'],
+    cert_url: headers['paypal-cert-url'],
+    transmission_id: headers['paypal-transmission-id'],
+    transmission_sig: headers['paypal-transmission-sig'],
+    transmission_time: headers['paypal-transmission-time'],
+    webhook_id: webhookId,
+    webhook_event: event,
+  });
+  return r?.verification_status === 'SUCCESS';
+}

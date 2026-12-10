@@ -61,7 +61,11 @@
 - أي اختلاف في المبلغ/العملة → الطلب يصبح `review` ولا يُفعَّل شيء. راجعها من جدول `payment_orders`.
 - التكرار والطلبات المتزامنة آمنة (قفل على الصف + idempotency).
 - العميل لم يعد يستطيع إنشاء اشتراكات/فواتير أو تعديلها عبر `/api/rest`.
-- **غير مُنفَّذ بعد:** Webhook من PayPal. إن أغلق العميل المتصفح بعد الموافقة وقبل الـ capture يبقى الطلب `created`.
+- **Webhook من PayPal:** `POST /api/payments/webhook` — يغطي حالة ما يرجعش المتصفح (العميل قفل الصفحة بعد الموافقة).
+  - الأحداث: `PAYMENT.CAPTURE.COMPLETED` (بينفذ نفس `capturePayment` بتاع الـ return)، و`PAYMENT.CAPTURE.DENIED` (يعلّم الطلب فاشل)، و`PAYMENT.CAPTURE.PENDING` (يسجل إنها معلّقة).
+  - التوقيع بيتحقق عند PayPal (`/v1/notifications/verify-webhook-signature`) بالـ`PAYPAL_WEBHOOK_ID`؛ بدونه المسار يرد 503.
+  - idempotent: `capturePayment` بيرجع «already» لو الدفعة متعالجة، فتسليم الحدث أكثر من مرة مش مؤذي.
+  - الاسترداد والنزاعات (refund/dispute) لسه مش متسجلين في المتجر.
 
 ## رموز التحقق عند التسجيل (OTP)
 
