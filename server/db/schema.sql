@@ -50,6 +50,8 @@ CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
 CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);
 -- أرشفة بدل حذف: حذف العميل كان بيمسح فواتيره واشتراكاته معاه (ON DELETE CASCADE)
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS archived_at timestamptz;
+-- ملاحظات داخلية عن العميل (تظهر في ملف العميل بس، مش للعميل)
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS notes text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_customers_archived ON customers(archived_at) WHERE archived_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS products (
