@@ -13,6 +13,18 @@
  * الأوزان: Plex 400-700 للنصوص (كلها مستخدمة)، Reem Kufi 400 للعناوين، Wendy One للأرقام.
  */
 
+/* VEXA — خط التصميم الأصلي (ملف المستخدم، Regular فقط).
+ * عربي فقط: مفيش فيه حروف لاتينية ولا أرقام لاتينية، فبنحدد unicode-range عربي
+ * عشان أي نص لاتيني أو رقم (ChatGPT / 13 ر.س) يروح تلقائيًا لـ IBM Plex. */
+@font-face {
+  font-family: 'VEXA';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./assets/fonts/VEXA-Regular.ttf') format('truetype');
+  unicode-range: U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC;
+}
+
 /* ibm-plex-sans-arabic-arabic-400-normal */
 @font-face {
   font-family: 'IBM Plex Sans Arabic';

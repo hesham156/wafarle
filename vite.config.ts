@@ -17,6 +17,10 @@ const CRITICAL_FONTS = [
   /reem-kufi-arabic-400-normal-[\w-]+\.woff2$/,
 ];
 
+// VEXA (ملف المستخدم، TTF) بيتحمّل مسبقاً كمان، لكنه مش شرط: لو الاسم اتغير
+// في بناء جديد بنكمل بتحذير بدل ما البناء يفشل.
+const OPTIONAL_FONTS = [/VEXA-Regular-[\w-]+\.ttf$/];
+
 function preloadCriticalFonts(): Plugin {
   return {
     name: 'preload-critical-fonts',
@@ -24,14 +28,22 @@ function preloadCriticalFonts(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(_html, ctx) {
-        const files = Object.keys(ctx.bundle || {}).filter((f) => CRITICAL_FONTS.some((re) => re.test(f)));
-        if (files.length !== CRITICAL_FONTS.length) {
+        const keys = Object.keys(ctx.bundle || {});
+        const critical = keys.filter((f) => CRITICAL_FONTS.some((re) => re.test(f)));
+        if (critical.length !== CRITICAL_FONTS.length) {
           // اسم ملف تغيّر في نسخة جديدة من الحزمة: البناء يكمل، لكن بتحذير واضح
-          this.warn?.(`preload-critical-fonts: وُجد ${files.length} من ${CRITICAL_FONTS.length} خطوط حرجة`);
+          console.warn(`preload-critical-fonts: وُجد ${critical.length} من ${CRITICAL_FONTS.length} خطوط حرجة`);
         }
-        return files.map((f) => ({
+        const optional = keys.filter((f) => OPTIONAL_FONTS.some((re) => re.test(f)));
+        return [...critical, ...optional].map((f) => ({
           tag: 'link',
-          attrs: { rel: 'preload', href: `/${f}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+          attrs: {
+            rel: 'preload',
+            href: `/${f}`,
+            as: 'font',
+            type: f.endsWith('.ttf') ? 'font/ttf' : 'font/woff2',
+            crossorigin: '',
+          },
           injectTo: 'head-prepend' as const,
         }));
       },

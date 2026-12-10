@@ -37,9 +37,9 @@ export default {
         mint: { DEFAULT: '#38DFAE', 500: '#1DC292', 600: '#11B57C' },
       },
       fontFamily: {
-        sans: ['"IBM Plex Sans Arabic"', 'system-ui', '-apple-system', '"Segoe UI"', 'Tahoma', 'sans-serif'],
-        // خط العناوين في التصميم VEXA (مش متاح كملف)، وبديله المعتمد Reem Kufi.
-        display: ['"Reem Kufi"', '"IBM Plex Sans Arabic"', 'system-ui', 'Tahoma', 'sans-serif'],
+        // VEXA هو خط التصميم الأصلي (ملف المستخدم). عربي بس، فالباقي بيروح للبدائل.
+        sans: ['VEXA', '"IBM Plex Sans Arabic"', 'system-ui', '-apple-system', '"Segoe UI"', 'Tahoma', 'sans-serif'],
+        display: ['VEXA', '"Reem Kufi"', '"IBM Plex Sans Arabic"', 'system-ui', 'Tahoma', 'sans-serif'],
         alexandria: ['Alexandria', '"IBM Plex Sans Arabic"', 'sans-serif'],
         numbers: ['"Wendy One"', 'sans-serif'],
       },
