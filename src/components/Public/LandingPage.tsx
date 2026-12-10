@@ -771,15 +771,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
         {/* ===== هل أنت مستعد للبدء؟ ===== */}
         <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-32 pb-20">
-          <div className="hover-lift relative rounded-[24px] bg-mint text-navy px-6 sm:px-12 py-8 lg:py-10 flex flex-col lg:flex-row items-center gap-6 shadow-[0_24px_60px_-34px_rgba(56,223,174,0.6)]">
-            <div className="flex-1 text-center lg:text-right">
-              <h2 className="text-3xl lg:text-[44px] leading-[1.5]">هل أنت مستعد للبدء؟</h2>
-              <p className="text-base lg:text-xl font-sans">اختر اشتراكك المفضل واستمتع بمزيد من الفوائد اليوم.</p>
+          <div className="hover-lift relative rounded-[24px] bg-mint text-navy px-6 sm:px-10 lg:px-12 py-8 lg:py-10 flex flex-col lg:flex-row items-center gap-6 shadow-[0_24px_60px_-34px_rgba(56,223,174,0.6)]">
+            {/* النص بياخد المساحة الأول، والشعارات بتصغر معاه، فالعمود ما بيتزنقش */}
+            <div className="w-full min-w-0 flex-1 text-center lg:text-right">
+              <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.45] break-words">هل أنت مستعد للبدء؟</h2>
+              <p className="mt-1 text-base lg:text-xl font-sans">اختر اشتراكك المفضل واستمتع بمزيد من الفوائد اليوم.</p>
             </div>
             {featured.length > 0 && (
-              <div className="flex items-center gap-3 lg:-my-16" aria-hidden="true">
-                {featured.map((f, i) => (
-                  <img key={f.product.id} src={f.art.icon} alt="" loading="lazy" className={`w-16 sm:w-20 lg:w-28 drop-shadow-xl ${i % 2 ? 'lg:-translate-y-6' : 'lg:translate-y-4'}`} />
+              <div className="flex shrink-0 items-center justify-center gap-2 sm:gap-3 lg:-my-16" aria-hidden="true">
+                {featured.slice(0, 4).map((f, i) => (
+                  <img key={f.product.id} src={f.art.icon} alt="" loading="lazy" className={`w-14 sm:w-20 lg:w-24 drop-shadow-xl ${i % 2 ? 'lg:-translate-y-6' : 'lg:translate-y-4'}`} />
                 ))}
               </div>
             )}
