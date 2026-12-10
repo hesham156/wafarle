@@ -199,8 +199,21 @@ function headTags(page, base) {
     tags.push('<meta property="product:price:currency" content="SAR" />');
   }
   for (const block of page.jsonLd || []) tags.push(jsonLdScript(block));
+  if (page.preloadHero) tags.unshift(HERO_PRELOAD);
   return tags.join('\n    ');
 }
+
+/**
+ * صورة الهيرو تُرسم داخل React، فبدون هذا لا يطلبها المتصفح إلا بعد تحميل JavaScript
+ * وتنفيذه (~5 ثوانٍ على شبكة جوال). preload بنفس srcset/sizes يجعل المتصفح يختار الحجم
+ * المناسب لشاشته ويبدأ تحميله مع أول HTML. يُضاف فقط للصفحات التي تعرض الهيرو
+ * (الرئيسية وصفحات المنتجات)، حتى لا تحمّل لوحة الإدارة أو الدخول صورة لا تعرضها.
+ * نفس HERO_SRCSET وHERO_SIZES في src/components/Public/landing/content.ts.
+ */
+const HERO_PRELOAD =
+  '<link rel="preload" as="image" href="/landing/hero-bg.webp" fetchpriority="high"' +
+  ' imagesrcset="/landing/hero-bg-828.webp 828w, /landing/hero-bg-1280.webp 1280w, /landing/hero-bg.webp 2290w"' +
+  ' imagesizes="(min-width: 1024px) 2290px, 100vw" />';
 
 /** يستبدل عنوان الصفحة ووصفها وموضع الحقن في قالب index.html */
 function render(template, page, base) {
@@ -407,6 +420,8 @@ function productPage(product, tiers, base, reviews) {
     price: lowest,
     jsonLd,
     noscript: productNoscript(product, tiers, base, reviews),
+    // صفحة المنتج = الرئيسية خلف نافذة المنتج، فالهيرو ظاهر
+    preloadHero: true,
   };
 }
 
@@ -543,6 +558,8 @@ export function createSpaHandler(distDir) {
           ...extra,
           jsonLd: [organizationLd(base), websiteLd(base), ...(extra.jsonLd || [])],
           noscript: productsNoscript(await listedProducts(), base),
+          // الهيرو في الرئيسية فقط (/services و/store تعرض صفحة المتجر بلا هيرو)
+          preloadHero: raw === '/',
         });
       }
 

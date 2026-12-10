@@ -5,6 +5,15 @@
 
 const img = (name: string) => `/landing/${name}`;
 
+/**
+ * صورة الهيرو بأحجام متعددة: كان الجوال يحمّل 2290px (68KB) ليعرضها بعرض 390px.
+ * 828 لجوال 2x، و1280 لجوال 3x والتابلت، و2290 لسطح المكتب (lg يعرضها بعرض 2290px ثابت).
+ * نفس القيم في server/seo.js (HERO_PRELOAD) لأن الخادم يضيف preload لها — أي تعديل هنا يقابله تعديل هناك.
+ * النسخ المصغّرة تُولَّد من scripts/optimize-landing-images.mjs.
+ */
+export const HERO_SRCSET = `${img('hero-bg-828.webp')} 828w, ${img('hero-bg-1280.webp')} 1280w, ${img('hero-bg.webp')} 2290w`;
+export const HERO_SIZES = '(min-width: 1024px) 2290px, 100vw';
+
 export const IMAGES = {
   heroBg: img('hero-bg.webp'),
   heroBullet1: img('hero-bullet-1.svg'),
