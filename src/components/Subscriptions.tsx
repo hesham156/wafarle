@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
 import { Plus, Search, Calendar, DollarSign, User, AlertCircle, Loader2, Edit, Trash2, Percent, Package, Eye, Download } from 'lucide-react';
-import { useSubscriptions, useCustomers, useProducts, usePurchases, useInvoices } from '../hooks/useSupabase';
-import { supabase } from '../lib/supabase';
+import { useSubscriptions, useCustomers, useProducts, usePurchases } from '../hooks/useSupabase';
+import { supabase, apiRequest } from '../lib/supabase';
 import { Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
 import { addMonths, toISODate } from '../lib/dates';
 import { ltr } from '../lib/contact';
 
 const Subscriptions: React.FC = () => {
-  const { subscriptions, loading, error, addSubscription, updateSubscription, deleteSubscription } = useSubscriptions();
+  const { subscriptions, loading, error, updateSubscription, deleteSubscription, refetch: refetchSubscriptions } = useSubscriptions();
   const { customers } = useCustomers();
   const { products, fetchProducts } = useProducts();
   const { purchases, refetch: refetchPurchases } = usePurchases();
-  const { addInvoice } = useInvoices();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -166,31 +165,91 @@ const Subscriptions: React.FC = () => {
       custom_price: formData.custom_price > 0 ? formData.custom_price : null
     };
 
-    let result;
+    let success = false;
+
     if (editingSubscription) {
-      result = await updateSubscription(editingSubscription.id, subscriptionData);
+      const result = await updateSubscription(editingSubscription.id, subscriptionData);
+      success = result.success;
+      if (!success && result.error) toast.auto(result.error);
     } else {
-      result = await addSubscription(subscriptionData);
-      
-      // إنشاء فاتورة تلقائياً إذا كان الخيار مفعل
-      if (result.success && autoGenerateInvoice && result.data) {
-        const invoiceData = {
+      // فحص قبل التفعيل على السيرفر: مقاعد (منع)، اشتراك قائم لنفس المنتج (تأكيد)،
+      // وفاتورة مدفوعة مش مربوطة (تأكيد). القاعدة نفسها اللي مسار الدفع بيستخدمها.
+      let check: {
+        seats?: { ok: boolean; message: string | null };
+        duplicate?: { status: string; end_date: string; tier_name: string } | null;
+        paid_invoice?: { amount: string; paid_date: string | null } | null;
+      } | null = null;
+      try {
+        const qs = new URLSearchParams({
           customer_id: formData.customer_id,
-          total_amount: finalPrice,
-          due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 يوم من الآن
-          invoice_items: [{
-            subscription_id: result.data.id,
-            amount: finalPrice,
-            description: `${selectedProduct.name} - ${formData.duration_months} شهر`
-          }]
-        };
-        
-        await addInvoice(invoiceData);
+          pricing_tier_id: pricingTierId,
+          final_price: String(finalPrice),
+        });
+        check = await apiRequest(`/admin/activation/check?${qs.toString()}`);
+      } catch {
+        // لو الفحص نفسه فشل، التفعيل على السيرفر هيفحص المقاعد والتكرار تاني
+      }
+
+      if (check?.seats && check.seats.ok === false) {
+        toast.auto(check.seats.message || 'مفيش مقاعد متاحة لهذا المنتج');
+        return;
+      }
+
+      let confirmDuplicate = false;
+      if (check?.duplicate) {
+        const ok = await confirmDialog({
+          message:
+            `العميل عنده اشتراك ${check.duplicate.status === 'active' ? 'نشط' : 'معلّق'} على نفس المنتج ` +
+            `بينتهي في ${check.duplicate.end_date}.\nتحب تضيف اشتراكاً تانياً على نفس المنتج؟`,
+        });
+        if (!ok) return;
+        confirmDuplicate = true;
+      }
+
+      if (check?.paid_invoice) {
+        const ok = await confirmDialog({
+          message:
+            `فيه فاتورة مدفوعة للعميل بمبلغ ${check.paid_invoice.amount} ريال` +
+            `${check.paid_invoice.paid_date ? ` بتاريخ ${check.paid_invoice.paid_date}` : ''} ` +
+            'ولسه مش مربوطة بأي اشتراك.\nممكن يكون التفعيل حصل بالفعل — تحب تكمل؟',
+        });
+        if (!ok) return;
+      }
+
+      try {
+        const res = await apiRequest<{ subscription_id: string; invoice_id: string | null }>(
+          '/admin/subscriptions/activate',
+          {
+            customer_id: formData.customer_id,
+            pricing_tier_id: pricingTierId,
+            purchase_id: formData.purchase_id || null,
+            start_date: formData.start_date,
+            duration_months: formData.duration_months,
+            discount_percentage: formData.discount_percentage,
+            final_price: finalPrice,
+            custom_price: formData.custom_price > 0 ? formData.custom_price : null,
+            // مع فاتورة: الاشتراك بيفضل معلّق لحد ما الفاتورة تتدفع (trigger على الفواتير).
+            status: autoGenerateInvoice ? 'pending_payment' : 'active',
+            confirm_duplicate: confirmDuplicate,
+            invoice: autoGenerateInvoice
+              ? {
+                  total_amount: finalPrice,
+                  due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                  description: `${selectedProduct.name} - ${formData.duration_months} شهر`,
+                }
+              : null,
+          },
+        );
+        success = true;
+        toast.auto(res.invoice_id ? 'تم تفعيل الاشتراك وإنشاء الفاتورة' : 'تم تفعيل الاشتراك');
+      } catch (e) {
+        toast.auto(e instanceof Error ? e.message : 'تعذر تفعيل الاشتراك');
       }
     }
 
-    if (result.success) {
+    if (success) {
       // تحديث البيانات في الواجهة
+      await refetchSubscriptions();
       await fetchProducts();
       await refetchPurchases();
       
