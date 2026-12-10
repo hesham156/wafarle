@@ -13,6 +13,7 @@ import {
   Clock
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import SiteFooter from '../Public/SiteFooter';
 import { useCart } from '../../hooks/useCart';
 import { hasContact } from '../../lib/contact';
 import SupportContact from '../ui/SupportContact';
@@ -271,6 +272,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
         {/* Page content */}
         <main className="flex-1 overflow-auto app-container py-4 sm:py-6">
           {children}
+          <SiteFooter />
         </main>
       </div>
     </div>

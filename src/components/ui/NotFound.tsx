@@ -1,5 +1,6 @@
 import React from 'react';
 import { Home, Search } from 'lucide-react';
+import SiteFooter from '../Public/SiteFooter';
 
 /** صفحة «غير موجودة» — نسخة داكنة للزوار، وفاتحة داخل لوحات العميل والإدارة */
 const NotFound: React.FC<{ variant?: 'dark' | 'light'; onHome: () => void; homeLabel?: string }> = ({
@@ -7,7 +8,8 @@ const NotFound: React.FC<{ variant?: 'dark' | 'light'; onHome: () => void; homeL
 }) => {
   const dark = variant === 'dark';
   return (
-    <div className={`${dark ? 'min-h-screen bg-navy text-white font-display' : 'py-16 text-white'} flex items-center justify-center px-4`} dir="rtl">
+    <div className={dark ? 'min-h-screen bg-navy text-white font-display flex flex-col' : 'py-16 text-white'} dir="rtl">
+      <div className={`${dark ? 'flex-1' : ''} flex items-center justify-center px-4`}>
       <div className="text-center max-w-md">
         <p className={`text-7xl sm:text-8xl font-bold ${dark ? 'text-mint' : 'text-mint'}`} aria-hidden="true">404</p>
         <h1 className="mt-4 text-2xl sm:text-3xl font-bold">الصفحة غير موجودة</h1>
@@ -28,6 +30,8 @@ const NotFound: React.FC<{ variant?: 'dark' | 'light'; onHome: () => void; homeL
           )}
         </div>
       </div>
+      </div>
+      {dark && <SiteFooter />}
     </div>
   );
 };

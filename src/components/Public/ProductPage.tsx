@@ -5,6 +5,7 @@ import { applySeo, productSeo } from '../../lib/seo';
 import { cartActions, useCart } from '../../hooks/useCart';
 import { navigate } from './LandingPage';
 import SiteHeader from './SiteHeader';
+import SiteFooter from './SiteFooter';
 import ProductArt from './landing/ProductArt';
 import { categoryNames } from './landing/content';
 import { formatSar, productHref, priceSummary, type Product, type Tier } from './landing/types';
@@ -279,6 +280,8 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
           </section>
         )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { User, ArrowRight } from 'lucide-react';
 import CustomerLoginForm from './CustomerLoginForm';
 import CustomerSignUpForm from './CustomerSignUpForm';
 import SiteHeader from '../Public/SiteHeader';
+import SiteFooter from '../Public/SiteFooter';
 import { navigate } from '../Public/LandingPage';
 import { useCart } from '../../hooks/useCart';
 
@@ -102,6 +103,8 @@ const CustomerAuthPage: React.FC<CustomerAuthPageProps> = ({ initialMode = 'logi
           </div>
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 };

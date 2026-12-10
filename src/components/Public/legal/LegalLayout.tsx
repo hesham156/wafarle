@@ -1,6 +1,7 @@
 import React from 'react';
 import SiteHeader from '../SiteHeader';
 import { navigate } from '../LandingPage';
+import SiteFooter from '../SiteFooter';
 
 /** صفحات المعلومات العامة: نفس الشريط العلوي ونفس إطار القراءة */
 export const LEGAL_LINKS = [
@@ -38,12 +39,9 @@ const LegalLayout: React.FC<{
 
       <div className="mt-8 space-y-8 text-sm sm:text-[15px] leading-relaxed text-white/80">{children}</div>
 
-      <div className="mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t border-white/10 pt-6 text-xs text-white/55">
-        <button onClick={() => navigate('/')} className="hover:text-mint">الرئيسية</button>
-        <button onClick={() => navigate('/services')} className="hover:text-mint">الاشتراكات</button>
-        <span>© {new Date().getFullYear()} وفرلي. جميع الحقوق محفوظة</span>
-      </div>
     </main>
+
+    <SiteFooter />
   </div>
 );
 
