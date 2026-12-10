@@ -95,6 +95,13 @@ const SERVICE_ART: ServiceArt[] = [
     icon: img('featured-shahid.webp'),
   },
   {
+    key: 'microsoft365',
+    title: 'مايكروسوفت 365',
+    text: 'تطبيقات أوفيس والسحابة على أجهزتك.',
+    match: /microsoft|مايكروسوفت|اوفيس|أوفيس|office|365/i,
+    icon: img('featured-microsoft365.webp'),
+  },
+  {
     key: 'youtube',
     title: 'يوتيوب بريميوم',
     text: 'استمتع بتجربة مشاهدة مميزة واكتشف تفاصيل الباقة المناسبة لك.',
