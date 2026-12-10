@@ -20,6 +20,7 @@ import { registerTodayRoutes } from './today.js';
 import { registerSearchRoutes } from './search.js';
 import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerActivationRoutes } from './activation.js';
+import { registerAlertRoutes } from './alerts.js';
 import { registerBulkRoutes } from './bulk.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { precompressed } from './precompressed.js';
@@ -148,6 +149,8 @@ registerSearchRoutes(app);
 registerOutreachRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerReviewRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerActivationRoutes(app, requireAdmin);
+// تنبيهات إدارية حرجة (دفعة محتاجة مراجعة / فاتورة متأخرة)
+registerAlertRoutes(app);
 // عمليات جماعية: تفعيل عدة اشتراكات مرة واحدة
 registerBulkRoutes(app);
 // ملف العميل: قراءة شاملة للعميل + حفظ الملاحظات الداخلية

@@ -39,6 +39,10 @@ export const config = {
   // CSP: 'report-only' (افتراضي، آمن للتجربة) | 'enforce' | 'off'
   cspMode: process.env.CSP_MODE || 'report-only',
   resendApiKey: process.env.RESEND_API_KEY || '',
+  // WhatsApp Cloud API (Meta) — يحتاج WHATSAPP_TOKEN وWHATSAPP_PHONE_NUMBER_ID من حساب
+  // WhatsApp Business. من غيرهم التنبيهات بتتسجل في اللوحة وبتوصل بالبريد بس.
+  whatsappToken: process.env.WHATSAPP_TOKEN || '',
+  whatsappPhoneId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
   emailFrom: process.env.EMAIL_FROM || 'wafarle <team@wafarle.com>',
   // رابط الواجهة (لروابط العودة من PayPal)
   appUrl: (process.env.APP_URL || (publicDomain ? `https://${publicDomain}` : 'http://localhost:5173')).replace(/\/$/, ''),
