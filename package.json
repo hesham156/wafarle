@@ -16,6 +16,9 @@
     "delete-user": "node server/scripts/delete-user.js"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/reem-kufi": "^5.3.1",
+    "@fontsource/wendy-one": "^5.3.1",
     "@paypal/paypal-js": "^8.2.0",
     "@paypal/react-paypal-js": "^8.9.1",
     "bcryptjs": "^2.4.3",
