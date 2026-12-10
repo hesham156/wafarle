@@ -39,7 +39,9 @@ export function siteBase(req) {
     process.env.SITE_URL,
     config.appUrl,
     process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '',
-    req ? `${req.protocol}://${req.get('host')}` : '',
+    // ترويسة Host يتحكم بها الزائر: في الإنتاج لا نبني منها روابط canonical/og
+    // (لو خزّن CDN الصفحة لظهر الرابط المزوَّر لكل الزوار). للتطوير المحلي فقط.
+    req && !config.isProd ? `${req.protocol}://${req.get('host')}` : '',
     'https://wafarly.store',
   ];
   for (const candidate of candidates) {

@@ -173,6 +173,14 @@ app.use('/assets', express.static(path.join(distDir, 'assets'), { immutable: tru
 app.use((err, _req, res, _next) => {
   // ملف assets غير موجود (serve-static يرسل 404 مع code مثل ENOENT)
   if ((err.status ?? err.statusCode) === 404 && !(err instanceof ApiError)) return res.status(404).end();
+  // أخطاء body-parser (JSON تالف / جسم أكبر من الحد): خطأ من العميل، لا 500 في السجل
+  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+    const s = err.type === 'entity.too.large' ? 413 : 400;
+    return res.status(s).json({
+      data: null, count: null, status: s,
+      error: { message: s === 413 ? 'حجم الطلب كبير جداً' : 'جسم الطلب ليس JSON صالحاً', code: null, details: null, hint: null },
+    });
+  }
   const isPg = typeof err.code === 'string' && /^[0-9A-Z]{5}$/.test(err.code) && !(err instanceof ApiError);
   const status = err instanceof ApiError ? err.status : isPg ? (err.code === '23505' ? 409 : 400) : 500;
   if (status === 500 || isPg) console.error(err);
