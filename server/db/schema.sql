@@ -261,6 +261,26 @@ CREATE TABLE IF NOT EXISTS subscription_requests (
 CREATE INDEX IF NOT EXISTS idx_subscription_requests_customer_id ON subscription_requests(customer_id);
 CREATE INDEX IF NOT EXISTS idx_subscription_requests_status ON subscription_requests(status);
 
+-- تنبيهات إدارية حرجة (دفعة محتاجة مراجعة / فاتورة متأخرة): بتتسجل هنا وبتتحاول
+-- توصل للمدير على القناة المضبوطة، وكل محاولة تسليم بتتسجل نتيجتها.
+CREATE TABLE IF NOT EXISTS admin_alerts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind text NOT NULL,
+  ref_id uuid,
+  title text NOT NULL DEFAULT '',
+  body text NOT NULL DEFAULT '',
+  link text,
+  amount_sar numeric(12,2),
+  delivery_channel text,
+  delivery_status text NOT NULL DEFAULT 'pending',
+  delivery_error text,
+  delivered_at timestamptz,
+  read_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_alerts_open_ref ON admin_alerts(kind, ref_id) WHERE delivered_at IS NULL AND ref_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_admin_alerts_created ON admin_alerts(created_at DESC);
+
 CREATE TABLE IF NOT EXISTS notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid REFERENCES auth_users(id) ON DELETE CASCADE,

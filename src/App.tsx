@@ -39,6 +39,7 @@ import Subscriptions from './components/Subscriptions';
 import Invoices from './components/Invoices';
 import Payments from './components/Payments';
 import Today from './components/Today';
+import AdminAlerts from './components/AdminAlerts';
 import PurchasesSales from './components/PurchasesSales';
 import ProfitLoss from './components/ProfitLoss';
 import ExpiringSubscriptions from './components/ExpiringSubscriptions';
@@ -248,6 +249,8 @@ const AppContent: React.FC = () => {
     switch (currentPage) {
       case 'today':
         return <Today />;
+      case 'alerts':
+        return <AdminAlerts />;
       case 'dashboard':
         return <Dashboard />;
       case 'products':

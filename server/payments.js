@@ -15,6 +15,7 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { ownCustomer } from './policies.js';
 import { pickPurchaseFor } from './accounting.js';
+import { alertPaymentReview } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
 
 const MAX_LINES = 50;
@@ -231,6 +232,7 @@ export async function capturePayment(paypalOrderId) {
           "UPDATE payment_orders SET status = 'review', failure_reason = $1 WHERE id = $2",
           ['الفاتورة مدفوعة مسبقاً عبر رابط آخر — يُراجع للاسترداد', po.id]);
         await client.query('COMMIT');
+        alertPaymentReview(po.id, { amountSar: po.amount_sar, reason: 'الفاتورة مدفوعة مسبقاً عبر رابط آخر' });
         throw new HttpError(409, 'الفاتورة مدفوعة مسبقاً، تواصل مع الدعم');
       }
     }
@@ -255,6 +257,7 @@ export async function capturePayment(paypalOrderId) {
         "UPDATE payment_orders SET status = 'review', failure_reason = $1, paypal_capture_id = $2 WHERE id = $3",
         [problems.join('; '), capture?.id || null, po.id]);
       await client.query('COMMIT');
+      alertPaymentReview(po.id, { amountSar: po.amount_sar, reason: problems.join('; ').slice(0, 160) });
       console.error(`⚠️ payment ${po.id} needs review: ${problems.join('; ')}`);
       throw new HttpError(402, 'تعذر تأكيد الدفع، تم تحويل الطلب للمراجعة. تواصل مع الدعم');
     }
@@ -270,6 +273,7 @@ export async function capturePayment(paypalOrderId) {
           "UPDATE payment_orders SET status = 'review', failure_reason = $1, paypal_capture_id = $2 WHERE id = $3",
           ['الفاتورة مدفوعة مسبقاً — يُراجع للاسترداد', capture?.id || null, po.id]);
         await client.query('COMMIT');
+        alertPaymentReview(po.id, { amountSar: po.amount_sar, reason: 'الفاتورة مدفوعة مسبقاً' });
         throw new HttpError(409, 'الفاتورة مدفوعة مسبقاً، تواصل مع الدعم');
       }
     } else {

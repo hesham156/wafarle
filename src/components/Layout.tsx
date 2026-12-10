@@ -30,7 +30,7 @@ type MenuItem = { id: string; label: string; icon: React.ComponentType<{ classNa
 
 // القائمة مقسمة حسب طبيعة العمل
 const menuSections: { title?: string; items: MenuItem[] }[] = [
-  { items: [{ id: 'today', label: 'النهارده', icon: Sun }] },
+  { items: [{ id: 'today', label: 'النهارده', icon: Sun }, { id: 'alerts', label: 'تنبيهات حرجة', icon: Bell }] },
   {
     title: 'المبيعات',
     items: [
