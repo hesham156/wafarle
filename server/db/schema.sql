@@ -550,3 +550,22 @@ CREATE INDEX IF NOT EXISTS idx_subscriptions_pricing_tier_id ON subscriptions(pr
 CREATE INDEX IF NOT EXISTS idx_subscriptions_purchase_id ON subscriptions(purchase_id);
 CREATE INDEX IF NOT EXISTS idx_purchases_product_id ON purchases(product_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_paid_date ON invoices(paid_date);
+
+-- طابور التواصل مع العملاء: تنبيه تجديد قبل انتهاء الاشتراك (وطلبات التقييم لاحقاً).
+-- القيد UNIQUE هو اللي يمنع تكرار نفس التنبيه لنفس الاشتراك لو الفحص اليومي اشتغل
+-- كذا مرة أو من أكتر من نسخة من الخادم في نفس اليوم.
+CREATE TABLE IF NOT EXISTS customer_outreach (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id uuid REFERENCES customers(id) ON DELETE CASCADE,
+  subscription_id uuid REFERENCES subscriptions(id) ON DELETE CASCADE,
+  kind text NOT NULL DEFAULT 'renewal_reminder' CHECK (kind IN ('renewal_reminder', 'review_request')),
+  due_date date NOT NULL DEFAULT CURRENT_DATE,
+  channel text NOT NULL DEFAULT 'whatsapp' CHECK (channel IN ('whatsapp', 'email', 'sms')),
+  status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'sent', 'skipped', 'failed')),
+  message text NOT NULL DEFAULT '',
+  sent_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (subscription_id, kind, due_date, channel)
+);
+CREATE INDEX IF NOT EXISTS idx_customer_outreach_queue ON customer_outreach (kind, status, due_date);

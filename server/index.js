@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, assertServerConfig } from './config.js';
 import { pool, meta, loadMeta } from './db.js';
-import { authenticate, registerAuthRoutes, rejectStaleSession, normalizePhone } from './auth.js';
+import { authenticate, registerAuthRoutes, rejectStaleSession, normalizePhone, requireAdmin } from './auth.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
 import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
@@ -12,6 +12,7 @@ import { registerPaymentRoutes } from './payments.js';
 import { registerBankTransferRoutes } from './bankTransfer.js';
 import { registerAccountingRoutes } from './accounting.js';
 import { startExpirySweep } from './expiry.js';
+import { registerOutreachRoutes, startOutreachSweep } from './outreach.js';
 import { registerInvoiceRoutes } from './invoices.js';
 import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
@@ -134,6 +135,7 @@ registerPaymentRoutes(app);
 registerBankTransferRoutes(app);
 registerAccountingRoutes(app);
 registerInvoiceRoutes(app);
+registerOutreachRoutes(app, (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next), requireAdmin);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
@@ -227,6 +229,7 @@ async function start() {
   }
   // إنهاء الاشتراكات المنتهية: مرة الآن وكل EXPIRY_SWEEP_HOURS ساعة داخل نفس العملية
   startExpirySweep();
+  startOutreachSweep();
   app.listen(config.port, config.host, () => {
     console.log(`✅ الخادم يعمل على http://${config.host}:${config.port}`);
   });
