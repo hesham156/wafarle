@@ -48,8 +48,9 @@ if (config.cspMode !== 'off') {
     "object-src 'none'",
     "frame-ancestors 'self'",
     "img-src 'self' data: https:",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    // الخطوط مستضافة ذاتياً (src/fonts.css): لا حاجة لنطاقات Google
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "script-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com",
     "frame-src 'self' https://www.paypal.com https://www.sandbox.paypal.com",
     "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://api-m.paypal.com https://api-m.sandbox.paypal.com",

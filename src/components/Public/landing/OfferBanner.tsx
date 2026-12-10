@@ -110,4 +110,18 @@ const OfferBanner: React.FC<{
   );
 };
 
+/**
+ * مكان محجوز للبانر أثناء تحميل المنتجات.
+ *
+ * البانر يُبنى من بيانات المتجر فلا يظهر إلا بعد رد /api/rest، وكان يُدرج فجأة بين
+ * الهيرو وقسم «كل ما تحتاجه» فيدفع القسم خارج الشاشة: إزاحة تخطيط (CLS) 0.245 وحدها،
+ * أي «ضعيف» في مقاييس Google. الارتفاعات هنا مقاسة من البانر الفعلي
+ * (522–548px على الجوال والتابلت، 398px من lg) — عدّلها إن تغيّر تصميم البانر.
+ */
+export const OfferBannerPlaceholder: React.FC = () => (
+  <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-14 lg:pt-20" aria-hidden="true">
+    <div className="min-h-[530px] sm:min-h-[522px] lg:min-h-[398px] rounded-[26px] lg:rounded-[44px] border border-mint/20 bg-[radial-gradient(110%_110%_at_50%_0%,rgba(31,216,166,0.12)_0%,rgba(10,36,71,0.6)_60%)] animate-pulse motion-reduce:animate-none" />
+  </section>
+);
+
 export default OfferBanner;

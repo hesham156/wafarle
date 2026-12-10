@@ -5,10 +5,10 @@ import { cartActions, useCart } from '../../hooks/useCart';
 import Logo from './landing/Logo';
 import ProductCard from './landing/ProductCard';
 import ProductModal from './landing/ProductModal';
-import OfferBanner from './landing/OfferBanner';
+import OfferBanner, { OfferBannerPlaceholder } from './landing/OfferBanner';
 import Reveal from './landing/Reveal';
 import HeroCanvas from './landing/HeroCanvas';
-import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
+import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt, HERO_SRCSET, HERO_SIZES } from './landing/content';
 import SupportContact from '../ui/SupportContact';
 import { hasContact } from '../../lib/contact';
 import { LEGAL_LINKS } from './legal/LegalLayout';
@@ -381,6 +381,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         <section data-hero className="relative lg:min-h-[1000px] pt-24 lg:pt-0 overflow-hidden">
           <img
             src={IMAGES.heroBg}
+            srcSet={HERO_SRCSET}
+            sizes={HERO_SIZES}
             alt=""
             aria-hidden="true"
             decoding="async"
@@ -418,7 +420,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== بانر العرض (من بيانات المتجر) ===== */}
-        {offer && (
+        {/* أثناء التحميل: مكان محجوز بنفس ارتفاع البانر حتى لا يدفع ما تحته عند ظهوره (CLS) */}
+        {loading ? (
+          <OfferBannerPlaceholder />
+        ) : offer && (
           <OfferBanner product={offer.product} tier={offer.tier} onOrder={subscribe} onDetails={openProductModal} />
         )}
 

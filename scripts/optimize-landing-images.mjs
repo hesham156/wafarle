@@ -37,3 +37,14 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.png'))) {
   console.log(`${file.padEnd(26)} ${(a / 1024).toFixed(0).padStart(6)} KB → ${(b / 1024).toFixed(0).padStart(4)} KB`);
 }
 console.log(`\nالإجمالي: ${(before / 1048576).toFixed(1)} MB → ${(after / 1048576).toFixed(2)} MB`);
+
+// نسخ مصغّرة من صورة الهيرو للجوال (srcset في LandingPage وpreload في server/seo.js):
+// تُعاد من hero-bg.webp في كل تشغيل، فاستبدال صورة الهيرو يحدّث النسخ معها
+const hero = path.join(dir, 'hero-bg.webp');
+if (fs.existsSync(hero)) {
+  for (const width of [828, 1280]) {
+    const out = path.join(dir, `hero-bg-${width}.webp`);
+    const { size } = await sharp(hero).resize({ width }).webp({ quality: 72, effort: 6 }).toFile(out);
+    console.log(`hero-bg-${width}.webp`.padEnd(26), `${(size / 1024).toFixed(0).padStart(4)} KB`);
+  }
+}
