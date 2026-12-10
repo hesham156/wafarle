@@ -82,8 +82,6 @@ const createEmailTemplate = (customerName: string, productName: string, daysLeft
                 <div class="contact-info">
                     <h3>📞 للتجديد أو الاستفسار:</h3>
                     <p>📧 <strong>البريد الإلكتروني:</strong> team@wafarle.com</p>
-                    <p>📱 <strong>الهاتف:</strong> +966123456789</p>
-                    <p>💬 <strong>واتساب:</strong> +966123456789</p>
                 </div>
                 
                 <p>إذا كان لديك أي استفسارات، لا تتردد في التواصل معنا.</p>
@@ -105,7 +103,7 @@ const createEmailTemplate = (customerName: string, productName: string, daysLeft
 const sendEmail = async (emailData: EmailData): Promise<boolean> => {
   try {
     // استخدام مفتاح API من متغيرات البيئة في Supabase
-    const apiKey = Deno.env.get('RESEND_API_KEY') || 're_MPhrVDDG_4fA5bydVSLhSsA4fBDJjkVyX';
+    const apiKey = Deno.env.get('RESEND_API_KEY');
     
     if (!apiKey) {
       console.error('RESEND_API_KEY not found in environment variables');
