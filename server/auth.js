@@ -44,6 +44,24 @@ export const normalizePhone = (phone) => {
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
+// بصمة وهمية: تسجيل الدخول بحساب غير موجود يمر بنفس كلفة bcrypt، فلا يكشف زمن الرد
+// أي البريدات أو الأرقام مسجّلة عندنا.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password-0', 10);
+
+/**
+ * بيانات التسجيل (user_metadata) القادمة من زائر مجهول: مفاتيح معروفة فقط ونصوص قصيرة.
+ * كانت تُخزَّن كما هي، فيستطيع أي زائر حفظ 2 ميجا من JSON عشوائي مع كل حساب.
+ */
+const SIGNUP_METADATA_KEYS = ['auth_type', 'name', 'customer_name'];
+function cleanSignupMetadata(data) {
+  const out = {};
+  if (!data || typeof data !== 'object') return out;
+  for (const k of SIGNUP_METADATA_KEYS) {
+    if (typeof data[k] === 'string' && data[k].trim()) out[k] = data[k].trim().slice(0, 100);
+  }
+  return out;
+}
+
 /**
  * سياسة كلمة المرور: 8 أحرف على الأقل، مع حرف واحد ورقم واحد على الأقل.
  * (كانت 6 أحرف بلا أي شرط — انظر تقرير الفحص الأمني)
@@ -235,7 +253,7 @@ export function registerAuthRoutes(app) {
         }
       }
 
-      user = await createAuthUser({ email, phone, password, metadata: data || {} });
+      user = await createAuthUser({ email, phone, password, metadata: cleanSignupMetadata(data) });
 
       if (!config.requireSignupOtp) {
         // الحساب جاهز من غير رمز: تأكيد مباشر + جلسة (نفس شكل رد تسجيل الدخول)
@@ -308,7 +326,9 @@ export function registerAuthRoutes(app) {
     try {
       const { email, phone, password } = req.body || {};
       const user = await findUser({ email, phone });
-      const ok = user && (await bcrypt.compare(String(password || ''), user.password_hash));
+      // المقارنة تتم دائماً (ببصمة وهمية إن لم يوجد الحساب) حتى يتساوى زمن الرد
+      const matches = await bcrypt.compare(String(password || ''), user?.password_hash || DUMMY_HASH);
+      const ok = !!user && matches;
       if (!ok) return authError(res, 400, 'Invalid login credentials');
       const { rows: [u] } = await pool.query('SELECT is_active FROM users WHERE auth_user_id = $1', [user.id]);
       if (u && u.is_active === false) return authError(res, 400, 'Invalid login credentials');
