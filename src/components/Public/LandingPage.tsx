@@ -10,6 +10,7 @@ import Reveal from './landing/Reveal';
 import HeroCanvas from './landing/HeroCanvas';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
 import SupportContact from '../ui/SupportContact';
+import { hasContact } from '../../lib/contact';
 import { toast } from '../../lib/toast';
 import { priceSummary, type Product, type Tier } from './landing/types';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
@@ -710,9 +711,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             </ul>
           </div>
           <div>
-            <h3 className="font-display text-mint text-lg">تواصل معنا</h3>
+            {/* بيانات الدعم بتظهر بس لما تكون مضبوطة في الإعدادات، فمفيش عنوان فاضي */}
+            <h3 className="font-display text-mint text-lg">{hasContact ? 'تواصل معنا' : 'حسابك'}</h3>
             <ul className="mt-3 space-y-2 text-sm text-white/70">
-              <li><SupportContact className="space-y-2" itemClassName="inline-flex items-center gap-2 hover:text-white" /></li>
+              {hasContact && (
+                <li><SupportContact className="space-y-2" itemClassName="inline-flex items-center gap-2 hover:text-white" /></li>
+              )}
               <li className="pt-2"><button onClick={() => navigate('/login')} className="hover:text-white">تسجيل الدخول</button> · <button onClick={() => navigate('/signup')} className="hover:text-white">إنشاء حساب</button></li>
             </ul>
             <p className="mt-4 text-xs text-white/65">الدفع الآمن بالبطاقة عبر PayPal</p>
