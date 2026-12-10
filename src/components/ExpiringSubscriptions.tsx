@@ -133,14 +133,18 @@ const ExpiringSubscriptions: React.FC = () => {
   const prepareExpiryMessages = () => {
     const list = expiringSubscriptions.map(subscription => {
       const name = subscription.customer?.name || 'عميل';
-      const product = subscription.pricing_tier?.product?.name || 'اشتراكك';
+      // اسم المنتج في المتجر أصلاً «اشتراك ادوبي…»، فمنع تكرار كلمة اشتراك
+      const rawProduct = subscription.pricing_tier?.product?.name || '';
+      const product = !rawProduct ? 'اشتراكك' : (/^اشتراك/.test(rawProduct) ? rawProduct : `اشتراك ${rawProduct}`);
       const when = subscription.daysLeft === 0
         ? 'النهاردة'
         : subscription.daysLeft === 1
           ? 'بكره'
           : `بعد ${subscription.daysLeft} أيام`;
-      const endDate = new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn');
-      const text = `مرحباً ${name}،\nاشتراك ${product} في وفرلي بينتهي ${when} (${endDate}).\nلو حابب تجدده، رد على الرسالة دي وهنجدده لك على طول.`;
+      // يوم/شهر/سنة صريحة (13/12/2026) — الصيغة الافتراضية كانت بتطلع شهر/يوم
+      const d = new Date(subscription.end_date);
+      const endDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+      const text = `مرحباً ${name}،\n${product} في وفرلي بينتهي ${when} (${endDate}).\nلو حابب تجدده، رد على الرسالة دي وهنجدده لك على طول.`;
       return { id: subscription.id, name, phone: subscription.customer?.phone || '', text };
     });
 
