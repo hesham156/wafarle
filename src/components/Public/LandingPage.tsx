@@ -5,7 +5,7 @@ import { cartActions, useCart } from '../../hooks/useCart';
 import Logo from './landing/Logo';
 import ProductCard from './landing/ProductCard';
 import ProductModal from './landing/ProductModal';
-import OfferBanner from './landing/OfferBanner';
+import OfferBanner, { OfferBannerPlaceholder } from './landing/OfferBanner';
 import Reveal from './landing/Reveal';
 import HeroCanvas from './landing/HeroCanvas';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
@@ -418,7 +418,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== بانر العرض (من بيانات المتجر) ===== */}
-        {offer && (
+        {/* أثناء التحميل: مكان محجوز بنفس ارتفاع البانر حتى لا يدفع ما تحته عند ظهوره (CLS) */}
+        {loading ? (
+          <OfferBannerPlaceholder />
+        ) : offer && (
           <OfferBanner product={offer.product} tier={offer.tier} onOrder={subscribe} onDetails={openProductModal} />
         )}
 
