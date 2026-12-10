@@ -10,11 +10,17 @@ import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
 import GuestStorefront from './components/Public/GuestStorefront';
+import PrivacyPage from './components/Public/legal/PrivacyPage';
+import TermsPage from './components/Public/legal/TermsPage';
+import RefundPage from './components/Public/legal/RefundPage';
+import ContactPage from './components/Public/legal/ContactPage';
 import PageTransition from './motion/PageTransition';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, SERVICES_TITLE, SERVICES_DESCRIPTION, NOT_FOUND_TITLE } from './lib/seo';
 
 // صفحات العميل التي تحتاج تسجيل دخول (لزائر يفتحها مباشرة → صفحة الدخول)
 const CUSTOMER_PAGES = new Set(['subscriptions', 'request-subscription', 'checkout', 'payment-success', 'invoices', 'profile']);
+// صفحات المعلومات العامة: متاحة للزائر وللعميل المسجل، ومفهرسة في جوجل
+const LEGAL_PAGES = new Set(['privacy', 'terms', 'refund', 'contact']);
 import CustomerLayout from './components/Customer/CustomerLayout';
 import CustomerDashboard from './components/Customer/CustomerDashboard';
 import CustomerSubscriptions from './components/Customer/CustomerSubscriptions';
@@ -107,6 +113,17 @@ const AppContent: React.FC = () => {
       signup: { title: 'إنشاء حساب | وفرلي', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
       'forgot-password': { title: 'استرداد كلمة المرور | وفرلي', description: 'استرجع الدخول لحسابك في وفرلي بكود يصل إلى بريدك.', robots: 'noindex,follow' },
     };
+    const infoPages: Record<string, { title: string; description: string }> = {
+      privacy: { title: 'سياسة الخصوصية | وفرلي', description: 'إيه البيانات اللي بيجمعها متجر وفرلي، وليه، ومين بيشوفها، وإزاي تطلب حذفها.' },
+      terms: { title: 'الشروط والأحكام | وفرلي', description: 'شروط الشراء والدفع والتسليم والضمان واستخدام الاشتراك في متجر وفرلي.' },
+      refund: { title: 'الاسترداد والإلغاء | وفرلي', description: 'سياسة استرداد وإلغاء الاشتراكات في متجر وفرلي، والفرق بين الضمان والاسترداد.' },
+      contact: { title: 'تواصل معنا | وفرلي', description: 'طرق التواصل مع متجر وفرلي للاستفسار عن الاشتراكات والطلبات.' },
+    };
+    const infoPage = infoPages[currentPage];
+    if (infoPage) {
+      applySeo({ ...infoPage, path: `/${currentPage}` });
+      return;
+    }
     const privatePage = privatePages[currentPage];
     if (privatePage) {
       applySeo({ ...privatePage, path: `/${currentPage}` });
@@ -162,6 +179,14 @@ const AppContent: React.FC = () => {
 
   // السلة عامة: الزائر يضيف ويعدّل بدون تسجيل، والحساب مطلوب عند الدفع فقط
   if (currentPage === 'cart') return page(<CartPage />);
+
+  // صفحات المعلومات العامة (خصوصية/شروط/استرداد/تواصل): متاحة للكل بدون تسجيل
+  if (LEGAL_PAGES.has(currentPage)) {
+    if (currentPage === 'privacy') return page(<PrivacyPage />);
+    if (currentPage === 'terms') return page(<TermsPage />);
+    if (currentPage === 'refund') return page(<RefundPage />);
+    return page(<ContactPage />);
+  }
 
   if (!user) {
     if (currentPage === 'forgot-password') return page(<ForgotPasswordPage admin={isAdmin} />);

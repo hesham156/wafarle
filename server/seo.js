@@ -113,6 +113,31 @@ const PUBLIC_PAGES = {
     changefreq: 'daily',
     priority: '0.9',
   },
+  '/privacy': {
+    title: 'سياسة الخصوصية | وفرلي',
+    description:
+      'إيه البيانات اللي بيجمعها متجر وفرلي، وليه، ومين بيشوفها من الخدمات الخارجية، ومدة الاحتفاظ بيها، وإزاي تطلب حذفها.',
+    changefreq: 'monthly',
+    priority: '0.3',
+  },
+  '/terms': {
+    title: 'الشروط والأحكام | وفرلي',
+    description: 'شروط الشراء والدفع والتسليم والضمان واستخدام الاشتراك في متجر وفرلي.',
+    changefreq: 'monthly',
+    priority: '0.3',
+  },
+  '/refund': {
+    title: 'الاسترداد والإلغاء | وفرلي',
+    description: 'سياسة استرداد وإلغاء الاشتراكات في متجر وفرلي، والفرق بين الضمان والاسترداد النقدي.',
+    changefreq: 'monthly',
+    priority: '0.3',
+  },
+  '/contact': {
+    title: 'تواصل معنا | وفرلي',
+    description: 'طرق التواصل مع متجر وفرلي للاستفسار عن الاشتراكات والطلبات والفواتير.',
+    changefreq: 'monthly',
+    priority: '0.4',
+  },
   '/store': {
     title: 'الاشتراكات والباقات والأسعار | وفرلي',
     description:
@@ -141,7 +166,7 @@ const NOT_FOUND = { title: 'الصفحة غير موجودة | وفرلي', desc
 
 const ROUTES = [
   /^\/$/,
-  /^\/(login|signup|forgot-password|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile|cart)$/,
+  /^\/(login|signup|forgot-password|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile|cart|privacy|terms|refund|contact)$/,
   /^\/admin(\/[\w-]*)?$/,
 ];
 const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;
@@ -428,6 +453,9 @@ export function registerSeoRoutes(app) {
       const urls = [
         `<url><loc>${base}/</loc>${listMod}<changefreq>daily</changefreq><priority>1.0</priority></url>`,
         `<url><loc>${base}/services</loc>${listMod}<changefreq>daily</changefreq><priority>0.9</priority></url>`,
+        ...['/privacy', '/terms', '/refund', '/contact'].map(
+          (p) => `<url><loc>${base}${p}</loc>${listMod}<changefreq>monthly</changefreq><priority>0.3</priority></url>`,
+        ),
         ...rows.map(
           (r) =>
             `<url><loc>${esc(base + productPath(r))}</loc><lastmod>${lastmod(r.updated_at)}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`,

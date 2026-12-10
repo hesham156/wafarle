@@ -11,6 +11,7 @@ import HeroCanvas from './landing/HeroCanvas';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt } from './landing/content';
 import SupportContact from '../ui/SupportContact';
 import { hasContact } from '../../lib/contact';
+import { LEGAL_LINKS } from './legal/LegalLayout';
 import { toast } from '../../lib/toast';
 import { priceSummary, productHref, onProductLinkClick, type Product, type Tier } from './landing/types';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
@@ -729,8 +730,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             <p className="mt-4 text-xs text-white/65">الدفع الآمن بالبطاقة عبر PayPal</p>
           </div>
         </div>
-        <div className="border-t border-white/5 py-5 text-center text-xs text-white/65 font-sans">
-          © {new Date().getFullYear()} وفرلي. جميع الحقوق محفوظة
+        <div className="border-t border-white/5 py-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-white/65 font-sans">
+          {LEGAL_LINKS.map((l) => (
+            <button key={l.path} onClick={() => navigate(l.path)} className="hover:text-mint">{l.label}</button>
+          ))}
+          <span>© {new Date().getFullYear()} وفرلي. جميع الحقوق محفوظة</span>
         </div>
       </footer>
 
