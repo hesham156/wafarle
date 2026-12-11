@@ -19,11 +19,13 @@ interface SiteHeaderProps {
  */
 const SiteHeader: React.FC<SiteHeaderProps> = ({ maxWidth = 'max-w-[1200px]', children, showCurrency = false }) => (
   <header className="border-b border-white/10">
-    <div className={`mx-auto w-full ${maxWidth} px-4 sm:px-6 py-5 flex items-center justify-between gap-4`}>
-      <button onClick={() => navigate('/')} aria-label="وفرلي">
-        <Logo className="w-[104px] sm:w-[130px]" />
+    <div
+      className={`mx-auto w-full ${maxWidth} px-3 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-4`}
+    >
+      <button onClick={() => navigate('/')} aria-label="وفرلي" className="shrink-0">
+        <Logo className="w-[92px] sm:w-[130px]" />
       </button>
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 ml-auto justify-end">
         {showCurrency && <CurrencySwitcher />}
         {children}
       </div>

@@ -1,12 +1,14 @@
 import React, { useRef } from 'react';
 import ProductArt from './ProductArt';
 import { IMAGES } from './content';
-import { priceSummary, formatSar, productHref, onProductLinkClick, type Product } from './types';
+import { priceSummary, productHref, onProductLinkClick, type Product } from './types';
 import { useTilt } from '../../../motion/useTilt';
+import { useCurrency } from '../../../contexts/CurrencyContext';
 
 /** كارت المنتج (Component 35 في التصميم) */
 const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> = ({ product, onOpen }) => {
   const s = priceSummary(product);
+  const { format, formatSar, currency, ready } = useCurrency();
   // available_slots = null تعني «بلا حد»: المنتج متاح دائماً
   const available = product.available_slots == null || product.available_slots > 0;
   // ميلان خفيف يتبع المؤشر على سطح المكتب فقط (لا شيء على اللمس)
@@ -18,7 +20,7 @@ const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> 
       href={productHref(product)}
       onClick={(e) => onProductLinkClick(e, () => onOpen(product))}
       className="group block text-center w-full rounded-2xl focus-visible:ring-offset-navy transition-transform duration-300 hover:-translate-y-1"
-      aria-label={`${product.name}${s ? ` — يبدأ من ${formatSar(s.price)}` : ''}`}
+      aria-label={`${product.name}${s ? ` — يبدأ من ${format(s.price)}` : ''}`}
     >
       <div
         ref={artRef}
@@ -37,9 +39,12 @@ const ProductCard: React.FC<{ product: Product; onOpen: (p: Product) => void }> 
         <p className="font-alexandria font-medium text-[13px] sm:text-sm text-white truncate transition-colors duration-300 group-hover:text-mint">{product.name}</p>
         {s && (
           <p className="text-[12.5px] tabular-nums flex items-center justify-center gap-2" dir="rtl">
-            <span className="text-mint">{formatSar(s.price)}</span>
-            {s.original && <span className="text-white/70 line-through">{formatSar(s.original)}</span>}
+            <span className="text-mint">{format(s.price)}</span>
+            {s.original && <span className="text-white/70 line-through">{format(s.original)}</span>}
           </p>
+        )}
+        {s && currency !== 'SAR' && ready && (
+          <p className="text-[11px] text-white/50 tabular-nums">{formatSar(s.price)}</p>
         )}
       </div>
     </a>
