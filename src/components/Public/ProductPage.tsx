@@ -19,7 +19,14 @@ import { writtenFeatures } from '../../lib/features';
  * ووسوم SEO، وشرح للتفعيل والأسئلة الشائعة.
  */
 
-const durationLabel = (m: number) => (m === 1 ? 'شهر' : m === 2 ? 'شهرين' : m <= 10 ? `${m} أشهر` : `${m} شهراً`);
+// باقات مش مدة (شحن رصيد/كوينز/نسخة لعبة) مالهاش duration_months، فمنكتبش «0 أشهر»
+const durationLabel = (m: number) => {
+  const months = Number(m);
+  if (!Number.isFinite(months) || months <= 0) return '';
+  if (months === 1) return 'شهر';
+  if (months === 2) return 'شهرين';
+  return months <= 10 ? `${months} أشهر` : `${months} شهراً`;
+};
 
 const HOW_IT_WORKS = [
   { title: 'اختار الباقة', text: 'أضف الباقة اللي تناسبك للسلة وكمّل الطلب.' },
