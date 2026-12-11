@@ -52,7 +52,7 @@ const MintButton: React.FC<MintButtonProps> = ({
   size = 'md', className = '', children, href, onClick, ...rest
 }) => {
   const sizes = {
-    xs: 'px-3 py-1 text-[10px] rounded-lg gap-1.5 lg:px-6 lg:py-2.5 lg:text-base lg:rounded-xl lg:gap-3',
+    xs: 'px-3 py-1 text-[10px] rounded-lg gap-1.5 sm:px-4 sm:py-1.5 sm:text-[13px] sm:rounded-[10px] lg:px-6 lg:py-2.5 lg:text-base lg:rounded-xl lg:gap-3',
     sm: 'px-4 py-2 text-[13px] rounded-[10px] gap-2',
     md: 'px-6 py-2.5 text-base rounded-xl gap-3',
     lg: 'px-8 sm:px-10 py-3 text-lg sm:text-[22px] rounded-[17px] gap-4',
@@ -766,13 +766,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28" aria-label="العروض">
           {/* الرسم نفسه هو الكارت (خلفية + بوردر + علبة الهدية على اليمين)، والنص فوقه على الشمال */}
           <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px] shadow-[0_30px_80px_-40px_rgba(31,216,166,0.55)]">
-            <img src={IMAGES.bannerOffers} alt="" aria-hidden="true" loading="lazy" decoding="async" className="block w-full h-auto" />
+            <img src={IMAGES.bannerOffers} alt="" aria-hidden="true" width={2172} height={724} loading="lazy" decoding="async" className="block w-full h-auto" />
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-3 text-center pr-[30%] lg:flex-row lg:items-center lg:justify-center lg:gap-8 lg:pr-[36%] lg:pl-[4%]">
               <div>
-                <h2 className="text-[clamp(0.62rem,2.9vw,0.9rem)] sm:text-2xl lg:text-[38px] leading-[1.5]">عــــروض وخصومـــــات حصريـــــة</h2>
+                <h2 className="text-[clamp(0.62rem,2.9vw,0.9rem)] sm:text-2xl lg:text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.5]">عــــروض وخصومـــــات حصريـــــة</h2>
                 <p className="mt-0.5 text-[clamp(0.5rem,2.2vw,0.7rem)] sm:text-lg lg:text-[22px]">على الاشتراكات الرقمية طوال العام</p>
               </div>
-              <MintButton size="xs" className="text-navy" onClick={() => scrollToId('plans')}>لا تفوت العروض</MintButton>
+              <MintButton size="xs" className="text-navy whitespace-nowrap" onClick={() => scrollToId('plans')}>لا تفوت العروض</MintButton>
             </div>
           </div>
         </section>
@@ -830,13 +830,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 src={IMAGES.bannerCta}
                 alt=""
                 aria-hidden="true"
+                width={1672}
+                height={941}
                 loading="lazy"
                 decoding="async"
                 className="w-[86%] max-w-[430px] shrink-0 lg:w-[44%] lg:max-w-none"
               />
               <div className="text-center lg:text-right">
                 <p className="text-mint text-xl lg:text-[26px]">جاهز تبدأ؟</p>
-                <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.6]">أدوات أكثــر. إنجــاز أكثــر. <span className="text-mint">مع وفـــرلـــي.</span></h2>
+                <h2 className="text-2xl sm:text-3xl lg:text-[clamp(1.65rem,3.1vw,2.5rem)] leading-[1.6]">أدوات أكثــر. إنجــاز أكثــر. <span className="text-mint">مع وفـــرلـــي.</span></h2>
                 <p className="text-white/70 text-base lg:text-xl">اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي.</p>
                 <MintButton size="md" className="mt-6" onClick={() => scrollToId('plans')}>تصفح الاشتراكات</MintButton>
               </div>
