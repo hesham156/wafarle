@@ -100,6 +100,24 @@ export async function listApprovedReviews(db = pool, productId, limit = 30) {
   return { items: rows, count: agg[0]?.count || 0, average: agg[0]?.average ?? null };
 }
 
+/**
+ * آخر التقييمات المعتمدة على مستوى المتجر (لقسم «آراء العملاء» في الرئيسية).
+ * بترجع مصفوفة فاضية لو مفيش تقييم معتمد — والقسم في الواجهة بيختفي وقتها،
+ * فمفيش تقييمات مُختلقة ولا قسم فاضي.
+ */
+export async function listApprovedReviewsFeed(db = pool, limit = 12) {
+  const { rows } = await db.query(
+    `SELECT r.id, r.author_name, r.rating, r.body, r.created_at, p.name AS product_name
+       FROM reviews r
+       LEFT JOIN products p ON p.id = r.product_id
+      WHERE r.status = 'approved'
+      ORDER BY r.approved_at DESC NULLS LAST, r.created_at DESC
+      LIMIT $1`,
+    [Math.min(Math.max(1, Number(limit) || 12), 60)],
+  );
+  return rows;
+}
+
 /** كل التقييمات للإدارة (أي حالة) */
 export async function listReviewsAdmin(db = pool, { status = 'pending', limit = 200 } = {}) {
   const { rows } = await db.query(
@@ -179,6 +197,13 @@ export function registerReviewRoutes(app, wrap, requireAdmin) {
     const data = await listApprovedReviews(pool, productId, req.query.limit);
     res.set('Cache-Control', 'public, max-age=60');
     res.json(data);
+  }));
+
+  // عام: آخر التقييمات المعتمدة على مستوى المتجر (قسم «آراء العملاء» في الرئيسية)
+  app.get('/api/reviews/feed', wrap(async (req, res) => {
+    const items = await listApprovedReviewsFeed(pool, req.query.limit);
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ items, count: items.length });
   }));
 
   // إدارة: عرض/إنشاء/اعتماد/حذف
