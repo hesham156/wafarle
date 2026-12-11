@@ -12,6 +12,7 @@ import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt, HERO_SRCSET, HERO_
 import SiteFooter from './SiteFooter';
 import { toast } from '../../lib/toast';
 import { priceSummary, productHref, type Product, type Tier } from './landing/types';
+import { CurrencySwitcher } from './CurrencyControls';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
 import { matchesSearch } from '../../lib/search';
 import { useSmoothScroll } from '../../motion/useSmoothScroll';
@@ -388,6 +389,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                   <hr className="border-white/10 my-1" />
                   <button onClick={() => navigate('/login')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 focus-visible:bg-white/5 text-lg">تسجيل الدخول</button>
                   <button onClick={() => navigate('/signup')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 focus-visible:bg-white/5 text-lg text-mint">إنشاء حساب</button>
+                  <hr className="border-white/10 my-1" />
+                  {/* عملة العرض: نفس اختيار المتجر */}
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="text-sm text-white/60">عملة العرض</span>
+                    <CurrencySwitcher />
+                  </div>
                 </nav>
               )}
             </div>
@@ -421,6 +428,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           </form>
 
           <div className="flex items-center gap-1 sm:gap-2">
+            {/* عملة العرض على الشاشات الكبيرة؛ على الموبايل جوه القائمة */}
+            <div className="hidden md:block ml-1">
+              <CurrencySwitcher />
+            </div>
             <button onClick={() => { setMobileSearch((v) => !v); setTimeout(() => searchRef.current?.focus(), 50); }} className="lg:hidden w-11 h-11 flex items-center justify-center text-white" aria-label="بحث">
               <Search className="w-5 h-5" />
             </button>

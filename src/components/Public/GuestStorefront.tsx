@@ -22,14 +22,14 @@ const GuestStorefront: React.FC<{ onPageChange: (page: string) => void }> = ({ o
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/cart')}
-            className="text-sm text-mint hover:underline"
+            className="text-xs sm:text-sm text-mint hover:underline shrink-0"
             aria-label={count > 0 ? `عرض السلة (${count} منتج)` : 'عرض السلة'}
           >
             السلة{count > 0 ? ` (${count})` : ''}
           </button>
           <button
             onClick={() => navigate('/login')}
-            className="text-sm px-4 py-2 rounded-xl bg-mint text-navy hover:bg-mint-500 transition-colors"
+            className="text-xs sm:text-sm px-2.5 sm:px-4 py-2 rounded-xl bg-mint text-navy hover:bg-mint-500 transition-colors shrink-0"
           >
             تسجيل الدخول
           </button>

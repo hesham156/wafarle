@@ -1,30 +1,26 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeftRight, RefreshCw } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, RefreshCw } from 'lucide-react';
 import { CURRENCIES, useCurrency, type Currency } from '../../contexts/CurrencyContext';
 
-/** أزرار اختيار عملة العرض: ريال / جنيه / دولار */
+/** اختيار عملة العرض: قائمة منسدلة صغيرة توفيرًا لعرض الشريط على الموبايل */
 export const CurrencySwitcher: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { currency, setCurrency } = useCurrency();
   return (
-    <div
-      className={`inline-flex items-center rounded-xl border border-white/15 bg-navy-800/60 p-1 text-xs ${className}`}
-      role="group"
-      aria-label="عملة العرض"
-    >
-      {CURRENCIES.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => setCurrency(c.id)}
-          aria-pressed={currency === c.id}
-          title={c.name}
-          className={`px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
-            currency === c.id ? 'bg-mint text-navy' : 'text-white/70 hover:text-white'
-          }`}
-        >
-          {c.short}
-        </button>
-      ))}
+    <div className={`relative inline-flex items-center shrink-0 ${className}`}>
+      <select
+        value={currency}
+        onChange={(e) => setCurrency(e.target.value as Currency)}
+        aria-label="عملة العرض"
+        title="عملة العرض"
+        className="appearance-none bg-navy-800/70 border border-white/20 rounded-xl text-white/90 text-[11px] sm:text-xs font-medium py-1.5 pr-2 pl-6 sm:py-2 sm:pr-3 sm:pl-7 hover:border-mint/50 focus:outline-none focus:ring-2 focus:ring-mint cursor-pointer"
+      >
+        {CURRENCIES.map((c) => (
+          <option key={c.id} value={c.id} className="bg-navy text-white">
+            {c.short}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute left-1.5 sm:left-2 w-3 h-3 sm:w-3.5 sm:h-3.5 text-white/60" />
     </div>
   );
 };

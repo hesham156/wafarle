@@ -4,7 +4,8 @@ import { toast } from '../../../lib/toast';
 import ProductArt from './ProductArt';
 import Reviews from './Reviews';
 import { IMAGES, categoryNames } from './content';
-import { formatSar, type Product, type Tier } from './types';
+import { type Product, type Tier } from './types';
+import { useCurrency } from '../../../contexts/CurrencyContext';
 import { writtenFeatures } from '../../../lib/features';
 import { lockScroll, unlockScroll } from '../../../motion/smoothScroll';
 
@@ -17,6 +18,7 @@ const ProductModal: React.FC<{
   onSubscribe: (p: Product, t: Tier) => void;
 }> = ({ product, onClose, onSubscribe }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const { format, formatSar, currency, ready } = useCurrency();
   // available_slots = null تعني «بلا حد»: المنتج متاح دائماً
   const available = product.available_slots == null || product.available_slots > 0;
   const tiers = [...product.pricing_tiers].sort((a, b) => a.duration_months - b.duration_months);
@@ -111,8 +113,11 @@ const ProductModal: React.FC<{
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-left tabular-nums">
-                    <p className="font-bold text-mint">{formatSar(Number(t.price))}</p>
-                    {original && <p className="text-xs text-white/65 line-through">{formatSar(original)}</p>}
+                    <p className="font-bold text-mint">{format(Number(t.price))}</p>
+                    {original && <p className="text-xs text-white/65 line-through">{format(original)}</p>}
+                    {currency !== 'SAR' && ready && (
+                      <p className="text-[11px] text-white/50">{formatSar(Number(t.price))}</p>
+                    )}
                   </div>
                   <button
                     onClick={() => onSubscribe(product, t)}

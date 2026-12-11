@@ -143,8 +143,9 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
     <div className="min-h-screen bg-navy text-white" dir="rtl">
       <SiteHeader showCurrency>
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/services')} className="text-sm text-white/80 hover:text-mint inline-flex items-center gap-1">
-            <ArrowRight className="w-4 h-4" /> كل الاشتراكات
+          <button onClick={() => navigate('/services')} className="text-sm text-white/80 hover:text-mint inline-flex items-center gap-1" aria-label="كل الاشتراكات">
+            <ArrowRight className="w-4 h-4 shrink-0" />
+            <span className="hidden min-[380px]:inline">كل الاشتراكات</span>
           </button>
           <button onClick={() => navigate('/cart')} className="relative w-11 h-11 rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700" aria-label="السلة">
             <ShoppingCart className="w-5 h-5" />
