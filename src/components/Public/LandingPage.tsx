@@ -6,6 +6,7 @@ import Logo from './landing/Logo';
 import ProductCard from './landing/ProductCard';
 import ProductModal from './landing/ProductModal';
 import OfferBanner, { OfferBannerPlaceholder } from './landing/OfferBanner';
+import ReviewsStrip from './landing/ReviewsStrip';
 import Reveal from './landing/Reveal';
 import HeroCanvas from './landing/HeroCanvas';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt, HERO_SRCSET, HERO_SIZES } from './landing/content';
@@ -78,24 +79,79 @@ const SectionTitle: React.FC<{ kicker?: string; title: React.ReactNode; sub?: st
 );
 
 /** بانر بعرض المحتوى مع حد نعناعي علوي (نمط Frame 59 في التصميم) */
-const Banner: React.FC<{ image: string; children: React.ReactNode; label: string }> = ({ image, children, label }) => (
+const Banner: React.FC<{
+  image: string;
+  children: React.ReactNode;
+  label: string;
+  /**
+   * على الجوال: الكابشن في شريط مستقل أعلى الكارت والصورة تحته كاملة بنسبتها،
+   * فلا يتعارض النص مع الرسم ولا يُقص أي جزء من الصورة. سطح المكتب زي ما هو.
+   */
+  mobileBand?: boolean;
+  /**
+   * نفس تركيب سطح المكتب على كل المقاسات: الصورة تملأ الكارت بنسبة التصميم
+   * والكابشن فوقها في الركنين — زي صورة التصميم بالحرف.
+   */
+  overlay?: boolean;
+}> = ({ image, children, label, mobileBand, overlay }) => (
   <Reveal>
     <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8" aria-label={label}>
-      {/* على الجوال: الصورة بنسبتها الكاملة ثم النص تحتها. على الشاشات الكبيرة: النص فوق الصورة بنسبة التصميم */}
-      <div data-parallax-scope className="relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy lg:aspect-[1520/676] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]">
-        <img
-          src={image}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-          data-parallax="6"
-          className="block w-full h-auto lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover"
-        />
-        {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
-        <div aria-hidden="true" className="hidden lg:block absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent" />
-        <div className="flex flex-col justify-start px-4 py-4 sm:px-6 sm:py-5 lg:absolute lg:inset-0 lg:p-[5%]">{children}</div>
-      </div>
+      {overlay ? (
+        <div
+          data-parallax-scope
+          className="relative aspect-[1520/676] overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]"
+        >
+          <img
+            src={image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            data-parallax="6"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent" />
+          <div className="absolute inset-0 z-10 flex flex-col justify-start p-[5%]">{children}</div>
+        </div>
+      ) : mobileBand ? (
+        /* خلفية الكارت بلون حدود الصورة نفسها (#001837) حتى لا يبان خط فاصل حول الرسم */
+        <div
+          data-parallax-scope
+          className="relative flex flex-col overflow-hidden rounded-[24px] border border-mint/70 bg-[#001837] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)] lg:block lg:aspect-[1520/676] lg:rounded-[50px]"
+        >
+          {/* الجوال: شريط الكابشن أولاً، ثم الصورة كاملة بنسبتها */}
+          <div className="order-1 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 lg:absolute lg:inset-0 lg:z-10 lg:p-[5%]">{children}</div>
+          <img
+            src={image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            data-parallax="6"
+            className="order-2 block w-full h-auto lg:absolute lg:inset-0 lg:h-full lg:w-full lg:object-cover"
+          />
+          <div aria-hidden="true" className="hidden lg:block absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent" />
+        </div>
+      ) : (
+        <div
+          data-parallax-scope
+          className="relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy lg:aspect-[1520/676] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]"
+        >
+          <img
+            src={image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            data-parallax="6"
+            className="block w-full h-auto lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover"
+          />
+          {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
+          <div aria-hidden="true" className="hidden lg:block absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent" />
+          <div className="flex flex-col justify-start px-4 py-4 sm:px-6 sm:py-5 lg:absolute lg:inset-0 lg:p-[5%]">{children}</div>
+        </div>
+      )}
     </section>
   </Reveal>
 );
@@ -565,16 +621,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== بانر: كل ما تحتاجه في عالمك الرقمي ===== */}
-        <Banner image={IMAGES.bannerDigital} label="كل ما تحتاجه في عالمك الرقمي">
-          <div className="w-full">
-            <div className="hidden lg:flex justify-between items-start gap-6 break-words text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
-              <p>كـــل مـــا تحتاجـــه</p>
-              <p>في عالمــك الرقمــي</p>
-            </div>
-            <p className="lg:hidden text-center text-[clamp(0.95rem,4.6vw,1.4rem)] leading-[1.9]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
-              <span className="block">كـــل مـــا تحتاجـــه</span>
-              <span className="block">في عالمــك الرقمــي</span>
-            </p>
+        <Banner image={IMAGES.bannerDigital} label="كل ما تحتاجه في عالمك الرقمي" overlay>
+          <div className="flex w-full justify-between items-start gap-4 sm:gap-6 break-words text-[clamp(0.72rem,3.5vw,1.1rem)] lg:text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
+            <p>كـــل مـــا تحتاجـــه</p>
+            <p>في عالمــك الرقمــي</p>
           </div>
         </Banner>
 
@@ -672,17 +722,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
         {/* ===== بانر AI + منتجات الذكاء الاصطناعي ===== */}
         <div className="pt-16 lg:pt-28">
-          <Banner image={IMAGES.bannerAi} label="اشتراكات الذكاء الاصطناعي">
-            {/* النص يحيط برأس الروبوت في التصميم */}
-            <div className="w-full">
-              <div className="hidden lg:flex justify-center gap-[22%] break-words text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '2px 2px 6px rgba(56,223,174,0.8)' }}>
-                <p>اكتشـــف قـــ</p>
-                <p>ـــوة الـ <span className="font-sans font-bold">AI</span></p>
-              </div>
-              <p className="lg:hidden text-center text-[clamp(0.95rem,4.6vw,1.4rem)] leading-[1.9]" style={{ textShadow: '2px 2px 6px rgba(56,223,174,0.8)' }}>
-                <span className="block">اكتشـــف قـــوة</span>
-                <span className="block">الـ <span className="font-sans font-bold">AI</span></span>
-              </p>
+          <Banner image={IMAGES.bannerAi} label="اشتراكات الذكاء الاصطناعي" overlay>
+            {/* النص يحيط برأس الروبوت في التصميم — نفس التركيب على الجوال والديسكتوب */}
+            <div className="flex w-full justify-center gap-[12%] sm:gap-[18%] lg:gap-[22%] break-words text-[clamp(0.72rem,3.5vw,1.1rem)] lg:text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '2px 2px 6px rgba(56,223,174,0.8)' }}>
+              <p>اكتشـــف قـــ</p>
+              <p>ـــوة الـ <span className="font-sans font-bold">AI</span></p>
             </div>
           </Banner>
         </div>
@@ -727,6 +771,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             </div>
           </div>
         </section>
+
+        {/* ===== آراء العملاء ===== */}
+        <ReviewsStrip />
 
         {/* ===== الأسئلة الشائعة ===== */}
         <section id="faq" className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-32 scroll-mt-24">
