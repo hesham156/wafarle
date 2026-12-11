@@ -28,7 +28,7 @@ export function productSeo(name: string, description: string, lowestPrice?: numb
   const desc = own.length >= 90 ? own.slice(0, 200) : (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
   // يبدأ بكلمة «اشتراك» (صيغة البحث الشائعة) — نفس productTitle في server/seo.js
   const n = (name || '').trim();
-  return { title: `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | ${BRAND}`, description: desc };
+  return { title: `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار — ${BRAND}`, description: desc };
 }
 
 export interface SeoInput {

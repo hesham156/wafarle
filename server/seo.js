@@ -82,7 +82,7 @@ const money = (n) => {
  */
 export function productTitle(name) {
   const n = String(name || '').trim();
-  return `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | ${SITE.brand}`;
+  return `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار — ${SITE.brand}`;
 }
 
 /**
