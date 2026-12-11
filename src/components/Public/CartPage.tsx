@@ -6,6 +6,7 @@ import { navigate, AFTER_AUTH_KEY } from './LandingPage';
 import { useCart } from '../../hooks/useCart';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatSar } from './landing/types';
+import { useCurrency } from '../../contexts/CurrencyContext';
 
 /**
  * سلة المشتريات العامة.
@@ -16,6 +17,7 @@ import { formatSar } from './landing/types';
  */
 const CartPage: React.FC = () => {
   const { cart, updateQuantity, removeFromCart, getTotal, getItemsCount, maxQuantity } = useCart();
+  const { approx } = useCurrency();
   const { user } = useAuth();
 
   const goCheckout = () => {
@@ -29,7 +31,7 @@ const CartPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-navy text-white" dir="rtl">
-      <SiteHeader maxWidth="max-w-[1000px]">
+      <SiteHeader maxWidth="max-w-[1000px]" showCurrency>
         <button onClick={() => navigate('/services')} className="text-sm text-mint hover:underline">تصفح الاشتراكات</button>
       </SiteHeader>
 
@@ -114,6 +116,9 @@ const CartPage: React.FC = () => {
                 <span>الإجمالي</span>
                 <span className="text-mint tabular-nums">{formatSar(getTotal())}</span>
               </div>
+              {approx(getTotal()) && (
+                <p className="text-xs text-mint/70 tabular-nums text-left mt-1">{approx(getTotal())}</p>
+              )}
               <p className="text-xs text-white/65 mt-2">الأسعار بالريال السعودي، وتُحسب نهائيًا على الخادم وقت الدفع.</p>
 
               <button

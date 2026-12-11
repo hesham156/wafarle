@@ -24,6 +24,7 @@ import { registerActivationRoutes } from './activation.js';
 import { registerAlertRoutes } from './alerts.js';
 import { registerBulkRoutes } from './bulk.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
+import { registerRatesRoutes } from './rates.js';
 import { precompressed } from './precompressed.js';
 import { ensureProductSlugs } from './slug.js';
 import { applySchema, describeDatabaseUrl } from './db/migrate.js';
@@ -157,6 +158,8 @@ registerAlertRoutes(app);
 registerBulkRoutes(app);
 // ملف العميل: قراءة شاملة للعميل + حفظ الملاحظات الداخلية
 registerCustomerFileRoutes(app);
+// أسعار صرف للعرض في المتجر (ريال ← جنيه/دولار)
+registerRatesRoutes(app);
 registerSeoRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
