@@ -5,6 +5,8 @@ import { applySeo, productSeo } from '../../lib/seo';
 import { cartActions } from '../../hooks/useCart';
 import { navigate } from './LandingPage';
 import SiteHeader from './SiteHeader';
+import BrandMark from './BrandMark';
+import { brandLogo } from '../../lib/brandLogos';
 import SiteFooter from './SiteFooter';
 import ProductArt from './landing/ProductArt';
 import { categoryNames } from './landing/content';
@@ -152,7 +154,11 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
         <section className="rounded-[24px] border border-white/10 bg-navy-800 p-5 sm:p-8">
           <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-8">
             <div className="relative w-32 h-32 sm:w-44 sm:h-44 shrink-0">
-              <ProductArt product={product} className="w-full h-full" />
+              {brandLogo(product.slug) ? (
+                <BrandMark slug={product.slug} className="w-full h-full" padClass="p-5" />
+              ) : (
+                <ProductArt product={product} className="w-full h-full" />
+              )}
             </div>
             <div className="text-center sm:text-right flex-1">
               <p className="text-mint text-sm mb-1">{categoryNames[product.category] || product.category}</p>

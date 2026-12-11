@@ -1,6 +1,8 @@
 import React from 'react';
 import { Package, FileText, Palette, MessageSquare, Music, Tv, Paintbrush2 } from 'lucide-react';
 import { serviceArt } from './content';
+import { brandLogo } from '../../../lib/brandLogos';
+import BrandMark from '../BrandMark';
 import type { Product } from './types';
 
 const icons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -13,10 +15,17 @@ const allowedColors = new Set([
 ]);
 
 /** صورة المنتج: صورة ثلاثية الأبعاد من التصميم إن طابق الاسم، وإلا أيقونته ولونه من لوحة الإدارة */
-const ProductArt: React.FC<{ product: Pick<Product, 'name' | 'icon' | 'color'>; className?: string }> = ({ product, className = '' }) => {
+const ProductArt: React.FC<{
+  product: Pick<Product, 'name' | 'icon' | 'color'> & { slug?: string | null };
+  className?: string;
+}> = ({ product, className = '' }) => {
   const art = serviceArt(product.name);
   if (art) {
     return <img src={art.icon} alt="" aria-hidden="true" loading="lazy" className={`object-contain drop-shadow-2xl ${className}`} />;
+  }
+  // شعار العلامة الحقيقي بدل الأيقونة العامة
+  if (brandLogo(product.slug)) {
+    return <BrandMark slug={product.slug} className={`rounded-[28%] ${className}`} />;
   }
   const Icon = icons[product.icon] || Package;
   const color = allowedColors.has(product.color) ? product.color : 'from-mint-600 to-navy-700';
