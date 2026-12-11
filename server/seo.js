@@ -19,6 +19,8 @@ import { listApprovedReviews } from './reviews.js';
 
 const SITE = {
   name: 'وفرلي',
+  /** العبارة الموحّدة اللي الموقع بيسمّي بيها نفسه (تفرّقه عن «وفرلي ستورز» متجر المنزل) */
+  brand: 'وفرلي | اشتراكات رقمية',
   latin: 'wafarle',
   locale: 'ar_SA',
   email: 'team@wafarle.com',
@@ -80,7 +82,7 @@ const money = (n) => {
  */
 export function productTitle(name) {
   const n = String(name || '').trim();
-  return `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | ${SITE.name}`;
+  return `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | ${SITE.brand}`;
 }
 
 /**
@@ -101,45 +103,45 @@ const productArt = (name) => PRODUCT_ART.find(([re]) => re.test(String(name || '
 /** صفحات عامة تُفهرس: عنوان ووصف لكل واحدة (الرئيسية موجودة أيضاً في index.html للتطوير) */
 const PUBLIC_PAGES = {
   '/': {
-    title: 'وفرلي | اشتراكات رقمية أصلية بأسعار أوفر',
+    title: SITE.brand,
     description: SITE.description,
     changefreq: 'daily',
     priority: '1.0',
   },
   '/services': {
-    title: 'الاشتراكات والباقات والأسعار | وفرلي',
+    title: 'الاشتراكات والباقات والأسعار — وفرلي | اشتراكات رقمية',
     description:
       'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وGemini وLinkedIn وغيرها.',
     changefreq: 'daily',
     priority: '0.9',
   },
   '/privacy': {
-    title: 'سياسة الخصوصية | وفرلي',
+    title: 'سياسة الخصوصية — وفرلي | اشتراكات رقمية',
     description:
       'إيه البيانات اللي بيجمعها متجر وفرلي، وليه، ومين بيشوفها من الخدمات الخارجية، ومدة الاحتفاظ بيها، وإزاي تطلب حذفها.',
     changefreq: 'monthly',
     priority: '0.3',
   },
   '/terms': {
-    title: 'الشروط والأحكام | وفرلي',
+    title: 'الشروط والأحكام — وفرلي | اشتراكات رقمية',
     description: 'شروط الشراء والدفع والتسليم والضمان واستخدام الاشتراك في متجر وفرلي.',
     changefreq: 'monthly',
     priority: '0.3',
   },
   '/refund': {
-    title: 'الاسترداد والإلغاء | وفرلي',
+    title: 'الاسترداد والإلغاء — وفرلي | اشتراكات رقمية',
     description: 'سياسة استرداد وإلغاء الاشتراكات في متجر وفرلي، والفرق بين الضمان والاسترداد النقدي.',
     changefreq: 'monthly',
     priority: '0.3',
   },
   '/contact': {
-    title: 'تواصل معنا | وفرلي',
+    title: 'تواصل معنا — وفرلي | اشتراكات رقمية',
     description: 'طرق التواصل مع متجر وفرلي للاستفسار عن الاشتراكات والطلبات والفواتير.',
     changefreq: 'monthly',
     priority: '0.4',
   },
   '/store': {
-    title: 'الاشتراكات والباقات والأسعار | وفرلي',
+    title: 'الاشتراكات والباقات والأسعار — وفرلي | اشتراكات رقمية',
     description:
       'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وGemini وLinkedIn وغيرها.',
     canonicalPath: '/services',
@@ -150,19 +152,19 @@ const PUBLIC_PAGES = {
 
 /** صفحات لا تُفهرس: حساب ودخول ولوحة إدارة ودفع */
 const PRIVATE_PAGES = {
-  '/login': { title: 'تسجيل الدخول | وفرلي', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
-  '/signup': { title: 'إنشاء حساب | وفرلي', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
-  '/forgot-password': { title: 'استرداد كلمة المرور | وفرلي', description: 'استرجع الدخول لحسابك في وفرلي بكود يصل إلى بريدك.', robots: 'noindex,follow' },
-  '/subscriptions': { title: 'اشتراكاتي | وفرلي', description: 'اشتراكاتك الحالية وتواريخ تجديدها.', robots: 'noindex,nofollow' },
-  '/invoices': { title: 'فواتيري | وفرلي', description: 'فواتير اشتراكاتك.', robots: 'noindex,nofollow' },
-  '/profile': { title: 'حسابي | وفرلي', description: 'بيانات حسابك.', robots: 'noindex,nofollow' },
-  '/request-subscription': { title: 'طلب اشتراك | وفرلي', description: 'اطلب اشتراكاً غير معروض.', robots: 'noindex,nofollow' },
-  '/checkout': { title: 'إتمام الطلب | وفرلي', description: 'إتمام الطلب والدفع.', robots: 'noindex,nofollow' },
-  '/cart': { title: 'سلة المشتريات | وفرلي', description: 'سلة مشترياتك في وفرلي.', robots: 'noindex,nofollow' },
-  '/payment-success': { title: 'تم الدفع | وفرلي', description: 'تأكيد الدفع.', robots: 'noindex,nofollow' },
+  '/login': { title: 'تسجيل الدخول — وفرلي | اشتراكات رقمية', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
+  '/signup': { title: 'إنشاء حساب — وفرلي | اشتراكات رقمية', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
+  '/forgot-password': { title: 'استرداد كلمة المرور — وفرلي | اشتراكات رقمية', description: 'استرجع الدخول لحسابك في وفرلي بكود يصل إلى بريدك.', robots: 'noindex,follow' },
+  '/subscriptions': { title: 'اشتراكاتي — وفرلي | اشتراكات رقمية', description: 'اشتراكاتك الحالية وتواريخ تجديدها.', robots: 'noindex,nofollow' },
+  '/invoices': { title: 'فواتيري — وفرلي | اشتراكات رقمية', description: 'فواتير اشتراكاتك.', robots: 'noindex,nofollow' },
+  '/profile': { title: 'حسابي — وفرلي | اشتراكات رقمية', description: 'بيانات حسابك.', robots: 'noindex,nofollow' },
+  '/request-subscription': { title: 'طلب اشتراك — وفرلي | اشتراكات رقمية', description: 'اطلب اشتراكاً غير معروض.', robots: 'noindex,nofollow' },
+  '/checkout': { title: 'إتمام الطلب — وفرلي | اشتراكات رقمية', description: 'إتمام الطلب والدفع.', robots: 'noindex,nofollow' },
+  '/cart': { title: 'سلة المشتريات — وفرلي | اشتراكات رقمية', description: 'سلة مشترياتك في وفرلي.', robots: 'noindex,nofollow' },
+  '/payment-success': { title: 'تم الدفع — وفرلي | اشتراكات رقمية', description: 'تأكيد الدفع.', robots: 'noindex,nofollow' },
 };
 
-const NOT_FOUND = { title: 'الصفحة غير موجودة | وفرلي', description: 'الرابط الذي فتحته غير موجود في وفرلي.', robots: 'noindex,follow' };
+const NOT_FOUND = { title: 'الصفحة غير موجودة — وفرلي | اشتراكات رقمية', description: 'الرابط الذي فتحته غير موجود في وفرلي.', robots: 'noindex,follow' };
 
 const ROUTES = [
   /^\/$/,
@@ -179,7 +181,7 @@ function headTags(page, base) {
   const tags = [
     `<meta name="robots" content="${esc(page.robots || 'index,follow,max-image-preview:large,max-snippet:-1')}" />`,
     `<link rel="canonical" href="${esc(canonical)}" />`,
-    `<meta property="og:site_name" content="${esc(SITE.name)}" />`,
+    `<meta property="og:site_name" content="${esc(SITE.brand)}" />`,
     `<meta property="og:locale" content="${esc(SITE.locale)}" />`,
     `<meta property="og:type" content="${esc(page.ogType || 'website')}" />`,
     `<meta property="og:title" content="${esc(page.title)}" />`,
@@ -188,7 +190,7 @@ function headTags(page, base) {
     `<meta property="og:image" content="${esc(image)}" />`,
     `<meta property="og:image:width" content="${SITE.ogImageWidth}" />`,
     `<meta property="og:image:height" content="${SITE.ogImageHeight}" />`,
-    `<meta property="og:image:alt" content="${esc(`${SITE.name} — اشتراكات رقمية أصلية بأسعار أوفر`)}" />`,
+    `<meta property="og:image:alt" content="${esc(SITE.brand)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(page.title)}" />`,
     `<meta name="twitter:description" content="${esc(page.description)}" />`,
@@ -245,13 +247,45 @@ function organizationLd(base) {
     '@type': 'Organization',
     '@id': `${base}/#organization`,
     name: SITE.name,
-    alternateName: SITE.latin,
+    alternateName: [SITE.brand, SITE.latin],
+    description:
+      'وفرلي متجر اشتراكات رقمية: باقات لأشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn وغيرها) بأسعار أوفر، مع تفعيل ومتابعة الاشتراك من مكان واحد.',
     url: `${base}/`,
     logo: { '@type': 'ImageObject', url: `${base}${SITE.logo}`, width: 512, height: 512 },
     image: `${base}${SITE.ogImage}`,
     email: SITE.email,
-    areaServed: { '@type': 'Country', name: 'SA' },
+    areaServed: [{ '@type': 'Country', name: 'SA' }, { '@type': 'Country', name: 'EG' }],
     contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: SITE.email, availableLanguage: 'ar' },
+  };
+}
+
+/**
+ * أسئلة الصفحة الرئيسية كما هي ظاهرة فيها (نفس النص في LandingPage.tsx).
+ * تُعلَن FAQPage فقط للأسئلة الثابتة — السؤال الأول في الواجهة يتغيّر بأسماء
+ * المنتجات، وبيانات منظمة لا تطابق نص الصفحة تُرفض من Google.
+ */
+function faqLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'كيف أختار الاشتراك المناسب؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'اضغط على أي خدمة لترى باقاتها ومدة كل باقة وسعرها، ثم اختر المدة التي تناسب استخدامك. وإن احتجت مساعدة في الاختيار تواصل معنا.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'وين ألاقي الأسعار ومدد الاشتراك؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'في قسم «الاشتراكات»: اضغط على أي خدمة لعرض باقاتها ومددها وأسعارها بالريال قبل الطلب.',
+        },
+      },
+    ],
   };
 }
 
@@ -260,8 +294,8 @@ function websiteLd(base) {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${base}/#website`,
-    name: SITE.name,
-    alternateName: SITE.latin,
+    name: SITE.brand,
+    alternateName: [SITE.name, SITE.latin],
     url: `${base}/`,
     inLanguage: 'ar',
     publisher: { '@id': `${base}/#organization` },
@@ -535,7 +569,7 @@ export function createSpaHandler(distDir) {
       const page = PUBLIC_PAGES[raw];
       if (page) {
         const path = page.canonicalPath || raw;
-        const extra = path === '/services'
+        const extra = path === '/' ? { jsonLd: [faqLd()] } : path === '/services'
           ? {
               jsonLd: [
                 {

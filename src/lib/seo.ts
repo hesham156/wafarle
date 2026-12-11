@@ -7,13 +7,15 @@
  */
 export const SITE_URL = ((import.meta.env.VITE_SITE_URL as string | undefined) || window.location.origin).replace(/\/$/, '');
 
-export const HOME_TITLE = 'وفرلي | اشتراكات رقمية أصلية بأسعار أوفر';
+/** العبارة الموحّدة اللي الموقع بيسمّي بيها نفسه — نفس SITE.brand في server/seo.js */
+export const BRAND = 'وفرلي | اشتراكات رقمية';
+export const HOME_TITLE = BRAND;
 export const HOME_DESCRIPTION =
   'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) على حسابك الخاص وبسعر أوفر، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.';
-export const SERVICES_TITLE = 'الاشتراكات والباقات والأسعار | وفرلي';
+export const SERVICES_TITLE = 'الاشتراكات والباقات والأسعار — وفرلي | اشتراكات رقمية';
 export const SERVICES_DESCRIPTION =
   'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب.';
-export const NOT_FOUND_TITLE = 'الصفحة غير موجودة | وفرلي';
+export const NOT_FOUND_TITLE = 'الصفحة غير موجودة — وفرلي | اشتراكات رقمية';
 
 /**
  * عنوان المنتج ووصفه. نفس القاعدة في الخادم (server/seo.js): وصف الأدمن إن كان
@@ -26,7 +28,7 @@ export function productSeo(name: string, description: string, lowestPrice?: numb
   const desc = own.length >= 90 ? own.slice(0, 200) : (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
   // يبدأ بكلمة «اشتراك» (صيغة البحث الشائعة) — نفس productTitle في server/seo.js
   const n = (name || '').trim();
-  return { title: `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | وفرلي`, description: desc };
+  return { title: `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار | ${BRAND}`, description: desc };
 }
 
 export interface SeoInput {
