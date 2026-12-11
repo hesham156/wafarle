@@ -14,6 +14,20 @@
     scroll-behavior: smooth;
   }
 
+  /* ===== حماية من التمدد الأفقي =====
+     أي عنصر زخرفي أوسع من الشاشة (قوس الهيدر، هالات الهيرو) مايصّعّبش الصفحة أوسع من
+     عرضها. clip مابيعملش scroll container فـ sticky بيفضل شغال، ولو المتصفح قديم
+     بنرجع لـ hidden على html بس. */
+  html, body {
+    max-width: 100%;
+  }
+  @supports (overflow-x: clip) {
+    html, body { overflow-x: clip; }
+  }
+  @supports not (overflow-x: clip) {
+    html { overflow-x: hidden; }
+  }
+
   body {
     @apply bg-gray-50 font-sans text-gray-800 antialiased;
     font-feature-settings: 'kern';
