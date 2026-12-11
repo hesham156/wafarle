@@ -88,10 +88,33 @@ const Banner: React.FC<{
    * فلا يتعارض النص مع الرسم ولا يُقص أي جزء من الصورة. سطح المكتب زي ما هو.
    */
   mobileBand?: boolean;
-}> = ({ image, children, label, mobileBand }) => (
+  /**
+   * نفس تركيب سطح المكتب على كل المقاسات: الصورة تملأ الكارت بنسبة التصميم
+   * والكابشن فوقها في الركنين — زي صورة التصميم بالحرف.
+   */
+  overlay?: boolean;
+}> = ({ image, children, label, mobileBand, overlay }) => (
   <Reveal>
     <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8" aria-label={label}>
-      {mobileBand ? (
+      {overlay ? (
+        <div
+          data-parallax-scope
+          className="relative aspect-[1520/676] overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]"
+        >
+          <img
+            src={image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            data-parallax="6"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent" />
+          <div className="absolute inset-0 z-10 flex flex-col justify-start p-[5%]">{children}</div>
+        </div>
+      ) : mobileBand ? (
         /* خلفية الكارت بلون حدود الصورة نفسها (#001837) حتى لا يبان خط فاصل حول الرسم */
         <div
           data-parallax-scope
@@ -598,16 +621,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== بانر: كل ما تحتاجه في عالمك الرقمي ===== */}
-        <Banner image={IMAGES.bannerDigital} label="كل ما تحتاجه في عالمك الرقمي" mobileBand>
-          <div className="w-full">
-            <div className="hidden lg:flex justify-between items-start gap-6 break-words text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
-              <p>كـــل مـــا تحتاجـــه</p>
-              <p>في عالمــك الرقمــي</p>
-            </div>
-            <p className="lg:hidden text-center text-[clamp(1rem,4.6vw,1.4rem)] leading-[1.7]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
-              <span className="block">كـــل مـــا تحتاجـــه</span>
-              <span className="block">في عالمــك الرقمــي</span>
-            </p>
+        <Banner image={IMAGES.bannerDigital} label="كل ما تحتاجه في عالمك الرقمي" overlay>
+          <div className="flex w-full justify-between items-start gap-4 sm:gap-6 break-words text-[clamp(0.72rem,3.5vw,1.1rem)] lg:text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
+            <p>كـــل مـــا تحتاجـــه</p>
+            <p>في عالمــك الرقمــي</p>
           </div>
         </Banner>
 
@@ -705,17 +722,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
         {/* ===== بانر AI + منتجات الذكاء الاصطناعي ===== */}
         <div className="pt-16 lg:pt-28">
-          <Banner image={IMAGES.bannerAi} label="اشتراكات الذكاء الاصطناعي" mobileBand>
-            {/* النص يحيط برأس الروبوت في التصميم */}
-            <div className="w-full">
-              <div className="hidden lg:flex justify-center gap-[22%] break-words text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '2px 2px 6px rgba(56,223,174,0.8)' }}>
-                <p>اكتشـــف قـــ</p>
-                <p>ـــوة الـ <span className="font-sans font-bold">AI</span></p>
-              </div>
-              <p className="lg:hidden text-center text-[clamp(0.95rem,4.6vw,1.4rem)] leading-[1.9]" style={{ textShadow: '2px 2px 6px rgba(56,223,174,0.8)' }}>
-                <span className="block">اكتشـــف قـــوة</span>
-                <span className="block">الـ <span className="font-sans font-bold">AI</span></span>
-              </p>
+          <Banner image={IMAGES.bannerAi} label="اشتراكات الذكاء الاصطناعي" overlay>
+            {/* النص يحيط برأس الروبوت في التصميم — نفس التركيب على الجوال والديسكتوب */}
+            <div className="flex w-full justify-center gap-[12%] sm:gap-[18%] lg:gap-[22%] break-words text-[clamp(0.72rem,3.5vw,1.1rem)] lg:text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '2px 2px 6px rgba(56,223,174,0.8)' }}>
+              <p>اكتشـــف قـــ</p>
+              <p>ـــوة الـ <span className="font-sans font-bold">AI</span></p>
             </div>
           </Banner>
         </div>
