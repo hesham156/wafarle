@@ -351,10 +351,18 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         }`}
       >
         {/* القوس الفاتح أعلى الصفحة (Ellipse 469) — يختفي بعد النزول ويحل محله الشريط المضغوط */}
+        {/* القوس أوسع من الشريط (115%) فكان يخرج 29px عن حافة الشاشة على الموبايل.
+            الشريط position:fixed، وoverflow-x-hidden على الجذر مايقصّوش، فالصفحة كانت
+            بتوسع وقت التحميل وتبان مزحلقة (فراغ أبيض شمال وزر القائمة مقصوص).
+            الحاوية دي بتقصّه على عرض الشريط نفسه. */}
         <div
           aria-hidden="true"
-          className={`absolute left-1/2 -translate-x-1/2 -top-[160px] w-[115%] h-[280px] lg:h-[325px] rounded-[50%] bg-navy-800/90 border-b border-white/5 pointer-events-none transition-opacity duration-300 ${scrolled ? 'opacity-0' : ''}`}
-        />
+          className="absolute inset-x-0 -top-[160px] h-[280px] lg:h-[325px] overflow-hidden pointer-events-none"
+        >
+          <div
+            className={`absolute left-1/2 -translate-x-1/2 w-[115%] h-full rounded-[50%] bg-navy-800/90 border-b border-white/5 transition-opacity duration-300 ${scrolled ? 'opacity-0' : ''}`}
+          />
+        </div>
         <div
           className={`relative mx-auto w-full max-w-[1200px] px-2.5 min-[380px]:px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 min-[380px]:gap-3 transition-[padding] duration-300 ${
             scrolled ? 'py-2.5 lg:py-3' : 'pt-4 lg:pt-7'
