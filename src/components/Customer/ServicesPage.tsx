@@ -44,6 +44,8 @@ import { useSmoothScroll } from '../../motion/useSmoothScroll';
 import { lockScroll, unlockScroll } from '../../motion/smoothScroll';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { CurrencyConverter } from '../Public/CurrencyControls';
+import BrandMark from '../Public/BrandMark';
+import { brandLogo } from '../../lib/brandLogos';
 import { CATALOG_SECTIONS, SECTION_BY_SLUG } from '../../lib/catalogSections';
 
 interface Product {
@@ -465,9 +467,13 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 )}
                 
                 <div className="text-center">
-                  <div className="w-16 h-16 bg-navy-800/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <ProductIcon className="w-8 h-8" />
-                  </div>
+                  {brandLogo(product.slug) ? (
+                    <BrandMark slug={product.slug} className="w-16 h-16 mx-auto mb-4" />
+                  ) : (
+                    <div className="w-16 h-16 bg-navy-800/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                      <ProductIcon className="w-8 h-8" />
+                    </div>
+                  )}
                   <h3 className="text-xl font-bold mb-2">{product.name}</h3>
                   <p className="text-sm opacity-90">{getCategoryName(product.category)}</p>
                 </div>
