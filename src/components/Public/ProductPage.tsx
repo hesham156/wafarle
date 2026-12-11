@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, ShoppingCart } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { applySeo, productSeo } from '../../lib/seo';
-import { cartActions, useCart } from '../../hooks/useCart';
+import { cartActions } from '../../hooks/useCart';
 import { navigate } from './LandingPage';
 import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
@@ -65,7 +65,6 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const { getItemsCount } = useCart();
   const { format, formatSar: sarText, currency, ready } = useCurrency();
 
   useEffect(() => {
@@ -142,19 +141,10 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
   return (
     <div className="min-h-screen bg-navy text-white" dir="rtl">
       <SiteHeader showCurrency>
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate('/services')} className="text-sm text-white/80 hover:text-mint inline-flex items-center gap-1" aria-label="كل الاشتراكات">
-            <ArrowRight className="w-4 h-4 shrink-0" />
-            <span className="hidden min-[380px]:inline">كل الاشتراكات</span>
-          </button>
-          <button onClick={() => navigate('/cart')} className="relative w-11 h-11 rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700" aria-label="السلة">
-            <ShoppingCart className="w-5 h-5" />
-            <span className="sm:hidden text-sm">السلة</span>
-            {getItemsCount() > 0 && (
-              <span className="absolute top-1 left-1 min-w-[20px] h-5 px-1 rounded-full bg-mint text-navy text-[11px] font-bold flex items-center justify-center">{getItemsCount()}</span>
-            )}
-          </button>
-        </div>
+        <button onClick={() => navigate('/services')} className="text-sm text-white/80 hover:text-mint inline-flex items-center gap-1" aria-label="كل الاشتراكات">
+          <ArrowRight className="w-4 h-4 shrink-0" />
+          كل الاشتراكات
+        </button>
       </SiteHeader>
 
       <main className="mx-auto w-full max-w-[1100px] px-4 sm:px-6 pb-20">

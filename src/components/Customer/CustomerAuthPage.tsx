@@ -5,7 +5,6 @@ import CustomerSignUpForm from './CustomerSignUpForm';
 import SiteHeader from '../Public/SiteHeader';
 import SiteFooter from '../Public/SiteFooter';
 import { navigate } from '../Public/LandingPage';
-import { useCart } from '../../hooks/useCart';
 
 interface CustomerAuthPageProps {
   initialMode?: 'login' | 'signup';
@@ -13,8 +12,6 @@ interface CustomerAuthPageProps {
 
 const CustomerAuthPage: React.FC<CustomerAuthPageProps> = ({ initialMode = 'login' }) => {
   const [isLogin, setIsLogin] = useState(initialMode === 'login');
-  const { getItemsCount } = useCart();
-  const cartCount = getItemsCount();
 
   // التنقل بين /login و /signup يغيّر النموذج المعروض
   useEffect(() => setIsLogin(initialMode === 'login'), [initialMode]);
@@ -31,21 +28,12 @@ const CustomerAuthPage: React.FC<CustomerAuthPageProps> = ({ initialMode = 'logi
     <div className="min-h-screen bg-navy text-white flex flex-col" dir="rtl">
       {/* شريط الموقع نفسه المستخدم في السلة والمتجر، وفوق النموذج مباشرة */}
       <SiteHeader>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/cart')}
-            className="text-sm text-mint hover:underline"
-            aria-label={cartCount > 0 ? `عرض السلة (${cartCount} منتج)` : 'عرض السلة'}
-          >
-            السلة{cartCount > 0 ? ` (${cartCount})` : ''}
-          </button>
-          <button
-            onClick={() => switchTo(isLogin ? 'signup' : 'login')}
-            className="text-sm px-4 py-2 rounded-xl bg-mint text-navy hover:bg-mint-500 transition-colors"
-          >
-            {isLogin ? 'إنشاء حساب' : 'تسجيل الدخول'}
-          </button>
-        </div>
+        <button
+          onClick={() => switchTo(isLogin ? 'signup' : 'login')}
+          className="text-sm px-4 py-2 rounded-xl bg-mint text-navy hover:bg-mint-500 transition-colors"
+        >
+          {isLogin ? 'إنشاء حساب' : 'تسجيل الدخول'}
+        </button>
       </SiteHeader>
 
       {/* النموذج في منتصف المساحة الباقية تحت الشريط */}
