@@ -26,6 +26,8 @@ export const IMAGES = {
   bannerDigital: img('banner-digital.webp'),
   bannerAdobe: img('banner-adobe.webp'),
   bannerAi: img('banner-ai.webp'),
+  bannerOffers: img('banner-offers.webp'),
+  bannerCta: img('banner-cta.webp'),
   featuredGlow: img('featured-glow.svg'),
   productGlow: img('product-glow.svg'),
   stepCircle: img('step-circle.svg'),

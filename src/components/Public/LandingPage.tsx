@@ -42,7 +42,7 @@ const HERO_MASK: React.CSSProperties = {
 
 /** زر نعناعي بسهم (نمط التصميم) */
 type MintButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   /** يحوّل الزر إلى رابط <a> حقيقي (لروابط المنتجات التي يجب أن يتتبعها محرك البحث) */
   href?: string;
   onClick?: React.MouseEventHandler<HTMLElement>;
@@ -52,6 +52,7 @@ const MintButton: React.FC<MintButtonProps> = ({
   size = 'md', className = '', children, href, onClick, ...rest
 }) => {
   const sizes = {
+    xs: 'px-3 py-1 text-[10px] rounded-lg gap-1.5 lg:px-6 lg:py-2.5 lg:text-base lg:rounded-xl lg:gap-3',
     sm: 'px-4 py-2 text-[13px] rounded-[10px] gap-2',
     md: 'px-6 py-2.5 text-base rounded-xl gap-3',
     lg: 'px-8 sm:px-10 py-3 text-lg sm:text-[22px] rounded-[17px] gap-4',
@@ -763,11 +764,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
         {/* ===== بانر العروض ===== */}
         <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28" aria-label="العروض">
-          <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px] border border-mint/50 bg-[radial-gradient(120%_140%_at_85%_10%,#1fd8a6_0%,#0f8f7e_30%,#0a3d5c_65%,#0a2447_100%)] px-6 sm:px-12 py-10 lg:py-16 min-h-[240px] lg:min-h-[300px] flex items-center shadow-[0_30px_80px_-40px_rgba(31,216,166,0.55)]">
-            <div className="relative z-10 text-center lg:text-right w-full lg:w-auto">
-              <h2 className="text-3xl sm:text-4xl lg:text-[50px] leading-[1.5]">عــــروض وخصومـــــات حصريـــــة</h2>
-              <p className="text-lg sm:text-2xl lg:text-[28px] mt-1">على الاشتراكات الرقمية طوال العام</p>
-              <MintButton size="md" className="mt-6 text-navy" onClick={() => scrollToId('plans')}>لا تفوت العروض</MintButton>
+          {/* الرسم نفسه هو الكارت (خلفية + بوردر + علبة الهدية على اليمين)، والنص فوقه على الشمال */}
+          <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px] shadow-[0_30px_80px_-40px_rgba(31,216,166,0.55)]">
+            <img src={IMAGES.bannerOffers} alt="" aria-hidden="true" loading="lazy" decoding="async" className="block w-full h-auto" />
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-3 text-center pr-[30%] lg:flex-row lg:items-center lg:justify-center lg:gap-8 lg:pr-[36%] lg:pl-[4%]">
+              <div>
+                <h2 className="text-[clamp(0.62rem,2.9vw,0.9rem)] sm:text-2xl lg:text-[38px] leading-[1.5]">عــــروض وخصومـــــات حصريـــــة</h2>
+                <p className="mt-0.5 text-[clamp(0.5rem,2.2vw,0.7rem)] sm:text-lg lg:text-[22px]">على الاشتراكات الرقمية طوال العام</p>
+              </div>
+              <MintButton size="xs" className="text-navy" onClick={() => scrollToId('plans')}>لا تفوت العروض</MintButton>
             </div>
           </div>
         </section>
@@ -817,13 +822,24 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
         {/* ===== جاهز تبدأ؟ ===== */}
         <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28">
-          <div className="hover-lift relative overflow-hidden rounded-[24px] border border-mint/60 bg-navy-800/60 text-center px-6 py-10 lg:py-12 hover:border-mint/80 hover:shadow-[0_28px_70px_-40px_rgba(56,223,174,0.5)]">
+          <div className="hover-lift relative overflow-hidden rounded-[24px] border border-mint/60 bg-navy-800/60 px-6 py-10 lg:py-12 hover:border-mint/80 hover:shadow-[0_28px_70px_-40px_rgba(56,223,174,0.5)]">
             <img src={IMAGES.featuredGlow} alt="" aria-hidden="true" className="absolute left-1/2 -bottom-[70%] w-[900px] max-w-none -translate-x-1/2 pointer-events-none opacity-70" />
-            <div className="relative">
-              <p className="text-mint text-xl lg:text-[26px]">جاهز تبدأ؟</p>
-              <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.6]">أدوات أكثــر. إنجــاز أكثــر. <span className="text-mint">مع وفـــرلـــي.</span></h2>
-              <p className="text-white/70 text-base lg:text-xl">اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي.</p>
-              <MintButton size="md" className="mt-6" onClick={() => scrollToId('plans')}>تصفح الاشتراكات</MintButton>
+            {/* اللابتوب والهاتف على الشمال والنص على اليمين، زي التصميم */}
+            <div className="relative flex flex-col items-center gap-6 lg:flex-row-reverse lg:items-center lg:gap-10">
+              <img
+                src={IMAGES.bannerCta}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                className="w-[86%] max-w-[430px] shrink-0 lg:w-[44%] lg:max-w-none"
+              />
+              <div className="text-center lg:text-right">
+                <p className="text-mint text-xl lg:text-[26px]">جاهز تبدأ؟</p>
+                <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.6]">أدوات أكثــر. إنجــاز أكثــر. <span className="text-mint">مع وفـــرلـــي.</span></h2>
+                <p className="text-white/70 text-base lg:text-xl">اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي.</p>
+                <MintButton size="md" className="mt-6" onClick={() => scrollToId('plans')}>تصفح الاشتراكات</MintButton>
+              </div>
             </div>
           </div>
         </section>
