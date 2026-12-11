@@ -100,7 +100,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  // ?q= جاي من بحث الشريط: الصفحة تفتح على نتائج البحث مباشرة
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sectionFilter, setSectionFilter] = useState('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -122,6 +123,13 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   useEffect(() => {
     fetchProducts();
     loadFavorites();
+  }, []);
+
+  // بحث جديد من الشريط وأنت في نفس الصفحة: خُد الكلمة من الرابط
+  useEffect(() => {
+    const sync = () => setSearchTerm(new URLSearchParams(window.location.search).get('q') || '');
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
   }, []);
 
   const fetchProducts = async () => {

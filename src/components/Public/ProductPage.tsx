@@ -149,6 +149,7 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
           </button>
           <button onClick={() => navigate('/cart')} className="relative w-11 h-11 rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700" aria-label="السلة">
             <ShoppingCart className="w-5 h-5" />
+            <span className="sm:hidden text-sm">السلة</span>
             {getItemsCount() > 0 && (
               <span className="absolute top-1 left-1 min-w-[20px] h-5 px-1 rounded-full bg-mint text-navy text-[11px] font-bold flex items-center justify-center">{getItemsCount()}</span>
             )}
