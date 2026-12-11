@@ -12,7 +12,7 @@ export const CurrencySwitcher: React.FC<{ className?: string }> = ({ className =
         onChange={(e) => setCurrency(e.target.value as Currency)}
         aria-label="عملة العرض"
         title="عملة العرض"
-        className="appearance-none bg-navy-800/70 border border-white/20 rounded-xl text-white/90 text-[11px] sm:text-xs font-medium py-1.5 pr-2 pl-6 sm:py-2 sm:pr-3 sm:pl-7 hover:border-mint/50 focus:outline-none focus:ring-2 focus:ring-mint cursor-pointer"
+        className="appearance-none bg-navy-800/70 border border-white/20 rounded-xl text-white/90 text-[10px] min-[380px]:text-[11px] sm:text-xs font-medium py-1 pr-1.5 pl-5 min-[380px]:py-1.5 min-[380px]:pl-6 sm:py-2 sm:pr-3 sm:pl-7 hover:border-mint/50 focus:outline-none focus:ring-2 focus:ring-mint cursor-pointer"
       >
         {CURRENCIES.map((c) => (
           <option key={c.id} value={c.id} className="bg-navy text-white">
@@ -20,7 +20,7 @@ export const CurrencySwitcher: React.FC<{ className?: string }> = ({ className =
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute left-1.5 sm:left-2 w-3 h-3 sm:w-3.5 sm:h-3.5 text-white/60" />
+      <ChevronDown className="pointer-events-none absolute left-1 w-2.5 h-2.5 min-[380px]:left-1.5 min-[380px]:w-3 min-[380px]:h-3 sm:left-2 sm:w-3.5 sm:h-3.5 text-white/60" />
     </div>
   );
 };

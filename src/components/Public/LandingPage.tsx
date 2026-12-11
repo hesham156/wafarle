@@ -356,7 +356,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           className={`absolute left-1/2 -translate-x-1/2 -top-[160px] w-[115%] h-[280px] lg:h-[325px] rounded-[50%] bg-navy-800/90 border-b border-white/5 pointer-events-none transition-opacity duration-300 ${scrolled ? 'opacity-0' : ''}`}
         />
         <div
-          className={`relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 transition-[padding] duration-300 ${
+          className={`relative mx-auto w-full max-w-[1200px] px-2.5 min-[380px]:px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 min-[380px]:gap-3 transition-[padding] duration-300 ${
             scrolled ? 'py-2.5 lg:py-3' : 'pt-4 lg:pt-7'
           }`}
         >
@@ -366,7 +366,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <button
                 ref={menuButtonRef}
                 onClick={() => setMenuOpen((v) => !v)}
-                className={`w-11 h-11 rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700 transition-[width,height] duration-300 ${
+                className={`w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 rounded-xl bg-navy-700/80 border border-white/10 flex items-center justify-center hover:bg-navy-700 transition-[width,height] duration-300 ${
                   scrolled ? 'lg:w-12 lg:h-12' : 'lg:w-[60px] lg:h-[59px]'
                 }`}
                 aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
@@ -389,17 +389,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                   <hr className="border-white/10 my-1" />
                   <button onClick={() => navigate('/login')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 focus-visible:bg-white/5 text-lg">تسجيل الدخول</button>
                   <button onClick={() => navigate('/signup')} className="block w-full text-right px-4 py-3 rounded-xl hover:bg-white/5 focus-visible:bg-white/5 text-lg text-mint">إنشاء حساب</button>
-                  <hr className="border-white/10 my-1" />
-                  {/* عملة العرض: نفس اختيار المتجر */}
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="text-sm text-white/60">عملة العرض</span>
-                    <CurrencySwitcher />
-                  </div>
+
                 </nav>
               )}
             </div>
             <a href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label="وفرلي — الرئيسية">
-              <Logo />
+              <Logo className="w-[80px] min-[380px]:w-[92px] sm:w-[140px] lg:w-[162px]" />
             </a>
           </div>
 
@@ -428,19 +423,19 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           </form>
 
           <div className="flex items-center gap-1 sm:gap-2">
-            {/* عملة العرض على الشاشات الكبيرة؛ على الموبايل جوه القائمة */}
-            <div className="hidden md:block ml-1">
+            {/* عملة العرض في السطر، زي صفحات المتجر */}
+            <div className="ml-0.5 sm:ml-1">
               <CurrencySwitcher />
             </div>
-            <button onClick={() => { setMobileSearch((v) => !v); setTimeout(() => searchRef.current?.focus(), 50); }} className="lg:hidden w-11 h-11 flex items-center justify-center text-white" aria-label="بحث">
+            <button onClick={() => { setMobileSearch((v) => !v); setTimeout(() => searchRef.current?.focus(), 50); }} className="lg:hidden w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 flex items-center justify-center text-white" aria-label="بحث">
               <Search className="w-5 h-5" />
             </button>
-            <button onClick={() => navigate('/login')} className="w-11 h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint" aria-label="تسجيل الدخول" title="تسجيل الدخول">
+            <button onClick={() => navigate('/login')} className="w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint" aria-label="تسجيل الدخول" title="تسجيل الدخول">
               <LogIn className="w-5 h-5" />
             </button>
             <button
               onClick={() => navigate('/cart')}
-              className="relative w-11 h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint"
+              className="relative w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint"
               aria-label={cartCount ? `السلة: ${cartCount}` : 'السلة فارغة'}
             >
               <ShoppingCart className="w-5 h-5" />
