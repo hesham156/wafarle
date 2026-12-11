@@ -78,11 +78,24 @@ const SectionTitle: React.FC<{ kicker?: string; title: React.ReactNode; sub?: st
 );
 
 /** بانر بعرض المحتوى مع حد نعناعي علوي (نمط Frame 59 في التصميم) */
-const Banner: React.FC<{ image: string; children: React.ReactNode; label: string }> = ({ image, children, label }) => (
+const Banner: React.FC<{
+  image: string;
+  children: React.ReactNode;
+  label: string;
+  /**
+   * نفس تركيب سطح المكتب على كل المقاسات: الصورة تملأ الكارت بنسبة التصميم
+   * والنص فوقها. يُستخدم في بانر «كل ما تحتاجه في عالمك الرقمي».
+   */
+  overlay?: boolean;
+}> = ({ image, children, label, overlay }) => (
   <Reveal>
     <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8" aria-label={label}>
-      {/* على الجوال: الصورة بنسبتها الكاملة ثم النص تحتها. على الشاشات الكبيرة: النص فوق الصورة بنسبة التصميم */}
-      <div data-parallax-scope className="relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy lg:aspect-[1520/676] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]">
+      {/* الافتراضي: على الجوال الصورة بنسبتها الكاملة ثم النص تحتها، وعلى الشاشات الكبيرة النص فوق الصورة بنسبة التصميم.
+          مع overlay: الصورة تملأ الكارت والنص فوقها على كل المقاسات (نفس تركيب سطح المكتب على الجوال). */}
+      <div
+        data-parallax-scope
+        className={`relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)] ${overlay ? 'aspect-[1520/676]' : 'lg:aspect-[1520/676]'}`}
+      >
         <img
           src={image}
           alt=""
@@ -90,11 +103,14 @@ const Banner: React.FC<{ image: string; children: React.ReactNode; label: string
           loading="lazy"
           decoding="async"
           data-parallax="6"
-          className="block w-full h-auto lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover"
+          className={`block w-full h-auto ${overlay ? 'absolute inset-0 h-full object-cover' : 'lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover'}`}
         />
         {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
-        <div aria-hidden="true" className="hidden lg:block absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent" />
-        <div className="flex flex-col justify-start px-4 py-4 sm:px-6 sm:py-5 lg:absolute lg:inset-0 lg:p-[5%]">{children}</div>
+        <div
+          aria-hidden="true"
+          className={`${overlay ? '' : 'hidden lg:block'} absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent`}
+        />
+        <div className={`flex flex-col justify-start ${overlay ? 'absolute inset-0 p-[5%]' : 'px-4 py-4 sm:px-6 sm:py-5 lg:absolute lg:inset-0 lg:p-[5%]'}`}>{children}</div>
       </div>
     </section>
   </Reveal>
@@ -565,16 +581,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         </section>
 
         {/* ===== بانر: كل ما تحتاجه في عالمك الرقمي ===== */}
-        <Banner image={IMAGES.bannerDigital} label="كل ما تحتاجه في عالمك الرقمي">
+        <Banner image={IMAGES.bannerDigital} label="كل ما تحتاجه في عالمك الرقمي" overlay>
           <div className="w-full">
-            <div className="hidden lg:flex justify-between items-start gap-6 break-words text-[clamp(1.2rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
+            <div className="flex justify-between items-start gap-6 break-words text-[clamp(1rem,2.7vw,2.9rem)] leading-[1.5]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
               <p>كـــل مـــا تحتاجـــه</p>
               <p>في عالمــك الرقمــي</p>
             </div>
-            <p className="lg:hidden text-center text-[clamp(0.95rem,4.6vw,1.4rem)] leading-[1.9]" style={{ textShadow: '0 2px 10px rgba(4,24,58,0.65)' }}>
-              <span className="block">كـــل مـــا تحتاجـــه</span>
-              <span className="block">في عالمــك الرقمــي</span>
-            </p>
           </div>
         </Banner>
 
