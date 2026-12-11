@@ -18,7 +18,7 @@ const GuestStorefront: React.FC<{ onPageChange: (page: string) => void }> = ({ o
 
   return (
     <div className="min-h-screen bg-navy text-white" dir="rtl">
-      <SiteHeader>
+      <SiteHeader showCurrency>
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/cart')}

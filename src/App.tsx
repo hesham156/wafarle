@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { CurrencyProvider } from './contexts/CurrencyContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Notifier from './components/ui/Notifier';
 import AuthPage from './components/Auth/AuthPage';
@@ -325,7 +326,9 @@ function App() {
         }}
       >
         <AuthProvider>
-          <AppContent />
+          <CurrencyProvider>
+            <AppContent />
+          </CurrencyProvider>
         </AuthProvider>
         <Notifier />
       </PayPalScriptProvider>

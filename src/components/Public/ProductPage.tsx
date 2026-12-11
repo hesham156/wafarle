@@ -8,7 +8,8 @@ import SiteHeader from './SiteHeader';
 import SiteFooter from './SiteFooter';
 import ProductArt from './landing/ProductArt';
 import { categoryNames } from './landing/content';
-import { formatSar, productHref, priceSummary, type Product, type Tier } from './landing/types';
+import { productHref, priceSummary, type Product, type Tier } from './landing/types';
+import { useCurrency } from '../../contexts/CurrencyContext';
 import { writtenFeatures } from '../../lib/features';
 
 /**
@@ -65,6 +66,7 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
   const [loading, setLoading] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const { getItemsCount } = useCart();
+  const { format, formatSar: sarText, currency, ready } = useCurrency();
 
   useEffect(() => {
     supabase
@@ -122,7 +124,7 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
   if (!product) {
     return (
       <div className="min-h-screen bg-navy text-white">
-        <SiteHeader>
+        <SiteHeader showCurrency>
           <button onClick={() => navigate('/services')} className="text-sm text-mint hover:underline">تصفح الاشتراكات</button>
         </SiteHeader>
         <main className="mx-auto w-full max-w-[900px] px-4 sm:px-6 py-16 text-center">
@@ -139,7 +141,7 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   return (
     <div className="min-h-screen bg-navy text-white" dir="rtl">
-      <SiteHeader>
+      <SiteHeader showCurrency>
         <div className="flex items-center gap-3">
           <button onClick={() => navigate('/services')} className="text-sm text-white/80 hover:text-mint inline-flex items-center gap-1">
             <ArrowRight className="w-4 h-4" /> كل الاشتراكات
@@ -166,8 +168,11 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
               {product.description && <p className="mt-3 text-white/75 text-sm sm:text-base leading-relaxed">{product.description}</p>}
               {summary && (
                 <p className="mt-4 text-lg">
-                  تبدأ من <span className="font-bold text-mint">{formatSar(summary.price)}</span>
+                  تبدأ من <span className="font-bold text-mint">{format(summary.price)}</span>
                   {summary.tiersCount > 1 && <span className="text-white/60 text-sm"> · {summary.tiersCount} باقات</span>}
+                  {currency !== 'SAR' && ready && (
+                    <span className="block text-xs text-mint/70 tabular-nums mt-1">{sarText(summary.price)}</span>
+                  )}
                 </p>
               )}
               <a href="#plans" className="mt-5 inline-flex items-center justify-center h-12 px-8 rounded-xl bg-mint text-navy font-semibold hover:bg-mint-500 transition-colors">
@@ -195,9 +200,12 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
                     {t.is_recommended && <span className="text-[10px] font-semibold text-navy bg-mint px-2 py-0.5 rounded-full">موصى بها</span>}
                   </div>
                   <p className="mt-3 text-2xl font-bold">
-                    {formatSar(t.price)}
-                    {original && <span className="text-white/40 text-base line-through mr-2">{formatSar(original)}</span>}
+                    {format(t.price)}
+                    {original && <span className="text-white/40 text-base line-through mr-2">{format(original)}</span>}
                   </p>
+                  {currency !== 'SAR' && ready && (
+                    <p className="text-xs text-mint/70 tabular-nums mt-0.5">{sarText(t.price)}</p>
+                  )}
                   {feats.length > 0 && (
                     <ul className="mt-3 space-y-1.5">
                       {feats.map((f, i) => (
@@ -280,7 +288,7 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
                 >
                   <div className="w-16 h-16 mb-3"><ProductArt product={p} className="w-full h-full" /></div>
                   <h3 className="font-semibold text-sm">{p.name}</h3>
-                  {priceSummary(p) && <p className="text-mint text-sm mt-1">تبدأ من {formatSar(priceSummary(p)!.price)}</p>}
+                  {priceSummary(p) && <p className="text-mint text-sm mt-1">تبدأ من {format(priceSummary(p)!.price)}</p>}
                 </a>
               ))}
             </div>

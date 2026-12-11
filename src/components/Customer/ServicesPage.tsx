@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Package, 
   Search, 
@@ -18,8 +18,23 @@ import {
   Plus,
   Minus,
   Trash2,
-  X
+  X,
+  ChevronDown,
+  Smartphone,
+  Gamepad2,
+  Monitor,
+  AppWindow,
+  Clapperboard,
+  Sparkles,
+  GraduationCap,
+  Trophy,
+  Briefcase,
+  Music,
+  BookOpen,
+  Cloud,
+  Tv
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { matchesSearch } from '../../lib/search';
 import { useCart } from '../../hooks/useCart';
@@ -27,6 +42,9 @@ import { toast } from '../../lib/toast';
 import { writtenFeatures } from '../../lib/features';
 import { useSmoothScroll } from '../../motion/useSmoothScroll';
 import { lockScroll, unlockScroll } from '../../motion/smoothScroll';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import { CurrencyConverter } from '../Public/CurrencyControls';
+import { CATALOG_SECTIONS, SECTION_BY_SLUG } from '../../lib/catalogSections';
 
 interface Product {
   id: string;
@@ -40,6 +58,7 @@ interface Product {
   max_users: number;
   /** null = بلا حد */
   available_slots: number | null;
+  slug?: string | null;
   pricing_tiers: PricingTier[];
 }
 
@@ -59,13 +78,32 @@ interface ServicesPageProps {
   onPageChange: (page: string) => void;
 }
 
+/** أيقونات الأقسام: نفس أسماء lucide المخزّنة في catalogSections */
+const SECTION_ICONS: Record<string, LucideIcon> = {
+  Smartphone, Gamepad2, Monitor, AppWindow, Clapperboard, Sparkles,
+  GraduationCap, Trophy, Briefcase, Music, BookOpen, CreditCard, Cloud, Tv
+};
+
+const sectionOf = (p: { slug?: string | null }) => SECTION_BY_SLUG[p.slug || ''] || '';
+
+/** قسم → أيقونة، محسوبة مرة واحدة */
+const SECTION_ICON_BY_ID: Record<string, LucideIcon> = Object.fromEntries(
+  CATALOG_SECTIONS.map((s) => [s.id, SECTION_ICONS[s.icon] || Package])
+);
+
+/** عدد الخدمات في الصفحة الواحدة قبل «عرض المزيد» */
+const PAGE_SIZE = 24;
+
 const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   const { cart, addToCart, updateQuantity, removeFromCart, getCartTotal, getItemsCount, maxQuantity } = useCart();
+  const { format, formatSar, currency, ready } = useCurrency();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sectionFilter, setSectionFilter] = useState('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [sortBy, setSortBy] = useState<'name' | 'price' | 'popular'>('popular');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showProductModal, setShowProductModal] = useState(false);
@@ -147,10 +185,23 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
     return categoryMap[category] || category;
   };
 
+  // أقسام الكتالوج المتاحة داخل الفئة المختارة (بعدد الخدمات)
+  const sectionsInView = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of products) {
+      if (categoryFilter !== 'all' && p.category !== categoryFilter) continue;
+      const id = sectionOf(p);
+      if (!id) continue;
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    return CATALOG_SECTIONS.filter((s) => counts.has(s.id)).map((s) => ({ ...s, count: counts.get(s.id) || 0 }));
+  }, [products, categoryFilter]);
+
   const filteredProducts = products.filter(product => {
     const matchesTerm = matchesSearch(product, searchTerm);
     const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
-    return matchesTerm && matchesCategory;
+    const matchesSection = sectionFilter === 'all' || sectionOf(product) === sectionFilter;
+    return matchesTerm && matchesCategory && matchesSection;
   });
 
   const sortedProducts = [...filteredProducts].sort((a, b) => {
@@ -169,6 +220,14 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         return 0;
     }
   });
+
+  // أي تغيير في الفلتر أو البحث يرجّع الصفحة لأول ٢٤ خدمة
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [searchTerm, categoryFilter, sectionFilter, sortBy]);
+
+  const visibleProducts = sortedProducts.slice(0, visibleCount);
+  const remaining = sortedProducts.length - visibleProducts.length;
 
   const handleProductView = (product: Product) => {
     // صفحة منتج مستقلة بدل النافذة المنبثقة (نفس رابط /p/<slug> اللي في المتجر)
@@ -269,7 +328,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-4 py-3 border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint"
+              className="px-4 py-3 bg-navy text-white border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint"
             >
               <option value="popular">الأكثر شعبية</option>
               <option value="name">اسم الخدمة</option>
@@ -299,8 +358,11 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             return (
               <button
                 key={category.id}
-                onClick={() => setCategoryFilter(category.id)}
-                className={`flex items-center px-6 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
+                onClick={() => {
+                  setCategoryFilter(category.id);
+                  setSectionFilter('all');
+                }}
+                className={`flex items-center shrink-0 px-6 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
                   categoryFilter === category.id
                     ? 'bg-navy-8000 text-white shadow-lg transform scale-105'
                     : 'bg-navy-700 text-white/80 hover:bg-navy-700 hover:shadow-md'
@@ -312,12 +374,59 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             );
           })}
         </div>
+
+        {/* أقسام أضيق داخل الفئة (شحن ألعاب، ألعاب كمبيوتر، منصات ترفيهية...) */}
+        {sectionsInView.length > 0 && (
+          <div className="flex gap-2 mt-4 pt-4 border-t border-white/10 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-visible">
+            <button
+              onClick={() => setSectionFilter('all')}
+              className={`shrink-0 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
+                sectionFilter === 'all' ? 'bg-mint text-navy' : 'bg-navy-700 text-white/70 hover:text-white'
+              }`}
+            >
+              كل الأقسام
+            </button>
+            {sectionsInView.map((section) => {
+              const Icon = SECTION_ICONS[section.icon] || Package;
+              return (
+                <button
+                  key={section.id}
+                  onClick={() => setSectionFilter(section.id)}
+                  className={`flex items-center shrink-0 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    sectionFilter === section.id ? 'bg-mint text-navy' : 'bg-navy-700 text-white/70 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 ml-1.5" />
+                  {section.name}
+                  <span className={`mr-1.5 ${sectionFilter === section.id ? 'text-navy/70' : 'text-white/40'}`}>
+                    {section.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* محول العملة: عرض تقريبي بالجنيه والدولار، والدفع بالريال */}
+      <CurrencyConverter />
+
+      {/* عدّاد النتائج */}
+      <div className="flex items-center justify-between text-sm text-white/60 px-1">
+        <span className="truncate pl-3">
+          {sortedProducts.length.toLocaleString('en-US')} خدمة
+          {sectionFilter !== 'all' && ` في ${CATALOG_SECTIONS.find((x) => x.id === sectionFilter)?.name}`}
+        </span>
+        <span className="tabular-nums shrink-0">
+          ظاهر {visibleProducts.length.toLocaleString('en-US')} من {sortedProducts.length.toLocaleString('en-US')}
+        </span>
       </div>
 
       {/* Products Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {sortedProducts.map((product, index) => {
+        {visibleProducts.map((product, index) => {
           const tiers = product.pricing_tiers || [];
+          const ProductIcon = SECTION_ICON_BY_ID[sectionOf(product)] || SECTION_ICONS[product.icon] || Package;
           const lowestPrice = tiers.length ? Math.min(...tiers.map(t => t.price)) : null;
           const isFavorite = favorites.includes(product.id);
           
@@ -349,7 +458,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                 
                 <div className="text-center">
                   <div className="w-16 h-16 bg-navy-800/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <Package className="w-8 h-8" />
+                    <ProductIcon className="w-8 h-8" />
                   </div>
                   <h3 className="text-xl font-bold mb-2">{product.name}</h3>
                   <p className="text-sm opacity-90">{getCategoryName(product.category)}</p>
@@ -406,20 +515,23 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
 
                 {/* Pricing */}
                 <div className="mb-6">
-                  <div className="flex items-baseline justify-between">
-                    <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <div className="min-w-0">
                       {lowestPrice === null ? (
                         <span className="text-xl font-bold text-white/70">لا توجد باقات</span>
                       ) : (
                         <>
-                          <span className="text-2xl font-bold text-white">ر.س {lowestPrice}</span>
-                          <span className="text-white/70 text-sm mr-1">/ تبدأ من</span>
+                          <span className="text-white/70 text-sm ml-1 whitespace-nowrap">تبدأ من</span>
+                          <span className="text-2xl font-bold text-white whitespace-nowrap">{format(lowestPrice)}</span>
+                          {currency !== 'SAR' && ready && (
+                            <span className="block text-xs text-mint/80 tabular-nums">{formatSar(lowestPrice)}</span>
+                          )}
                         </>
                       )}
                     </div>
-                    <div className="text-right">
-                      <span className="text-xs text-white/70">
-                        {tiers.length ? `${tiers.length} باقة متاحة` : 'قريباً'}
+                    <div className="text-left">
+                      <span className="text-xs text-white/70 whitespace-nowrap">
+                        {tiers.length ? `${tiers.length} باقة` : 'قريباً'}
                       </span>
                     </div>
                   </div>
@@ -449,6 +561,19 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
           );
         })}
       </div>
+
+      {/* عرض المزيد: الباقي محمّل عند العميل، بيظهر تدريجيًا */}
+      {remaining > 0 && (
+        <div className="flex justify-center">
+          <button
+            onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+            className="flex items-center px-8 py-3 rounded-xl bg-navy-800 border border-mint/40 text-mint hover:bg-navy-700 transition-colors font-medium"
+          >
+            <ChevronDown className="w-4 h-4 ml-2" />
+            عرض المزيد ({remaining.toLocaleString('en-US')} خدمة)
+          </button>
+        </div>
+      )}
 
       {/* Empty State */}
       {sortedProducts.length === 0 && (
@@ -582,16 +707,21 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
                           {!!tier.original_price && tier.original_price > tier.price && (
                             <div className="flex items-center justify-center gap-2">
                               <span className="text-white/70 line-through text-lg">
-                                ر.س {tier.original_price}
+                                {formatSar(tier.original_price)}
                               </span>
                               <span className="bg-red-500/100 text-white px-2 py-1 rounded-full text-xs font-bold">
                                 -{tier.discount_percentage}%
                               </span>
                             </div>
                           )}
-                          <div className="flex items-baseline justify-center">
-                            <span className="text-3xl font-bold text-white">ر.س {tier.price}</span>
-                            <span className="text-white/70 text-sm mr-2">/ {tier.duration_months} شهر</span>
+                          <div className="flex flex-col items-center">
+                            <span className="text-3xl font-bold text-white whitespace-nowrap">{format(tier.price)}</span>
+                            {tier.duration_months > 0 && (
+                              <span className="text-white/70 text-sm">/ {tier.duration_months} شهر</span>
+                            )}
+                            {currency !== 'SAR' && ready && (
+                              <span className="text-xs text-mint/80 tabular-nums">{formatSar(tier.price)}</span>
+                            )}
                           </div>
                         </div>
                       </div>
