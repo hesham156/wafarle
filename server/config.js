@@ -36,8 +36,11 @@ export const config = {
     apiKey: process.env.SMS_API_KEY || '',
     sender: process.env.SMS_SENDER || 'Wafarle',
   },
-  // CSP: 'report-only' (افتراضي، آمن للتجربة) | 'enforce' | 'off'
-  cspMode: process.env.CSP_MODE || 'report-only',
+  // CSP: 'enforce' (الافتراضي) | 'report-only' | 'off'
+  // فُعِّلت بعد التحقق على الموقع الحي: لا سكربت مضمّناً ولا eval في الحزمة، والخطوط
+  // مستضافة ذاتياً، وموارد الطرف الثالث الوحيدة هي PayPal وهي مسموحة في السياسة،
+  // وأزرار PayPal تُرسم بلا أي مورد خارج السياسة. للإرجاع مؤقتاً: CSP_MODE=report-only.
+  cspMode: process.env.CSP_MODE || 'enforce',
   resendApiKey: process.env.RESEND_API_KEY || '',
   // WhatsApp Cloud API (Meta) — يحتاج WHATSAPP_TOKEN وWHATSAPP_PHONE_NUMBER_ID من حساب
   // WhatsApp Business. من غيرهم التنبيهات بتتسجل في اللوحة وبتوصل بالبريد بس.

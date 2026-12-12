@@ -46,8 +46,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// سياسة أمان المحتوى (CSP). الافتراضي "report-only" حتى نتأكد أنها لا تكسر
-// أزرار PayPal ولا خطوط Google؛ بعد التأكد من السجلات اجعلها enforce من متغير البيئة.
+// سياسة أمان المحتوى (CSP). الافتراضي "enforce": تحقّقنا أن الحزمة بلا سكربت مضمّن
+// وبلا eval، وأن أزرار PayPal تعمل تحتها. CSP_MODE=report-only للإرجاع عند الحاجة.
 if (config.cspMode !== 'off') {
   const csp = [
     "default-src 'self'",
