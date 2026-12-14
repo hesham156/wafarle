@@ -9,6 +9,7 @@ import CustomerAuthPage from './components/Customer/CustomerAuthPage';
 import ForgotPasswordPage from './components/Auth/ForgotPasswordPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import ProductPage from './components/Public/ProductPage';
+import { excludeCurrentUser, trackPage } from './lib/analytics';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
 import GuestStorefront from './components/Public/GuestStorefront';
@@ -99,6 +100,14 @@ const AppContent: React.FC = () => {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // تحليلات الزوار (Clarity): تسجيل الصفحات العامة فقط، ولا تسجيل لمدير المتجر
+  useEffect(() => {
+    excludeCurrentUser(userType === 'admin');
+  }, [userType]);
+  useEffect(() => {
+    trackPage(window.location.pathname);
+  }, [currentPage, isAdmin]);
 
   // عنوان الصفحة ووصفها وcanonical مع كل تنقل.
   // الخادم يحقن نفس الوسوم في HTML الأول (server/seo.js)؛ هذا يحافظ عليها متطابقة

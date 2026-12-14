@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { useAuth } from '../../contexts/AuthContext';
+import { trackEvent } from '../../lib/analytics';
 import { supabase } from '../../lib/supabase';
 import { cartActions } from '../../hooks/useCart';
 import { getBankInfo, submitBankTransfer, fileToBase64, prepareReceipt, type BankDetails } from '../../lib/bankTransfer';
@@ -45,6 +46,11 @@ interface CheckoutProps {
 }
 
 const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
+  // قمع البيع في Clarity: مين وصل لهذه الخطوة
+  useEffect(() => {
+    trackEvent('begin_checkout');
+  }, []);
+
   const { user, signOut } = useAuth();
   const [{ isPending }] = usePayPalScriptReducer();
   const [cart, setCart] = useState<CartItem[]>([]);

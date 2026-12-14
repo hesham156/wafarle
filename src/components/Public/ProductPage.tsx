@@ -19,6 +19,7 @@ import { scrollToElement } from '../../motion/smoothScroll';
 import { productHref, priceSummary, type Product, type Tier } from './landing/types';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { writtenFeatures } from '../../lib/features';
+import { tagSession } from '../../lib/analytics';
 
 /**
  * صفحة منتج مستقلة على /p/<slug>.
@@ -228,6 +229,11 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
       product.pricing_tiers.map((t) => Number(t.duration_months)),
     );
     applySeo({ ...seo, path: `/p/${product.slug || product.id}`, ogType: 'product' });
+  }, [product]);
+
+  // الجلسة في Clarity تُوسَم بالمنتج المعروض، فتقدر تفلتر تسجيلات منتج معيّن
+  useEffect(() => {
+    if (product) tagSession('product', product.slug || product.id);
   }, [product]);
 
   // المحتوى يصل بعد التحميل: أخبر حركة التمرير لتبني حركاتها على العناصر الجديدة
