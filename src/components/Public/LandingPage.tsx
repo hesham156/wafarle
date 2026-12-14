@@ -441,7 +441,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             scrolled ? 'py-2.5 lg:py-3' : 'pt-4 lg:pt-7'
           }`}
         >
-          <div className="flex items-center gap-3 sm:gap-6">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-6">
             {/* القائمة مثبتة تحت زرها مباشرة (كانت تُحاذي حافة الشاشة فتبتعد عنه على الشاشات العريضة) */}
             <div ref={menuRef} className="relative">
               <button
@@ -483,7 +483,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <form
             role="search"
             onSubmit={onSearchSubmit}
-            className={`hidden lg:flex relative items-center w-[540px] max-w-[36vw] rounded-[11px] bg-navy-800 border border-white/50 focus-within:border-mint transition-[height,border-color] duration-300 ${
+            className={`hidden lg:flex relative items-center flex-1 min-w-0 max-w-[540px] mx-4 xl:mx-6 rounded-[11px] bg-navy-800 border border-white/50 focus-within:border-mint transition-[height,border-color] duration-300 ${
               scrolled ? 'h-12' : 'h-[65px]'
             }`}
           >
@@ -503,7 +503,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             </button>
           </form>
 
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/* عملة العرض في السطر، زي صفحات المتجر */}
             <div className="ml-0.5 sm:ml-1">
               <CurrencySwitcher />
@@ -524,7 +524,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 <span className="absolute top-1 left-1 min-w-[20px] h-5 px-1 rounded-full bg-mint text-navy text-[11px] font-bold flex items-center justify-center">{cartCount}</span>
               )}
             </button>
-            <button onClick={() => navigate('/signup')} className="hidden sm:inline-flex items-center h-11 lg:h-[49px] px-5 lg:px-7 rounded-lg bg-mint text-navy text-base lg:text-[21px] hover:bg-mint-500">
+            <button
+              onClick={() => navigate('/signup')}
+              className={`hidden sm:inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-mint text-navy hover:bg-mint-500 transition-[height,padding,font-size] duration-300 h-11 px-5 text-base ${
+                scrolled ? 'lg:h-12 lg:px-6 lg:text-lg' : 'lg:h-[49px] lg:px-7 lg:text-[21px]'
+              }`}
+            >
               اشترك الآن
             </button>
           </div>
