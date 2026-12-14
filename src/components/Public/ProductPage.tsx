@@ -220,7 +220,13 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   useEffect(() => {
     if (!product) return;
-    const seo = productSeo(product.name, product.description, priceSummary(product)?.price);
+    const seo = productSeo(
+      product.name,
+      product.description,
+      priceSummary(product)?.price,
+      product.slug,
+      product.pricing_tiers.map((t) => Number(t.duration_months)),
+    );
     applySeo({ ...seo, path: `/p/${product.slug || product.id}`, ogType: 'product' });
   }, [product]);
 

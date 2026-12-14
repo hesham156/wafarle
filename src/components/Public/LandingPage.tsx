@@ -216,7 +216,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   // عنوان المنتج ووصفه ورابطه في الصفحة أثناء عرض نافذته
   useEffect(() => {
     if (!openProduct) return;
-    const seo = productSeo(openProduct.name, openProduct.description, priceSummary(openProduct)?.price);
+    const seo = productSeo(
+      openProduct.name,
+      openProduct.description,
+      priceSummary(openProduct)?.price,
+      openProduct.slug,
+      openProduct.pricing_tiers.map((t) => Number(t.duration_months)),
+    );
     applySeo({ ...seo, path: `/p/${openProduct.slug || openProduct.id}`, ogType: 'product' });
   }, [openProduct]);
 

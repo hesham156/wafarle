@@ -12,19 +12,17 @@ import React from 'react';
 const SplitWords: React.FC<{ text: string; className?: string }> = ({ text, className = '' }) => {
   const words = text.split(/\s+/).filter(Boolean);
   return (
+    // الكلمات نص عادي بمسافات بينها: محركات البحث وقارئات الشاشة تقرأ الجملة مرة
+    // واحدة كما هي (نسخة مخفية + نسخة مقسّمة كانت تُقرأ في العنوان مرتين)
     <span data-split className={className}>
-      {/* النص كاملاً لقارئات الشاشة، والكلمات المقسّمة مخفية عنها */}
-      <span className="sr-only">{text}</span>
-      <span aria-hidden="true">
-        {words.map((word, i) => (
-          <React.Fragment key={i}>
-            <span data-word className="inline-block">
-              {word}
-            </span>
-            {i < words.length - 1 ? ' ' : null}
-          </React.Fragment>
-        ))}
-      </span>
+      {words.map((word, i) => (
+        <React.Fragment key={i}>
+          <span data-word className="inline-block">
+            {word}
+          </span>
+          {i < words.length - 1 ? ' ' : null}
+        </React.Fragment>
+      ))}
     </span>
   );
 };

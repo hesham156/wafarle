@@ -34,6 +34,17 @@ app.disable('x-powered-by');
 // خلف بروكسي Railway: لمعرفة IP الحقيقي للزائر (للحد من المحاولات)
 app.set('trust proxy', 1);
 
+// نطاق واحد للموقع: www.wafarly.store (أو أي www.) → 301 إلى النطاق بدون www.
+// بدون هذا تظهر نسختان من كل صفحة لمحرك البحث، وتتقسم قوة الروابط بينهما.
+// (يتطلب إضافة www كنطاق مخصّص للخدمة في Railway حتى تصل الطلبات إلى هنا أصلاً)
+app.use((req, res, next) => {
+  const host = String(req.headers.host || '');
+  if (config.isProd && /^www\./i.test(host)) {
+    return res.redirect(301, `https://${host.replace(/^www\./i, '')}${req.originalUrl}`);
+  }
+  next();
+});
+
 // ترويسات أمان أساسية
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
