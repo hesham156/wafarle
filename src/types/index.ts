@@ -32,6 +32,8 @@ export interface Product {
   current_users: number;
   /** null = بلا حد */
   available_slots: number | null;
+  /** بيانات التفعيل المطلوبة من العميل: account_email / player_id / region / phone */
+  activation_fields?: string[];
   /** باقات المنتج (تُجلب مع المنتج من الاستعلام) */
   pricing_tiers?: PricingTier[];
   created_at: string;

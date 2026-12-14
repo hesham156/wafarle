@@ -27,6 +27,8 @@ type PaymentOrder = {
   invoice_id: string | null;
   receipt_name: string | null;
   items?: { product_name?: string; tier_name?: string; quantity?: number; unit_price?: number }[];
+  /** بيانات التفعيل اللي العميل كتبها في الشيك آوت */
+  fulfilment?: { product_name?: string; tier_name?: string; fields?: Record<string, string> }[];
   customer?: { id: string; name: string; email: string; phone: string } | null;
   invoice?: { id: string; status: string; total_amount: number | null; amount: number | null } | null;
 };
@@ -43,6 +45,14 @@ const STATUS = {
 const statusOf = (s: string) => STATUS[s as keyof typeof STATUS] || { label: s, className: 'bg-gray-100 text-gray-700', Icon: Clock };
 
 const METHOD: Record<string, string> = { paypal: 'PayPal', bank_transfer: 'تحويل بنكي' };
+
+/** لافتات بيانات التفعيل — نفس مفاتيح server/orderFields.js */
+const FIELD_LABELS: Record<string, string> = {
+  account_email: 'البريد/الحساب',
+  player_id: 'آيدي اللاعب',
+  region: 'المنطقة',
+  phone: 'الجوال',
+};
 
 const TABS = [
   { id: 'needs_review', label: 'محتاج مراجعة', statuses: ['review', 'pending_review'] },
@@ -81,7 +91,7 @@ const Payments: React.FC = () => {
     const { data, error: err } = await supabase
       .from('payment_orders')
       .select(
-        'id, kind, method, status, amount_sar, amount_usd, currency, paypal_order_id, paypal_capture_id, failure_reason, paid_at, created_at, invoice_id, receipt_name, items, customer:customers(id, name, email, phone), invoice:invoices(id, status, total_amount, amount)',
+        'id, kind, method, status, amount_sar, amount_usd, currency, paypal_order_id, paypal_capture_id, failure_reason, paid_at, created_at, invoice_id, receipt_name, items, fulfilment, customer:customers(id, name, email, phone), invoice:invoices(id, status, total_amount, amount)',
       )
       .order('created_at', { ascending: false })
       .limit(500);
@@ -129,6 +139,15 @@ const Payments: React.FC = () => {
     }
     navigate(`/admin/invoices?invoice=${o.invoice_id}`);
   };
+
+  /** بيانات التفعيل كسطور مقروءة: «آيدي اللاعب: 123 · المنطقة: EU» */
+  const fulfilmentLines = (o: PaymentOrder) =>
+    (o.fulfilment || [])
+      .map((f) => {
+        const parts = Object.entries(f.fields || {}).map(([k, v]) => `${FIELD_LABELS[k] || k}: ${v}`);
+        return parts.length ? `${f.product_name || 'منتج'} — ${parts.join(' · ')}` : '';
+      })
+      .filter(Boolean);
 
   const itemsLabel = (o: PaymentOrder) => {
     const names = (o.items || []).map((i) => i.product_name).filter(Boolean) as string[];
@@ -237,6 +256,9 @@ const Payments: React.FC = () => {
                     <td className="px-3 py-3">
                       <p className="text-gray-800">{itemsLabel(o)}</p>
                       <p className="text-xs text-gray-500">{o.kind === 'cart' ? 'سلة' : 'فاتورة'}</p>
+                      {fulfilmentLines(o).map((line, i) => (
+                        <p key={i} className="text-xs text-blue-700 mt-1">{line}</p>
+                      ))}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap text-gray-700">{METHOD[o.method] || o.method}</td>
                     <td className="px-3 py-3 whitespace-nowrap tabular-nums">

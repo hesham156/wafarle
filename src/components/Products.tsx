@@ -51,6 +51,7 @@ const Products: React.FC = () => {
     is_popular: false,
     max_users: 0,
     available_slots: 0,
+    activation_fields: [] as string[],
     selected_purchase_id: ''
   });
 
@@ -165,6 +166,7 @@ const Products: React.FC = () => {
         is_popular: false,
         max_users: 0,
         available_slots: 0,
+        activation_fields: [] as string[],
         selected_purchase_id: ''
       });
     }
@@ -183,6 +185,7 @@ const Products: React.FC = () => {
       is_popular: product.is_popular,
       max_users: product.max_users ?? 0,
       available_slots: product.available_slots ?? 0,
+      activation_fields: product.activation_fields ?? [],
       selected_purchase_id: ''
     });
     setShowAddModal(true);
@@ -705,6 +708,37 @@ const Products: React.FC = () => {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">بيانات التفعيل المطلوبة</label>
+                <p className="text-xs text-gray-500 mb-2">
+                  الحقول اللي هنسأل عنها العميل في الشيك آوت قبل الدفع، وتوصل مع الطلب جاهزة للتنفيذ.
+                  سيبها كلها فاضية لو المنتج مش محتاج بيانات (كود شراء أو خدمة بتتفعل لوحدها).
+                </p>
+                <div className="space-y-1.5">
+                  {[
+                    { key: 'account_email', label: 'البريد أو اسم الحساب' },
+                    { key: 'player_id', label: 'آيدي اللاعب' },
+                    { key: 'region', label: 'المنطقة / السيرفر (اختياري)' },
+                    { key: 'phone', label: 'رقم الجوال المرتبط بالحساب (اختياري)' },
+                  ].map((f) => (
+                    <label key={f.key} className="flex items-center gap-2 text-sm text-gray-700">
+                      <input
+                        type="checkbox"
+                        checked={formData.activation_fields.includes(f.key)}
+                        onChange={(e) => setFormData((prev) => ({
+                          ...prev,
+                          activation_fields: e.target.checked
+                            ? [...prev.activation_fields, f.key]
+                            : prev.activation_fields.filter((k) => k !== f.key),
+                        }))}
+                        className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      {f.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
               <div className="flex items-center">
                 <input
                   type="checkbox"
@@ -735,6 +769,7 @@ const Products: React.FC = () => {
                       is_popular: false,
                       max_users: 0,
                       available_slots: 0,
+                      activation_fields: [] as string[],
                       selected_purchase_id: ''
                     });
                   }}

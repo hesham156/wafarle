@@ -68,8 +68,12 @@ export function fileToBase64(file: File): Promise<string> {
   });
 }
 
-export const submitBankTransfer = (items: { pricing_tier_id: string; quantity: number }[], receipt: { name: string; mime: string; data: string }) =>
-  apiRequest<{ status: string; order_id: string; amount_sar: number }>('/payments/bank-transfer', { items, receipt });
+export const submitBankTransfer = (
+  items: { pricing_tier_id: string; quantity: number }[],
+  receipt: { name: string; mime: string; data: string },
+  fulfilment: { pricing_tier_id: string; values: Record<string, string> }[] = [],
+) =>
+  apiRequest<{ status: string; order_id: string; amount_sar: number }>('/payments/bank-transfer', { items, receipt, fulfilment });
 
 export const getBankSettings = () => apiRequest<BankSettings>('/admin/bank-transfer/settings');
 export const saveBankSettings = (s: BankSettings) => apiRequest<BankSettings>('/admin/bank-transfer/settings', s, 'PUT');

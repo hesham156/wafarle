@@ -18,6 +18,7 @@ import { config } from './config.js';
 import { requireAdmin } from './auth.js';
 import { rateLimit } from './rateLimit.js';
 import { HttpError, requireUser, currentCustomerId, priceCart, fulfillCart, wrap } from './payments.js';
+import { validateFulfilment } from './orderFields.js';
 
 const KEY = 'bank_transfer';
 // الإيصال ييجي base64 داخل JSON (ملف 10 ميجا ≈ 13.4 ميجا نص). الحد الأكبر مسموح
@@ -85,12 +86,16 @@ export function registerBankTransferRoutes(app) {
     const customerId = await currentCustomerId(pool, req.ctx);
     if (!customerId) throw new HttpError(400, 'أكمل بيانات العميل أولاً');
     const { lines, totalSar } = await priceCart(pool, req.body?.items);
+    // نفس بيانات التفعيل المطلوبة في الدفع بالبطاقة: بدونها الطلب مش هيتنفّذ
+    const checked = validateFulfilment(lines, req.body?.fulfilment);
+    if (checked.error) throw new HttpError(400, checked.error);
     const usd = Math.max(0.01, Math.round(totalSar * config.sarToUsd * 100) / 100);
     const { rows: [po] } = await pool.query(
       `INSERT INTO payment_orders (kind, customer_id, items, amount_sar, amount_usd, method, status,
-                                   receipt_name, receipt_mime, receipt_data, created_by)
-       VALUES ('cart', $1, $2, $3, $4, 'bank_transfer', 'pending_review', $5, $6, $7, $8) RETURNING id`,
-      [customerId, JSON.stringify(lines), totalSar, usd, receipt.name, receipt.mime, receipt.data, req.ctx.userId]);
+                                   receipt_name, receipt_mime, receipt_data, created_by, fulfilment)
+       VALUES ('cart', $1, $2, $3, $4, 'bank_transfer', 'pending_review', $5, $6, $7, $8, $9) RETURNING id`,
+      [customerId, JSON.stringify(lines), totalSar, usd, receipt.name, receipt.mime, receipt.data, req.ctx.userId,
+        JSON.stringify(checked.fulfilment)]);
     res.json({ status: 'pending_review', order_id: po.id, amount_sar: totalSar });
   }));
 
