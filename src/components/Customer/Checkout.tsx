@@ -779,7 +779,6 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   handlePaymentError(error);
                 }}
                 onCancel={() => {
-                  console.log('Payment cancelled by user');
                   setError('تم إلغاء عملية الدفع. يمكنك المحاولة مرة أخرى.');
                 }}
                 disabled={processing}

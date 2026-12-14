@@ -49,19 +49,12 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
 
   const fetchCustomerData = async () => {
     if (!user?.email && !user?.phone && !user?.user_metadata?.phone) {
-      console.log('No user identification available:', { email: user?.email, phone: user?.phone, metadata: user?.user_metadata });
       return;
     }
 
     try {
       setLoading(true);
       
-      console.log('User data:', { 
-        email: user?.email, 
-        phone: user?.phone, 
-        user_metadata: user?.user_metadata,
-        app_metadata: user?.app_metadata 
-      });
       
       // البحث عن بيانات العميل بطرق متعددة
       let customer = null;
@@ -78,7 +71,6 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
         
         if (data) {
           customer = data;
-          console.log('Found customer by auth_user_id:', customer);
         }
       }
 
@@ -93,7 +85,6 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
         
         if (data) {
           customer = data;
-          console.log('Found customer by email:', customer);
         }
       }
       
@@ -118,7 +109,6 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           
           if (data) {
             customer = data;
-            console.log('Found customer by phone_auth:', customer, 'using:', phoneNumber);
             break;
           }
         }
@@ -137,18 +127,14 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
             
             if (data) {
               customer = data;
-              console.log('Found customer by phone:', customer, 'using:', phoneNumber);
               break;
             }
           }
         }
       }
       
-      console.log('Search methods tried:', searchMethods);
-      console.log('Final customer result:', customer);
       
       if (!customer) {
-        console.log('Customer not found, creating new customer...');
         
         // إنشاء عميل جديد إذا لم يوجد
         const newCustomerData = {
@@ -173,7 +159,6 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
         }
         
         customer = newCustomer;
-        console.log('Created new customer:', customer);
       }
 
       // جلب الاشتراكات

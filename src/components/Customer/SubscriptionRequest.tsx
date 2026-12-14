@@ -62,8 +62,6 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
       try {
         let customerData = null;
         
-        console.log('Loading customer data for user:', user);
-
         // Search by auth_user_id first (most reliable)
         if (user.id) {
           const { data } = await supabase
@@ -73,7 +71,6 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             .maybeSingle();
           
           if (data) customerData = data;
-          console.log('Found customer by auth_user_id:', customerData);
         }
 
         // Search by email if not found
@@ -85,7 +82,6 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             .maybeSingle();
           
           if (data) customerData = data;
-          console.log('Found customer by email:', customerData);
         }
 
         // Search by phone if not found
@@ -99,7 +95,6 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
               .maybeSingle();
             
             if (data) customerData = data;
-            console.log('Found customer by phone:', customerData);
           }
         }
 
@@ -123,7 +118,6 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             console.error('Error creating customer:', error);
           } else {
             customerData = createdCustomer;
-            console.log('Created new customer:', customerData);
           }
         }
 

@@ -53,7 +53,6 @@ const CustomerInvoices: React.FC = () => {
 
   const fetchInvoices = async () => {
     if (!user?.email && !user?.phone && !user?.user_metadata?.phone) {
-      console.log('No user identification available for invoices');
       return;
     }
 
@@ -61,7 +60,6 @@ const CustomerInvoices: React.FC = () => {
       setLoading(true);
       setError(null);
 
-      console.log('Fetching invoices for user:', { email: user?.email, phone: user?.phone, metadata: user?.user_metadata });
       
       // البحث عن العميل بطرق متعددة
       let customer = null;
@@ -128,7 +126,6 @@ const CustomerInvoices: React.FC = () => {
         }
       }
       
-      console.log('Customer found:', customer);
       
       if (!customer) {
         setError('لم يتم العثور على بيانات العميل في النظام');
@@ -716,7 +713,6 @@ const CustomerInvoices: React.FC = () => {
                   toast.auto('❌ حدث خطأ في نظام الدفع');
                 }}
                 onCancel={() => {
-                  console.log('Payment cancelled by user');
                 }}
               />
             </div>

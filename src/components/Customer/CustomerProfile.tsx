@@ -61,7 +61,6 @@ const CustomerProfile: React.FC = () => {
 
   const fetchProfile = async () => {
     if (!user?.email && !user?.phone && !user?.user_metadata?.phone) {
-      console.log('No user identification available for profile');
       return;
     }
 
@@ -69,7 +68,6 @@ const CustomerProfile: React.FC = () => {
       setLoading(true);
       setError(null);
 
-      console.log('Fetching profile for user:', { email: user?.email, phone: user?.phone, metadata: user?.user_metadata });
       
       let data = null;
       
@@ -135,8 +133,6 @@ const CustomerProfile: React.FC = () => {
         }
       }
       
-      console.log('Profile data found:', data);
-
       if (!data) {
         // العميل غير موجود، إنشاء ملف تعريفي جديد
         const newCustomerData = {
@@ -148,7 +144,6 @@ const CustomerProfile: React.FC = () => {
           auth_user_id: user.id
         };
         
-        console.log('Creating new customer:', newCustomerData);
         
         const { data: newProfile, error: createError } = await supabase
           .from('customers')
