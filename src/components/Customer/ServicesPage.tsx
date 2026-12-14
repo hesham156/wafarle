@@ -36,7 +36,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { matchesSearch } from '../../lib/search';
+import { matchesSearch, rankProducts } from '../../lib/search';
 import { useCart } from '../../hooks/useCart';
 import { toast } from '../../lib/toast';
 import { writtenFeatures } from '../../lib/features';
@@ -214,7 +214,8 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
     return matchesTerm && matchesCategory && matchesSection;
   });
 
-  const sortedProducts = [...filteredProducts].sort((a, b) => {
+  // وقت البحث النتائج مرتبة بالأنسب للكلمة؛ من غيره بالترتيب اللي الزائر اختاره
+  const sortedProducts = searchTerm.trim() ? rankProducts(filteredProducts, searchTerm) : [...filteredProducts].sort((a, b) => {
     switch (sortBy) {
       case 'name':
         return a.name.localeCompare(b.name, 'ar');

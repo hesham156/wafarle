@@ -17,7 +17,8 @@ import { toast } from '../../lib/toast';
 import { priceSummary, productHref, type Product, type Tier } from './landing/types';
 import { CurrencySwitcher } from './CurrencyControls';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
-import { matchesSearch } from '../../lib/search';
+import { rankProducts } from '../../lib/search';
+import SearchSuggestions, { SUGGESTIONS_ID, suggestionId } from './landing/SearchSuggestions';
 import { useSmoothScroll } from '../../motion/useSmoothScroll';
 import { useScrollMotion } from '../../motion/useScrollMotion';
 import { scrollToElement, scrollToY } from '../../motion/smoothScroll';
@@ -307,11 +308,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   }, [menuOpen]);
 
   /**
-   * البحث: كان كل حرف ينقل الصفحة لقسم الاشتراكات (3500px لأسفل) والشريط العلوي غير ثابت،
-   * فيختفي مربع البحث بعد أول حرف ويكمل الزائر الكتابة دون أن يرى ما يكتب.
-   * الآن الانتقال للنتائج مرة واحدة عند أول حرف (أو Enter)، والشريط الثابت يُبقي المربع ظاهراً.
+   * البحث: نتائج فورية تحت المربع وأنت بتكتب (SearchSuggestions)، من غير ما الصفحة تتحرك.
+   * Enter أو «عرض كل النتائج» ينزل لقسم الاشتراكات بالنتائج كاملة ومرتبة بالأنسب.
+   * الأسهم تتنقل بين الاقتراحات، وEnter على اقتراح يفتح المنتج، وEscape يقفل القائمة.
    */
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(-1);
   const showResults = useCallback(() => {
+    setSuggestOpen(false);
     const el = document.getElementById('plans');
     if (!el) return;
     const top = el.getBoundingClientRect().top;
@@ -319,12 +323,47 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
     if (top < 80 || top > window.innerHeight * 0.4) scrollToId('plans');
   }, []);
   const onSearchChange = (value: string) => {
-    if (!query.trim() && value.trim()) showResults();
     setQuery(value);
+    setSuggestOpen(Boolean(value.trim()));
+    setActiveIdx(-1);
+  };
+  const pickSuggestion = (p: Product) => {
+    setSuggestOpen(false);
+    navigate(productHref(p));
   };
   const onSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (suggestOpen && activeIdx >= 0 && suggestions[activeIdx]) {
+      pickSuggestion(suggestions[activeIdx]);
+      return;
+    }
     if (query.trim()) showResults();
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+  const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setSuggestOpen(false);
+      return;
+    }
+    if (!suggestOpen || !suggestions.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIdx((i) => (i + 1) % suggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIdx((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+    }
+  };
+  /** خصائص مشتركة لمربعي البحث (سطح المكتب والجوال) */
+  const comboProps = {
+    role: 'combobox' as const,
+    'aria-autocomplete': 'list' as const,
+    'aria-expanded': suggestOpen && Boolean(query.trim()),
+    'aria-controls': SUGGESTIONS_ID,
+    'aria-activedescendant': suggestOpen && activeIdx >= 0 ? suggestionId(activeIdx) : undefined,
+    onKeyDown: onSearchKeyDown,
+    onFocus: () => setSuggestOpen(Boolean(query.trim())),
+    onBlur: () => setSuggestOpen(false),
   };
 
   // ارتفاع الصفحة يتغيّر بعد وصول المنتجات: أخبر حركة التمرير لتعيد حساب مواضعها
@@ -332,7 +371,22 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
     window.dispatchEvent(new Event('wafarle:layout'));
   }, [products]);
 
-  const allShown = useMemo(() => products.filter((p) => matchesSearch(p, query)), [products, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  // النتائج مرتبة بالأنسب للبحث (بدون بحث: نفس ترتيب المتجر)
+  const allShown = useMemo(() => rankProducts(products, query), [products, query]);
+  const suggestions = useMemo(() => (query.trim() ? allShown.slice(0, 6) : []), [allShown, query]);
+  const suggestionsPanel = (className: string) =>
+    suggestOpen && query.trim() && !loading ? (
+      <SearchSuggestions
+        query={query.trim()}
+        items={suggestions}
+        total={allShown.length}
+        active={activeIdx}
+        onHover={setActiveIdx}
+        onPick={pickSuggestion}
+        onSeeAll={showResults}
+        className={className}
+      />
+    ) : null;
   const designProducts = useMemo(() => products.filter((p) => p.category === 'design'), [products]);
   const aiProducts = useMemo(() => products.filter((p) => p.category === 'ai'), [products]);
   // الكروت المميزة تُبنى من المنتجات المعروضة فعلاً، فلا يُعلن عن خدمة غير متاحة للبيع
@@ -492,7 +546,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               id="site-search"
               value={query}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="ابحث عن الاشتراك"
+              {...comboProps}
+              placeholder="ابحث باسم الخدمة… نتفلكس، ببجي، netflix"
               className={`w-full h-full bg-transparent pr-6 pl-14 text-white placeholder:text-white/60 outline-none transition-[font-size] duration-300 ${scrolled ? 'text-lg' : 'text-[22px]'}`}
               type="search"
               enterKeyHint="search"
@@ -501,6 +556,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             <button type="submit" className="absolute left-2 w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5" aria-label="عرض نتائج البحث">
               <img src={IMAGES.search} alt="" aria-hidden="true" className="w-5 h-5" />
             </button>
+            {suggestionsPanel('inset-x-0')}
           </form>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -541,13 +597,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               ref={searchRef}
               value={query}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="ابحث عن الاشتراك"
+              {...comboProps}
+              placeholder="ابحث باسم الخدمة… نتفلكس، ببجي"
               aria-label="ابحث عن الاشتراك"
               className="w-full h-12 rounded-xl bg-navy-800 border border-white/50 focus:border-mint px-4 text-white placeholder:text-white/60 outline-none"
               type="search"
               enterKeyHint="search"
               autoComplete="off"
             />
+            {suggestionsPanel('inset-x-4')}
           </form>
         )}
       </header>
