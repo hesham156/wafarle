@@ -13,18 +13,42 @@ import { productHref, type Product } from './types';
  *  - «تقليل الحركة»: الشعارات ثابتة.
  *  - كل شعار رابط حقيقي لصفحة منتجه.
  */
+/** بكسل في الثانية — هادئة بما يكفي لقراءة اسم الخدمة */
+const SPEED = 42;
+const MAX_ITEMS = 18;
+
 const BrandMarquee: React.FC<{ products: Product[]; onOpen: (product: Product) => void }> = ({ products, onOpen }) => {
   const rootRef = useRef<HTMLElement>(null);
 
-  // شعارات الماركات (لا شعارات الألعاب الداكنة) للخدمات المعروضة للبيع الآن
+  // شعارات الماركات (لا شعارات الألعاب الداكنة) للخدمات المعروضة للبيع الآن.
+  // المتجر فيه مئات المنتجات: نعرض الأشهر فقط (القائمة مرتبة بالأكثر طلباً أولاً)،
+  // وإلا يصير الشريط عشرات الآلاف من البكسلات ولا تُقرأ الأسماء
   const items = useMemo(
     () =>
-      products.flatMap((product) => {
-        const logo = brandLogo(product.slug);
-        return logo && logo.tone === 'light' ? [{ product, logo }] : [];
-      }),
+      products
+        .flatMap((product) => {
+          const logo = brandLogo(product.slug);
+          return logo && logo.tone === 'light' ? [{ product, logo }] : [];
+        })
+        .slice(0, MAX_ITEMS),
     [products]
   );
+
+  // سرعة ثابتة بالبكسل في الثانية مهما كان طول الشريط: المدة = عرض نسخة واحدة ÷ السرعة
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    const tracks = Array.from(root.querySelectorAll<HTMLElement>('[data-marquee-track]'));
+    const apply = () =>
+      tracks.forEach((track, i) => {
+        const copy = track.scrollWidth / 2;
+        if (copy > 0) track.style.animationDuration = `${(copy / (i ? SPEED * 0.85 : SPEED)).toFixed(1)}s`;
+      });
+    apply();
+    const ro = new ResizeObserver(apply);
+    tracks.forEach((t) => ro.observe(t));
+    return () => ro.disconnect();
+  }, [items.length]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -47,8 +71,8 @@ const BrandMarquee: React.FC<{ products: Product[]; onOpen: (product: Product) =
         end: 'bottom top',
         onUpdate: (self) => {
           direction = self.direction;
-          // 1 في السكون، وحتى ~5 أضعاف مع تمرير سريع
-          target = 1 + Math.min(Math.abs(self.getVelocity()) / 450, 4);
+          // 1 في السكون، وحتى 2.5 ضعف مع تمرير سريع (أكثر من كده الأسماء ما تتقريش)
+          target = 1 + Math.min(Math.abs(self.getVelocity()) / 1200, 1.5);
         },
       });
       const tick = () => {
