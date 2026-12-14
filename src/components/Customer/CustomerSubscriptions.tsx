@@ -54,7 +54,6 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
 
   const fetchSubscriptions = async () => {
     if (!user?.email && !user?.phone && !user?.user_metadata?.phone) {
-      console.log('No user identification available for subscriptions');
       return;
     }
 
@@ -62,7 +61,6 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
       setLoading(true);
       setError(null);
 
-      console.log('Fetching subscriptions for user:', { email: user?.email, phone: user?.phone, metadata: user?.user_metadata });
       
       // البحث عن العميل بطرق متعددة
       let customer = null;
@@ -129,7 +127,6 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
         }
       }
       
-      console.log('Customer found for subscriptions:', customer);
       
       if (!customer) {
         setError('لم يتم العثور على بيانات العميل في النظام');

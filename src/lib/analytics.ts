@@ -52,6 +52,13 @@ let pending: unknown[][] = [];
 function load(): void {
   if (loaded || !CLARITY_ID || typeof window === 'undefined') return;
   loaded = true;
+  // لو الصفحة فيها وسم Clarity بالفعل (إضافة متصفح، أو حاوية GTM، أو نسخة قديمة
+  // من الصفحة) منضيفش وسم تاني: Clarity بيرفض التشغيل برسالة CL001
+  // «Multiple Clarity tags detected» وبيوقف التسجيل.
+  if (document.querySelector('script[src*="clarity.ms/tag"]')) {
+    pending = [];
+    return;
+  }
   // نفس مقتطف Clarity الرسمي: طابور أوامر يعمل قبل وصول السكربت
   const w = window;
   w.clarity =
