@@ -9,6 +9,8 @@ import OfferBanner, { OfferBannerPlaceholder } from './landing/OfferBanner';
 import ReviewsStrip from './landing/ReviewsStrip';
 import Reveal from './landing/Reveal';
 import HeroCanvas from './landing/HeroCanvas';
+import SplitWords from './landing/SplitWords';
+import BrandMarquee from './landing/BrandMarquee';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt, HERO_SRCSET, HERO_SIZES } from './landing/content';
 import SiteFooter from './SiteFooter';
 import { toast } from '../../lib/toast';
@@ -74,7 +76,9 @@ const SectionTitle: React.FC<{ kicker?: string; title: React.ReactNode; sub?: st
 }) => (
   <div className={align === 'center' ? 'text-center' : 'text-center lg:text-right'}>
     {kicker && <p className="font-display text-mint text-sm sm:text-lg lg:text-[26px] leading-[1.7]">{kicker}</p>}
-    <h2 className="font-display text-white text-[clamp(1.35rem,4.2vw,2.2rem)] leading-[1.6] mt-1">{title}</h2>
+    <h2 className="font-display text-white text-[clamp(1.35rem,4.2vw,2.2rem)] leading-[1.6] mt-1">
+      {typeof title === 'string' ? <SplitWords text={title} /> : title}
+    </h2>
     {sub && <p className="text-white/70 text-sm sm:text-base lg:text-lg leading-[1.8] mt-2">{sub}</p>}
   </div>
 );
@@ -100,6 +104,7 @@ const Banner: React.FC<{
       {overlay ? (
         <div
           data-parallax-scope
+          data-zoom-card
           className="relative aspect-[1520/676] overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]"
         >
           <img
@@ -109,6 +114,7 @@ const Banner: React.FC<{
             loading="lazy"
             decoding="async"
             data-parallax="6"
+            data-zoom-img
             className="absolute inset-0 h-full w-full object-cover"
           />
           {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
@@ -119,6 +125,7 @@ const Banner: React.FC<{
         /* خلفية الكارت بلون حدود الصورة نفسها (#001837) حتى لا يبان خط فاصل حول الرسم */
         <div
           data-parallax-scope
+          data-zoom-card
           className="relative flex flex-col overflow-hidden rounded-[24px] border border-mint/70 bg-[#001837] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)] lg:block lg:aspect-[1520/676] lg:rounded-[50px]"
         >
           {/* الجوال: شريط الكابشن أولاً، ثم الصورة كاملة بنسبتها */}
@@ -130,6 +137,7 @@ const Banner: React.FC<{
             loading="lazy"
             decoding="async"
             data-parallax="6"
+            data-zoom-img
             className="order-2 block w-full h-auto lg:absolute lg:inset-0 lg:h-full lg:w-full lg:object-cover"
           />
           <div aria-hidden="true" className="hidden lg:block absolute inset-x-0 top-0 h-[60%] bg-gradient-to-b from-navy/80 via-navy/25 to-transparent" />
@@ -137,6 +145,7 @@ const Banner: React.FC<{
       ) : (
         <div
           data-parallax-scope
+          data-zoom-card
           className="relative overflow-hidden rounded-[24px] lg:rounded-[50px] border border-mint/70 bg-navy lg:aspect-[1520/676] shadow-[0_24px_70px_-34px_rgba(56,223,174,0.35)]"
         >
           <img
@@ -146,6 +155,7 @@ const Banner: React.FC<{
             loading="lazy"
             decoding="async"
             data-parallax="6"
+            data-zoom-img
             className="block w-full h-auto lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover"
           />
           {/* تعتيم خفيف أعلى الصورة حتى يبقى النص مقروءاً فوق الرسم */}
@@ -551,7 +561,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             <span className="hero-aurora-blob hero-aurora-a" />
             <span className="hero-aurora-blob hero-aurora-b" />
           </div>
-          <HeroCanvas className="pointer-events-none absolute inset-0 z-0 h-full w-full mix-blend-screen opacity-80" />
+          <HeroCanvas className="pointer-events-none absolute inset-0 z-0 h-full w-full mix-blend-screen" />
           {/* على الشاشات الكبيرة الصورة بتتقص عند آخر القسم، فالتدرج ده بيخلي آخر صف لون الصفحة نفسه ومفيش خط */}
           <div aria-hidden="true" className="hidden lg:block pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-navy via-navy/85 to-transparent" />
           <div data-hero-text className="relative z-[1] mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
@@ -582,14 +592,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <OfferBanner product={offer.product} tier={offer.tier} onOrder={subscribe} onDetails={(prod) => navigate(productHref(prod))} />
         )}
 
+        {/* ===== شريط شعارات الخدمات المتاحة (يتسارع مع التمرير) ===== */}
+        {!loading && <BrandMarquee products={products} onOpen={(prod) => navigate(productHref(prod))} />}
+
         {/* ===== كل ما تحتاجه، بثقة تامة ===== */}
         <section className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-16 lg:py-28">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,680px)] gap-10 lg:gap-12 items-center">
             <Reveal className="text-center lg:text-right lg:max-w-[480px]">
               <h2 className="text-[clamp(1.5rem,5.6vw,3.5rem)] leading-[1.5]">
-                كـــل مـــا تحتاجـــه،
-                <br />
-                <span className="text-mint">بثقــة تامـــة</span>
+                <SplitWords text="كـــل مـــا تحتاجـــه،" className="block" />
+                <SplitWords text="بثقــة تامـــة" className="block text-mint" />
               </h2>
               <p className="mt-4 text-white/80 text-base lg:text-lg leading-[1.9]">
                 نجعل شراء الاشتراكات الرقمية بسيطًا وآمنًا وخاليًا من المتاعب. من التسليم السريع إلى الدعم الموثوق، كل خطوة مصممة لتوفير تجربة سلسة من الدفع إلى التفعيل.
@@ -645,7 +657,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                   <p className="mt-3 text-[#8f8f96] text-sm lg:text-base leading-[1.35] max-w-[330px] font-sans">{f.art.text}</p>
                   <MintButton size="sm" className="mt-4 sm:mt-5 lg:mt-7 w-[171px]" href={productHref(f.product)} onClick={(e) => { e.preventDefault(); navigate(productHref(f.product)); }}>عرض الاشتراك</MintButton>
                 </div>
-                <div className="relative w-[38%] sm:w-[40%] lg:w-[300px] self-stretch shrink-0" aria-hidden="true">
+                <div data-depth="22" className="relative w-[38%] sm:w-[40%] lg:w-[300px] self-stretch shrink-0" aria-hidden="true">
                   <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[220%] lg:w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
                   {f.art.bg && (
                     <img src={f.art.bg} alt="" loading="lazy" className="absolute top-[8%] left-[45%] w-[95%] opacity-20 rotate-[12deg]" />
@@ -662,7 +674,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         {/* ===== كل الاشتراكات (من قاعدة البيانات) ===== */}
         <section id="plans" className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-16 lg:pt-20 scroll-mt-24">
           <div className="text-center mb-10">
-            <h2 className="text-[clamp(1.4rem,3.4vw,1.9rem)]">الاشتراكات</h2>
+            <h2 className="text-[clamp(1.4rem,3.4vw,1.9rem)]"><SplitWords text="الاشتراكات" /></h2>
             <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             {query && (
               <p className="mt-3 text-sm text-white/70">
@@ -714,7 +726,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         {designProducts.length > 0 && (
           <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12" aria-label="اشتراكات التصميم">
             <div className="text-center mb-8">
-              <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]">اشتراكات التصميم</h2>
+              <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]"><SplitWords text="اشتراكات التصميم" /></h2>
               <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             </div>
             {grid(designProducts)}
@@ -734,7 +746,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         {aiProducts.length > 0 && (
           <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-12" aria-label="اشتراكات الذكاء الاصطناعي">
             <div className="text-center mb-8">
-              <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]">اشتراكات الذكاء الاصطناعي</h2>
+              <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]"><SplitWords text="اشتراكات الذكاء الاصطناعي" /></h2>
               <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             </div>
             {grid(aiProducts)}
@@ -746,11 +758,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <img src={IMAGES.glowLarge} alt="" aria-hidden="true" className="absolute top-0 left-1/2 w-[1100px] max-w-none -translate-x-1/2 pointer-events-none opacity-70" />
           <div className="relative">
             <SectionTitle kicker="من الاختيار إلى الاستلام" title="كيـــف يعمـــل وفـــرلـــي ؟" sub="اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي." />
-            <ol className="relative mt-12 lg:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-4">
+            <ol data-steps className="relative mt-12 lg:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-4">
               <span aria-hidden="true" data-steps-line className="hidden lg:block absolute top-[34px] right-[12%] left-[12%] h-[2px] bg-mint/70" />
               {STEPS.map((s, i) => (
                 <Reveal as="li" key={s.title} delay={i * 90} className="relative text-center">
-                  <span className="relative mx-auto flex items-center justify-center w-[68px] h-[68px] rounded-full bg-navy">
+                  <span data-step-dot className="relative mx-auto flex items-center justify-center w-[68px] h-[68px] rounded-full bg-navy">
                     <img src={IMAGES.stepCircle} alt="" aria-hidden="true" className="absolute inset-[-2px] w-[72px] h-[72px] max-w-none" />
                     <span className="relative font-numbers text-[30px] lg:text-[34px] leading-none">{String(i + 1).padStart(2, '0')}</span>
                   </span>
@@ -765,6 +777,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         {/* ===== بانر العروض ===== */}
         <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28" aria-label="العروض">
           {/* الرسم نفسه هو الكارت (خلفية + بوردر + علبة الهدية على اليمين)، والنص فوقه على الشمال */}
+          <div data-zoom-card>
           <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px] shadow-[0_30px_80px_-40px_rgba(31,216,166,0.55)]">
             <img src={IMAGES.bannerOffers} alt="" aria-hidden="true" loading="lazy" decoding="async" className="block w-full h-auto" />
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-3 text-center pr-[30%] lg:flex-row lg:items-center lg:justify-center lg:gap-8 lg:pr-[36%] lg:pl-[4%]">
@@ -774,6 +787,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               </div>
               <MintButton size="xs" className="text-navy" onClick={() => scrollToId('plans')}>لا تفوت العروض</MintButton>
             </div>
+          </div>
           </div>
         </section>
 
@@ -787,7 +801,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <img src={IMAGES.faqGlow} alt="" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[900px] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-80" />
               <div className="relative">
                 <p className="text-2xl lg:text-[30px]">قبل أن تبدأ</p>
-                <h2 className="text-[clamp(1.5rem,5vw,3rem)] leading-[1.5]">أسئلــة <span className="text-mint">شائعـــة</span></h2>
+                <h2 className="text-[clamp(1.5rem,5vw,3rem)] leading-[1.5]"><SplitWords text="أسئلــة" /> <SplitWords text="شائعـــة" className="text-mint" /></h2>
                 <p className="text-lg lg:text-2xl text-white/90">إجابات مختصرة تساعدك تعرف أكثر عن خدماتنا.</p>
                 <img src={IMAGES.faqBubbles} alt="" aria-hidden="true" loading="lazy" className="mx-auto lg:mr-0 mt-6 w-[300px] lg:w-[423px]" />
               </div>
@@ -832,11 +846,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 aria-hidden="true"
                 loading="lazy"
                 decoding="async"
+                data-float="0.7"
                 className="w-[86%] max-w-[430px] shrink-0 lg:w-[44%] lg:max-w-none"
               />
               <div className="text-center lg:text-right">
                 <p className="text-mint text-xl lg:text-[26px]">جاهز تبدأ؟</p>
-                <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.6]">أدوات أكثــر. إنجــاز أكثــر. <span className="text-mint">مع وفـــرلـــي.</span></h2>
+                <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.6]"><SplitWords text="أدوات أكثــر. إنجــاز أكثــر." /> <SplitWords text="مع وفـــرلـــي." className="text-mint" /></h2>
                 <p className="text-white/70 text-base lg:text-xl">اكتشف الاشتراك اللي يناسب أسلوب حياتك واستخدامك اليومي.</p>
                 <MintButton size="md" className="mt-6" onClick={() => scrollToId('plans')}>تصفح الاشتراكات</MintButton>
               </div>
@@ -849,13 +864,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <div className="hover-lift relative rounded-[24px] bg-mint text-navy px-6 sm:px-10 lg:px-12 py-8 lg:py-10 flex flex-col lg:flex-row items-center gap-6 shadow-[0_24px_60px_-34px_rgba(56,223,174,0.6)]">
             {/* النص بياخد المساحة الأول، والشعارات بتصغر معاه، فالعمود ما بيتزنقش */}
             <div className="w-full min-w-0 flex-1 text-center lg:text-right">
-              <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.45] break-words">هل أنت مستعد للبدء؟</h2>
+              <h2 className="text-2xl sm:text-3xl lg:text-[40px] leading-[1.45] break-words"><SplitWords text="هل أنت مستعد للبدء؟" /></h2>
               <p className="mt-1 text-base lg:text-xl font-sans">اختر اشتراكك المفضل واستمتع بمزيد من الفوائد اليوم.</p>
             </div>
             {featured.length > 0 && (
               <div className="flex shrink-0 items-center justify-center gap-2 sm:gap-3 lg:-my-16" aria-hidden="true">
                 {featured.slice(0, 4).map((f, i) => (
-                  <img key={f.product.id} src={f.art.icon} alt="" loading="lazy" className={`w-14 sm:w-20 lg:w-24 drop-shadow-xl ${i % 2 ? 'lg:-translate-y-6' : 'lg:translate-y-4'}`} />
+                  <span key={f.product.id} data-float={i % 2 ? '1.4' : '-1'} className="block">
+                    <img src={f.art.icon} alt="" loading="lazy" className={`w-14 sm:w-20 lg:w-24 drop-shadow-xl ${i % 2 ? 'lg:-translate-y-6' : 'lg:translate-y-4'}`} />
+                  </span>
                 ))}
               </div>
             )}
