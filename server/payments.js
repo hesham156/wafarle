@@ -15,7 +15,7 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { ownCustomer } from './policies.js';
 import { pickPurchaseFor } from './accounting.js';
-import { alertPaymentReview } from './alerts.js';
+import { alertPaymentReview, alertGatewayFailure } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
 
 const MAX_LINES = 50;
@@ -322,12 +322,16 @@ export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).ca
     const auth = e.status === 401 || e.status === 403;
     const code = auth ? 'paypal_auth' : e.status === 503 ? 'paypal_unconfigured' : 'paypal_unreachable';
     if (auth) console.error('PayPal auth: راجع PAYPAL_MODE مقابل PAYPAL_CLIENT_ID/PAYPAL_CLIENT_SECRET');
+    // بوابة الدفع نفسها واقعة: نبلّغ المدير فوراً بدل ما يكتشفها من شكوى عميل.
+    // 401/403 مرة واحدة كفاية، وفشل الوصول 3 مرات في 15 دقيقة.
+    if (auth) alertGatewayFailure({ reason: e.message });
+    else if (e.status !== 503) alertGatewayFailure({ reason: e.message, minFailures: 3 });
     // 503 وليس 502: Cloudflare بيستبدل رد 502 من الأصل برسالة نصية «error code: 502»،
     // فالواجهة كانت بتستقبل نص غير JSON وتعرض للعميل «HTTP 502» بدل الرسالة العربية.
     return res.status(503).json({
       error: auth
-        ? 'الدفع بالبطاقة غير متاح حالياً بسبب مشكلة في إعدادات بوابة الدفع عندنا. جرّب التحويل البنكي، أو تواصل معنا ونكمّل الطلب.'
-        : 'تعذر الوصول لمزود الدفع الآن. جرّب تاني بعد دقيقة، أو استخدم التحويل البنكي.',
+        ? 'الدفع بالبطاقة غير متاح حالياً بسبب مشكلة في إعدادات بوابة الدفع عندنا. جرّب تاني بعد شوية، ولو استمرت المشكلة كلّمنا ونكمّل طلبك.'
+        : 'تعذر الوصول لمزود الدفع الآن. جرّب تاني بعد دقيقة.',
       code,
     });
   }

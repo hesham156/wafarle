@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = {
   email_to: '',              // لو فاضي: بريد حساب المدير
   notify_needs_review: true,
   notify_overdue: true,
+  notify_gateway: true,
 };
 
 async function loadSettings() {
@@ -128,6 +129,43 @@ async function recordAndDeliver({ kind, refId, title, body, link, amountSar }) {
 }
 
 /**
+ * تنبيه فوري لما بوابة الدفع نفسها تقع (مفتاح/سر مرفوض، أو PayPal مش متاح).
+ *
+ * ليه ده مهم: لو الأخطاء دي بتتسجل في السجل بس، أول واحد يعرف إن الدفع واقف هو
+ * العميل — وهو بيسيب السلة ويمشي. حصل فعلاً: في 14 ديسمبر 2026 فشلت 7 محاولات
+ * دفع لعميلين على 401 (مفاتيح PayPal) ومحدش عرف غير من مراجعة الطلبات بعدها.
+ *
+ * بيتنده من server/payments.js بعد ما الطلب يتسجل failed. تنبيه واحد في الساعة
+ * بالكتير، عشان العميل اللي بيعيد المحاولة 5 مرات ما يغرقش بريد المدير.
+ */
+export async function alertGatewayFailure({ reason = '', minFailures = 1 } = {}) {
+  try {
+    const settings = await loadSettings();
+    if (!settings.notify_gateway) return null;
+    const { rows: [recent] } = await pool.query(
+      `SELECT id FROM admin_alerts
+        WHERE kind = 'gateway_down' AND created_at > now() - interval '1 hour'
+        ORDER BY created_at DESC LIMIT 1`);
+    if (recent) return null;
+    const { rows: [{ n }] } = await pool.query(
+      `SELECT count(*)::int AS n FROM payment_orders
+        WHERE status = 'failed' AND created_at > now() - interval '15 minutes'`);
+    if (n < minFailures) return null;
+    return await recordAndDeliver({
+      kind: 'gateway_down',
+      refId: null,
+      title: 'الدفع بالبطاقة واقف',
+      body: `بوابة الدفع رفضت الطلبات (${reason || 'سبب غير معروف'}) — ${n} محاولة فاشلة في آخر 15 دقيقة. `
+        + 'راجع PAYPAL_MODE و PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET في Railway.',
+      link: '/admin/payments?filter=failed',
+    });
+  } catch (e) {
+    console.error('alert on gateway failure failed:', e.message);
+    return null;
+  }
+}
+
+/**
  * تنبيه فوري عند تحويل دفعة للمراجعة — بيتنده من مسار الدفع نفسه بعد الـCOMMIT،
  * وبيلقط أي خطأ جوه نفسه عشان ما يعطّلش الدفع أبداً.
  */
@@ -211,7 +249,7 @@ export function registerAlertRoutes(app) {
 
   app.put('/api/admin/alerts/settings', requireAdmin, wrap(async (req, res) => {
     const patch = {};
-    for (const k of ['enabled', 'notify_needs_review', 'notify_overdue']) {
+    for (const k of ['enabled', 'notify_needs_review', 'notify_overdue', 'notify_gateway']) {
       if (typeof req.body?.[k] === 'boolean') patch[k] = req.body[k];
     }
     for (const k of ['channel', 'whatsapp_to', 'whatsapp_phone_id', 'email_to']) {
