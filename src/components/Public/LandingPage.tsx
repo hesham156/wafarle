@@ -578,6 +578,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                   <span aria-hidden="true" className="absolute inset-x-0 bottom-[0.08em] h-[0.36em] bg-mint-600/90 rounded-sm -z-0" />
                   <span className="relative">وفــــرلــــــــي</span>
                 </span>
+                {/* سطر الكلمة المفتاحية داخل العنوان الرئيسي: «مرحبا في عالم وفرلي» وحدها
+                    لا تقول لمحرك البحث إيه اللي بيبيعه الموقع */}
+                <span className="block mt-2 lg:mt-3 text-mint text-[clamp(1rem,3.2vw,2rem)] leading-[1.5]">
+                  اشتراكات رقمية بأسعار أوفر
+                </span>
               </h1>
               <ul className="mt-5 lg:mt-7 space-y-2 lg:space-y-3 text-[clamp(0.95rem,2.1vw,1.6rem)] inline-block text-right font-medium">
                 <li className="flex items-center gap-3"><img src={IMAGES.heroBullet1} alt="" aria-hidden="true" className="w-[18px] lg:w-[23px]" /> اكتشف أقوى الاشتراكات الرقمية بأفضل الأسعار</li>
