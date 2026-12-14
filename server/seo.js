@@ -77,12 +77,62 @@ const money = (n) => {
 };
 
 /**
- * عنوان المنتج: يبدأ بكلمة «اشتراك» لأنها صيغة البحث الشائعة («اشتراك شات جي بي تي»).
- * نفس القاعدة في الواجهة (productSeo في src/lib/seo.ts) — أي تعديل هنا يقابله تعديل هناك.
+ * الكلمة اللي بيبحث بيها الناس عن المنتج، حسب نوعه:
+ *   شحن عملات/جواهر لعبة   → «شحن PUBG Mobile UC»
+ *   بطاقة رصيد/هدية        → «بطاقة Steam Wallet»
+ *   نسخة لعبة/منتج بلا مدة  → «شراء Black Myth Wukong»
+ *   اشتراك بمدة            → «اشتراك ChatGPT Plus»  (صيغة البحث الشائعة للاشتراكات)
+ * «اشتراك» قبل اسم لعبة أو بطاقة شحن لا يطابق ما يكتبه الباحث، فيقل ظهور الصفحة ونسبة النقر.
+ * نفس القاعدة في الواجهة (productVerb في src/lib/seo.ts) — أي تعديل هنا يقابله تعديل هناك.
  */
-export function productTitle(name) {
+const TOPUP = /\b(coins?|diamonds?|gems?|uc|cp|rp|gold|tokens?|crystals?|shards?|lunites|lattices|points|stars|live)\b|شحن|عملات|جواهر|شدات/i;
+const CARD = /\b(card|wallet|voucher|gift)\b|بطاق/i;
+
+export function productVerb(name, slug, durations = []) {
+  const text = `${name || ''} ${String(slug || '').replace(/-/g, ' ')}`;
+  if (/^(اشتراك|شحن|بطاقة|شراء)/.test(String(name || '').trim())) return '';
+  if (TOPUP.test(text)) return 'شحن';
+  if (CARD.test(text)) return 'بطاقة';
+  const hasDuration = durations.some((m) => Number(m) > 0);
+  if (durations.length && !hasDuration) return 'شراء';
+  return 'اشتراك';
+}
+
+export function productTitle(name, slug, durations = []) {
   const n = String(name || '').trim();
-  return `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار — ${SITE.brand}`;
+  const verb = productVerb(n, slug, durations);
+  const tail = verb === 'اشتراك' || verb === '' ? 'الباقات والأسعار' : 'الأسعار';
+  return `${verb ? `${verb} ${n}` : n} — ${tail} — ${SITE.brand}`;
+}
+
+/**
+ * سياسة الإرجاع والتسليم للبيانات المنظمة — نفس صفحة /refund:
+ * المنتج رقمي، لا إرجاع بعد التسليم (إلا الحالات المذكورة في السياسة)، والتسليم إلكتروني بلا رسوم.
+ * Google يطلبهما في «بيانات التاجر»، وغيابهما يظهر تحذيراً في Search Console.
+ */
+function returnPolicyLd(base) {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: ['SA', 'EG'],
+    returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+    merchantReturnLink: `${base}/refund`,
+  };
+}
+
+function digitalDeliveryLd() {
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: 0, currency: 'SAR' },
+    shippingDestination: [
+      { '@type': 'DefinedRegion', addressCountry: 'SA' },
+      { '@type': 'DefinedRegion', addressCountry: 'EG' },
+    ],
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 1, unitCode: 'DAY' },
+      transitTime: { '@type': 'QuantitativeValue', minValue: 0, maxValue: 0, unitCode: 'DAY' },
+    },
+  };
 }
 
 /**
@@ -409,9 +459,23 @@ function reviewsLd(reviews) {
 function productPage(product, tiers, base, reviews) {
   const path = productPath(product);
   const lowest = tiers.length ? Math.min(...tiers.map((t) => Number(t.price))) : null;
-  const highest = tiers.length ? Math.max(...tiers.map((t) => Number(t.price))) : null;
   const description = productDescription(product, lowest);
   const art = productArt(product.name);
+  const url = `${base}${path}`;
+  // عرض لكل باقة: «بيانات التاجر» في Google تقبل Offer فقط (لا AggregateOffer)،
+  // ومقتطف المنتج يحسب منها أقل وأعلى سعر بنفسه
+  const offers = tiers.map((t) => ({
+    '@type': 'Offer',
+    name: t.name || undefined,
+    price: money(t.price),
+    priceCurrency: 'SAR',
+    availability: 'https://schema.org/InStock',
+    itemCondition: 'https://schema.org/NewCondition',
+    url,
+    seller: { '@id': `${base}/#organization` },
+    hasMerchantReturnPolicy: returnPolicyLd(base),
+    shippingDetails: digitalDeliveryLd(),
+  }));
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -422,19 +486,7 @@ function productPage(product, tiers, base, reviews) {
       brand: { '@type': 'Brand', name: product.name },
       image: art ? [`${base}${art}`, `${base}${SITE.ogImage}`] : `${base}${SITE.ogImage}`,
       ...reviewsLd(reviews),
-      offers:
-        lowest == null
-          ? { '@type': 'Offer', priceCurrency: 'SAR', availability: 'https://schema.org/PreOrder', url: `${base}${path}` }
-          : {
-              '@type': 'AggregateOffer',
-              priceCurrency: 'SAR',
-              lowPrice: money(lowest),
-              highPrice: money(highest),
-              offerCount: tiers.length,
-              availability: 'https://schema.org/InStock',
-              url: `${base}${path}`,
-              seller: { '@id': `${base}/#organization` },
-            },
+      ...(offers.length ? { offers } : {}),
     },
     {
       '@context': 'https://schema.org',
@@ -448,14 +500,15 @@ function productPage(product, tiers, base, reviews) {
   ];
   return {
     path,
-    title: productTitle(product.name),
+    title: productTitle(product.name, product.slug, tiers.map((t) => t.duration_months)),
     description,
     ogType: 'product',
     price: lowest,
     jsonLd,
     noscript: productNoscript(product, tiers, base, reviews),
-    // صفحة المنتج = الرئيسية خلف نافذة المنتج، فالهيرو ظاهر
-    preloadHero: true,
+    // صفحة المنتج مستقلة (ProductPage) وليس فيها صورة الهيرو: تحميلها مسبقاً
+    // كان يسرق عرض النطاق من محتوى الصفحة نفسه ويؤخر أكبر عنصر مرئي (LCP)
+    preloadHero: false,
   };
 }
 

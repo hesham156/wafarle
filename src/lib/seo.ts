@@ -17,18 +17,39 @@ export const SERVICES_DESCRIPTION =
   'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب.';
 export const NOT_FOUND_TITLE = 'الصفحة غير موجودة — وفرلي | اشتراكات رقمية';
 
+/** نفس TOPUP وCARD وproductVerb في server/seo.js — أي تعديل هنا يقابله تعديل هناك */
+const TOPUP = /\b(coins?|diamonds?|gems?|uc|cp|rp|gold|tokens?|crystals?|shards?|lunites|lattices|points|stars|live)\b|شحن|عملات|جواهر|شدات/i;
+const CARD = /\b(card|wallet|voucher|gift)\b|بطاق/i;
+
+/** الكلمة اللي بيبحث بيها الناس عن المنتج: شحن / بطاقة / شراء / اشتراك */
+export function productVerb(name: string, slug?: string | null, durations: number[] = []): string {
+  const text = `${name || ''} ${String(slug || '').replace(/-/g, ' ')}`;
+  if (/^(اشتراك|شحن|بطاقة|شراء)/.test(String(name || '').trim())) return '';
+  if (TOPUP.test(text)) return 'شحن';
+  if (CARD.test(text)) return 'بطاقة';
+  if (durations.length && !durations.some((m) => Number(m) > 0)) return 'شراء';
+  return 'اشتراك';
+}
+
 /**
  * عنوان المنتج ووصفه. نفس القاعدة في الخادم (server/seo.js): وصف الأدمن إن كان
  * كافياً، وإلا جملة تُكمل السعر — الوصف القصير جداً لا يفيد البحث ولا معاينة المشاركة.
  */
-export function productSeo(name: string, description: string, lowestPrice?: number | null) {
+export function productSeo(
+  name: string,
+  description: string,
+  lowestPrice?: number | null,
+  slug?: string | null,
+  durations: number[] = [],
+) {
   const own = (description || '').trim();
   const offer = lowestPrice == null ? 'باقات مرنة تناسب استخدامك' : `باقات تبدأ من ${Number(lowestPrice)} ر.س`;
   const sentence = `${offer} في وفرلي، مع تفعيل سريع ودفع آمن عبر PayPal ودعم على مدار الساعة.`;
   const desc = own.length >= 90 ? own.slice(0, 200) : (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
-  // يبدأ بكلمة «اشتراك» (صيغة البحث الشائعة) — نفس productTitle في server/seo.js
   const n = (name || '').trim();
-  return { title: `${/^اشتراك/.test(n) ? n : `اشتراك ${n}`} — الباقات والأسعار — ${BRAND}`, description: desc };
+  const verb = productVerb(n, slug, durations);
+  const tail = verb === 'اشتراك' || verb === '' ? 'الباقات والأسعار' : 'الأسعار';
+  return { title: `${verb ? `${verb} ${n}` : n} — ${tail} — ${BRAND}`, description: desc };
 }
 
 export interface SeoInput {
