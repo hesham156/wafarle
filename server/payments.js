@@ -316,7 +316,20 @@ export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).ca
   if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
   if (e instanceof PayPalError) {
     console.error('PayPal error:', e.message, JSON.stringify(e.body || {}).slice(0, 500));
-    return res.status(e.status === 503 ? 503 : 502).json({ error: 'تعذر الاتصال بـ PayPal، حاول مرة أخرى' });
+    // 401/403 من PayPal معناها إن مفتاح/سر التاجر مرفوض في البيئة الحالية:
+    // إما PAYPAL_MODE مش مطابق لنوع المفتاح (sandbox مقابل live)، أو السر اتغيّر.
+    // دي مشكلة عندنا مش عند العميل، فنقولها له بصراحة بدل «فشل الدفع».
+    const auth = e.status === 401 || e.status === 403;
+    const code = auth ? 'paypal_auth' : e.status === 503 ? 'paypal_unconfigured' : 'paypal_unreachable';
+    if (auth) console.error('PayPal auth: راجع PAYPAL_MODE مقابل PAYPAL_CLIENT_ID/PAYPAL_CLIENT_SECRET');
+    // 503 وليس 502: Cloudflare بيستبدل رد 502 من الأصل برسالة نصية «error code: 502»،
+    // فالواجهة كانت بتستقبل نص غير JSON وتعرض للعميل «HTTP 502» بدل الرسالة العربية.
+    return res.status(503).json({
+      error: auth
+        ? 'الدفع بالبطاقة غير متاح حالياً بسبب مشكلة في إعدادات بوابة الدفع عندنا. جرّب التحويل البنكي، أو تواصل معنا ونكمّل الطلب.'
+        : 'تعذر الوصول لمزود الدفع الآن. جرّب تاني بعد دقيقة، أو استخدم التحويل البنكي.',
+      code,
+    });
   }
   next(e);
 });
@@ -348,7 +361,8 @@ export function registerPaymentRoutes(app) {
     const { po, order } = await openOrder(req.ctx, { kind: 'invoice', invoice_id: req.body?.invoice_id },
       { returnUrl: `${config.appUrl}/api/payments/return` });
     const url = approvalUrl(order);
-    if (!url) throw new HttpError(502, 'لم يُرجع PayPal رابط دفع');
+    // 503 مش 502: نفس سبب wrap — 502 من الأصل بيتحول لنص من Cloudflare
+    if (!url) throw new HttpError(503, 'تعذر إنشاء رابط دفع الآن. حاول تاني بعد قليل.');
     res.json({ url, amount_sar: po.amount_sar, amount_usd: po.amount_usd, invoice_number: po.invoice_id.slice(-8) });
   }));
 
