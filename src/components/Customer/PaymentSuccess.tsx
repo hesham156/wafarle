@@ -11,12 +11,18 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { trackEvent } from '../../lib/analytics';
 
 interface PaymentSuccessProps {
   onPageChange: (page: string) => void;
 }
 
 const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
+  // قمع البيع في Clarity: مين وصل لهذه الخطوة
+  useEffect(() => {
+    trackEvent('purchase');
+  }, []);
+
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

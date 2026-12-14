@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import { useSyncExternalStore } from 'react';
 
 export interface CartItem {
@@ -62,6 +63,7 @@ const same = (a: { product_id: string; pricing_tier_id: string }, productId: str
 
 export const cartActions = {
   add(item: Omit<CartItem, 'quantity'>, quantity = 1) {
+    trackEvent('add_to_cart');
     const existing = cart.find((c) => same(c, item.product_id, item.pricing_tier_id));
     setCart(existing
       ? cart.map((c) => (c === existing ? { ...c, quantity: Math.min(MAX_QTY, c.quantity + quantity) } : c))

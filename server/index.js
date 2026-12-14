@@ -69,9 +69,9 @@ if (config.cspMode !== 'off') {
     // الخطوط مستضافة ذاتياً (src/fonts.css): لا حاجة لنطاقات Google
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
-    "script-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com",
+    "script-src 'self' https://www.clarity.ms https://*.clarity.ms https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com",
     "frame-src 'self' https://www.paypal.com https://www.sandbox.paypal.com",
-    "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://api-m.paypal.com https://api-m.sandbox.paypal.com",
+    "connect-src 'self' https://*.clarity.ms https://c.bing.com https://www.paypal.com https://www.sandbox.paypal.com https://api-m.paypal.com https://api-m.sandbox.paypal.com",
     "form-action 'self'",
   ].join('; ');
   const headerName = config.cspMode === 'enforce'
