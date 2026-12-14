@@ -20,6 +20,25 @@ declare global {
   }
 }
 
+/**
+ * التسجيل على نطاق المتجر الحقيقي فقط: نسخ المعاينة (vercel.app وغيرها) والتطوير المحلي
+ * كانت تملأ Clarity بجلسات ليست لزوار، فتفسد الأرقام. يمكن تغييره بـ VITE_CLARITY_HOSTS
+ * (نطاقات مفصولة بفواصل).
+ */
+const HOSTS = ((import.meta.env.VITE_CLARITY_HOSTS as string | undefined) ?? 'wafarly.store')
+  .split(',')
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
+
+function allowedEnvironment(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  if (!HOSTS.some((h) => host === h || host === `www.${h}`)) return false;
+  // متصفح تتحكم فيه أداة آلية (بوتات الفحص، HeadlessChrome): ليس زائراً
+  if (navigator.webdriver || /headless/i.test(navigator.userAgent)) return false;
+  return true;
+}
+
 /** صفحات فيها بيانات العميل أو إدارة المتجر: لا تُسجَّل */
 const PRIVATE = /^\/(admin|subscriptions|invoices|profile|request-subscription|login|signup|forgot-password)(\/|$)/;
 
@@ -63,7 +82,7 @@ function whenIdle(cb: () => void): void {
 
 /** يُستدعى مع كل تغيير صفحة: يبدأ التسجيل في الصفحات العامة ويوقفه في الخاصة */
 export function trackPage(path: string = window.location.pathname): void {
-  if (!CLARITY_ID) return;
+  if (!CLARITY_ID || !allowedEnvironment()) return;
   const isPrivate = PRIVATE.test(path) || excludedUser;
   if (isPrivate) {
     if (recording) {
@@ -100,6 +119,7 @@ export function trackEvent(name: string): void {
 }
 
 function send(args: unknown[]): void {
+  if (!allowedEnvironment()) return;
   if (recording) window.clarity?.(...args);
   else if (!loaded && !excludedUser) pending.push(args);
 }
