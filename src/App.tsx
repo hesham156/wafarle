@@ -10,6 +10,7 @@ import ForgotPasswordPage from './components/Auth/ForgotPasswordPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import ProductPage from './components/Public/ProductPage';
 import { excludeCurrentUser, trackPage } from './lib/analytics';
+import { paypalClientConfig } from './lib/paypalConfig';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
 import GuestStorefront from './components/Public/GuestStorefront';
@@ -251,8 +252,9 @@ const AppContent: React.FC = () => {
       case 'signup':
         return <CustomerDashboard onPageChange={handlePageChange} />;
       default:
-        // رابط منتج مشارَك → المتجر
-        if (currentPage.startsWith('p/')) return <ProductPage slug={currentPage.slice(2)} />;
+        // رابط منتج مشارَك → صفحة المنتج، لكن من غير هيدر/فوتر المتجر العام:
+        // بوابة العميل عندها الاتنين بتوعها، وكانوا بيظهروا مرتين فوق بعض.
+        if (currentPage.startsWith('p/')) return <ProductPage slug={currentPage.slice(2)} chrome={false} />;
         return <NotFound onHome={() => handlePageChange('dashboard')} homeLabel="العودة للوحة التحكم" />;
     }
   };
@@ -323,12 +325,15 @@ const AppContent: React.FC = () => {
 };
 
 function App() {
+  // نفس مفتاح وبيئة الخادم (تُقرأ قبل أول رسم في main.tsx) — انظر src/lib/paypalConfig.ts
+  const paypal = paypalClientConfig();
   return (
     <ErrorBoundary>
-      <PayPalScriptProvider 
+      <PayPalScriptProvider
         options={{
           // Client ID عام (ليس سراً)؛ السر في الخادم فقط
-          clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || 'test',
+          clientId: paypal.clientId,
+          environment: paypal.environment,
           currency: "USD",
           intent: "capture",
           locale: "ar_EG"

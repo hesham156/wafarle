@@ -184,7 +184,14 @@ const TRUST = [
   { icon: Headphones, text: 'دعم بعد الشراء' },
 ];
 
-const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
+const ProductPage: React.FC<{
+  slug: string;
+  /**
+   * داخل بوابة العميل (بعد تسجيل الدخول) الصفحة بتتعرض جوه CustomerLayout اللي عنده
+   * هيدر وفوتر بتوعه — فمنكررش هيدر/فوتر المتجر العام هناك (كان الفوتر بيظهر مرتين).
+   */
+  chrome?: boolean;
+}> = ({ slug, chrome = true }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -290,9 +297,11 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
   if (!product) {
     return (
       <div className="min-h-screen bg-navy text-white">
-        <SiteHeader showCurrency>
-          <button onClick={() => navigate('/services')} className="text-sm text-mint hover:underline">تصفح الاشتراكات</button>
-        </SiteHeader>
+        {chrome && (
+          <SiteHeader showCurrency>
+            <button onClick={() => navigate('/services')} className="text-sm text-mint hover:underline">تصفح الاشتراكات</button>
+          </SiteHeader>
+        )}
         <main className="mx-auto w-full max-w-[900px] px-4 sm:px-6 py-16 text-center">
           <h1 className="text-2xl sm:text-3xl font-display">الخدمة دي مش متاحة دلوقتي</h1>
           <p className="mt-3 text-white/70">يمكن الرابط قديم أو الخدمة اتشالت من المتجر.</p>
@@ -307,12 +316,14 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
   const showSar = currency !== 'SAR' && ready;
   return (
     <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-hidden" dir="rtl">
-      <SiteHeader showCurrency>
-        <button onClick={() => navigate('/services')} className="text-sm text-white/80 hover:text-mint inline-flex items-center gap-1" aria-label="كل الاشتراكات">
-          <ArrowRight className="w-4 h-4 shrink-0" />
-          كل الاشتراكات
-        </button>
-      </SiteHeader>
+      {chrome && (
+        <SiteHeader showCurrency>
+          <button onClick={() => navigate('/services')} className="text-sm text-white/80 hover:text-mint inline-flex items-center gap-1" aria-label="كل الاشتراكات">
+            <ArrowRight className="w-4 h-4 shrink-0" />
+            كل الاشتراكات
+          </button>
+        </SiteHeader>
+      )}
 
       <main className="mx-auto w-full max-w-[1100px] px-4 sm:px-6 pb-20">
         {/* ===== رأس الصفحة: الصورة والاسم والوصف ===== */}
@@ -495,9 +506,9 @@ const ProductPage: React.FC<{ slug: string }> = ({ slug }) => {
         )}
       </main>
 
-      <SiteFooter />
+      {chrome && <SiteFooter />}
       {/* مساحة تحت الفوتر حتى لا يغطي الشريط السفلي آخره على الجوال */}
-      <div className="h-20 lg:hidden" aria-hidden="true" />
+      {chrome && <div className="h-20 lg:hidden" aria-hidden="true" />}
 
       {/* ===== شريط «اختار الباقة» السفلي (الجوال) ===== */}
       {summary && (
