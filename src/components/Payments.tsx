@@ -26,6 +26,11 @@ type PaymentOrder = {
   created_at: string;
   invoice_id: string | null;
   receipt_name: string | null;
+  /** أثر محاولات تأكيد الدفع: عدد المحاولات، آخر وقت، آخر نتيجة، وآخر خطأ */
+  capture_attempts?: number;
+  last_capture_at?: string | null;
+  last_capture_status?: string | null;
+  last_capture_error?: string | null;
   items?: { product_name?: string; tier_name?: string; quantity?: number; unit_price?: number }[];
   customer?: { id: string; name: string; email: string; phone: string } | null;
   invoice?: { id: string; status: string; total_amount: number | null; amount: number | null } | null;
@@ -43,6 +48,17 @@ const STATUS = {
 const statusOf = (s: string) => STATUS[s as keyof typeof STATUS] || { label: s, className: 'bg-gray-100 text-gray-700', Icon: Clock };
 
 const METHOD: Record<string, string> = { paypal: 'PayPal', bank_transfer: 'تحويل بنكي' };
+
+/** نتيجة آخر محاولة تأكيد دفع — بتظهر للطلبات اللي ما اكتملتش */
+const CAPTURE_LABEL: Record<string, string> = {
+  started: 'بدأ التأكيد',
+  captured: 'اتأكد',
+  pending: 'معلّق عند PayPal',
+  mismatch: 'مبلغ/عملة مختلفة',
+  error: 'فشل',
+  invoice_paid: 'الفاتورة مدفوعة قبل كده',
+  not_found: 'الفاتورة غير موجودة',
+};
 
 const TABS = [
   { id: 'needs_review', label: 'محتاج مراجعة', statuses: ['review', 'pending_review'] },
@@ -253,6 +269,16 @@ const Payments: React.FC = () => {
                     </td>
                     <td className="px-3 py-3 text-xs text-gray-600 max-w-[16rem]">
                       {o.failure_reason || (o.receipt_name ? `إيصال: ${o.receipt_name}` : '—')}
+                      {(o.capture_attempts || 0) > 0 && (
+                        <p className="text-[11px] text-gray-500 mt-1">
+                          تأكيد الدفع: {o.capture_attempts} محاولة
+                          {o.last_capture_status ? ` · ${CAPTURE_LABEL[o.last_capture_status] || o.last_capture_status}` : ''}
+                          {o.last_capture_at ? ` · ${dateTime(o.last_capture_at)}` : ''}
+                        </p>
+                      )}
+                      {o.last_capture_error && (
+                        <p className="text-[11px] text-red-600 mt-0.5 break-words">{o.last_capture_error}</p>
+                      )}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       {o.invoice_id ? (
