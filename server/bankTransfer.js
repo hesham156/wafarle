@@ -13,6 +13,7 @@
  * لا اشتراك ولا فاتورة قبل أن يؤكد المدير استلام المبلغ. السعر يُحسب في الخادم دائماً.
  */
 import express from 'express';
+import { notifyOrderStatus } from './hayyak.js';
 import { pool } from './db.js';
 import { config } from './config.js';
 import { requireAdmin } from './auth.js';
@@ -174,6 +175,7 @@ export function registerBankTransferRoutes(app) {
       await client.query(
         "UPDATE payment_orders SET status = 'paid', paid_at = now(), invoice_id = $1, updated_at = now() WHERE id = $2", [invoiceId, po.id]);
       await client.query('COMMIT');
+      notifyOrderStatus(po.id, 'paid').catch(() => {});
       res.json({ status: 'paid', invoice_id: invoiceId });
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});
@@ -190,6 +192,7 @@ export function registerBankTransferRoutes(app) {
       `UPDATE payment_orders SET status = 'rejected', failure_reason = $2, updated_at = now()
        WHERE id = $1 AND method = 'bank_transfer' AND status = 'pending_review'`, [req.params.id, reason || null]);
     if (!rowCount) throw new HttpError(409, 'الطلب ليس بانتظار المراجعة');
+    notifyOrderStatus(req.params.id, 'rejected').catch(() => {});
     res.json({ status: 'rejected' });
   }));
 }

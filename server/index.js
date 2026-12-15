@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { config, assertServerConfig } from './config.js';
 import { pool, meta, loadMeta } from './db.js';
 import { authenticate, registerAuthRoutes, rejectStaleSession, normalizePhone, requireAdmin } from './auth.js';
+import { registerHayyakRoutes } from './hayyak.js';
 import { registerPasswordResetRoutes } from './passwordReset.js';
 import { runQuery, ApiError } from './query.js';
 import { registerFunctionRoutes } from './functions.js';
@@ -172,6 +173,8 @@ registerCustomerFileRoutes(app);
 // أسعار صرف للعرض في المتجر (ريال ← جنيه/دولار)
 registerRatesRoutes(app);
 registerSeoRoutes(app);
+// حياك (7ayak): حالة الربط + رفع الكتالوج يدوياً (بيتخطى بهدوء لو مش مربوط)
+registerHayyakRoutes(app, requireAdmin);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
 // حد طلبات: بدونها يستطيع عميل واحد إغراق الخادم بقراءات متتابعة (كل قراءة قد تلمس جداول كبيرة)

@@ -17,6 +17,7 @@ import { ownCustomer } from './policies.js';
 import { pickPurchaseFor } from './accounting.js';
 import { alertPaymentReview, alertGatewayFailure } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
+import { notifyOrderPaid } from './hayyak.js';
 import { normalizeActivationFields, validateFulfilment, fulfilmentSummary } from './orderFields.js';
 
 const MAX_LINES = 50;
@@ -344,6 +345,8 @@ export async function capturePayment(paypalOrderId) {
       [capture.id, invoiceId, po.id]);
     await client.query('COMMIT');
     await finishCaptureAttempt(po.id, 'captured', null);
+    // حياك (اختياري): حدث طلب مدفوع. مش بنستناه — الدفع مايتأثرش لو حياك مش مربوط أو واقع.
+    notifyOrderPaid(po.id).catch(() => {});
     return { status: 'paid', kind: po.kind, invoice_id: invoiceId, amount_sar: po.amount_sar, capture_id: capture.id };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
