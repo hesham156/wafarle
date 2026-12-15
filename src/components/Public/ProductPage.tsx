@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, Headphones, ShieldCheck, Zap } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, ChevronLeft, Clock, Headphones, RotateCcw, ShieldCheck, X, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { applySeo, productSeo } from '../../lib/seo';
+import { applySeo, productSeo, productVerb } from '../../lib/seo';
 import { cartActions } from '../../hooks/useCart';
 import { navigate } from './LandingPage';
 import SiteHeader from './SiteHeader';
@@ -20,13 +20,23 @@ import { productHref, priceSummary, type Product, type Tier } from './landing/ty
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { writtenFeatures } from '../../lib/features';
 import { tagSession } from '../../lib/analytics';
+import { CONTACT, whatsappUrl } from '../../lib/contact';
 
 /**
  * صفحة منتج مستقلة على /p/<slug>.
  *
  * نفس بيانات المتجر (products + pricing_tiers المفعّلة)، ونفس نظام التصميم:
- * كحلي، RTL، نفس الكروت والأزرار. بديل نافذة المنتج القديمة: رابط قابل للمشاركة،
- * ووسوم SEO، وشرح للتفعيل والأسئلة الشائعة.
+ * كحلي، RTL، نفس الكروت والأزرار.
+ *
+ * الصفحة بتجاوب أسئلة المشتري اللي جاي من إعلان أو واتساب ومش عارف المتجر:
+ *   إيه اللي بيشتريه ولمدة قد إيه · السعر لكل مدة وأيها أفضل قيمة ·
+ *   إيه اللي داخل ومش داخل · بيتسلّم إمتى وإزاي · لو مشتغلش يحصل إيه ·
+ *   وليه يثق فينا.
+ *
+ * كل رقم على الصفحة محسوب من بيانات المتجر نفسها (الباقات والأسعار)، وكل جملة
+ * عن التسليم أو الاسترداد مطابقة لصفحة /refund. مفيش وعود ولا أرقام مخترعة:
+ * الحاجات اللي محتاجة قرار صاحب المتجر بتتساب فاضية (شوف الشعارات «دعم بعد الشراء»
+ * والروابط لصفحة التواصل).
  */
 
 // باقات مش مدة (شحن رصيد/كوينز/نسخة لعبة) مالهاش duration_months، فمنكتبش «0 أشهر»
@@ -36,6 +46,15 @@ const durationLabel = (m: number) => {
   if (months === 1) return 'شهر';
   if (months === 2) return 'شهرين';
   return months <= 10 ? `${months} أشهر` : `${months} شهراً`;
+};
+
+/** أول جملة من الوصف — للرأس. النص الكامل بيتعرض تحتها. */
+const leadSentence = (text: string, max = 150) => {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  const first = clean.split(/[.،\n]/)[0].trim();
+  const pick = first.length >= 40 ? first : clean;
+  return pick.length > max ? `${pick.slice(0, max - 1).trim()}…` : pick;
 };
 
 const HOW_IT_WORKS = [
@@ -51,7 +70,19 @@ const NEEDS = [
   'رقم الطلب أو رقم الفاتورة لو بتسأل عن طلب قائم.',
 ];
 
+/** لافتات بيانات التفعيل — نفس مفاتيح server/orderFields.js */
+const ACTIVATION_LABELS: Record<string, string> = {
+  account_email: 'البريد أو اسم الحساب اللي هنفعّل عليه',
+  player_id: 'آيدي اللاعب أو معرّف الحساب داخل اللعبة',
+  region: 'المنطقة أو السيرفر',
+  phone: 'رقم الجوال المرتبط بالحساب',
+};
+
 const FAQ = [
+  {
+    q: 'الباقة على حسابي الخاص ولا حساب مشترك؟',
+    a: 'حسب الباقة. الباقة اللي اسمها فيه «يوزر مشترك» بتتفعّل على حساب مشترك بين عدة مستخدمين، والباقة اللي اسمها «أكونت» بتتفعّل على حسابك الخاص. نوع الباقة مكتوب في اسمها وفي تفاصيلها قبل الدفع.',
+  },
   {
     q: 'أقدر أدفع بالفيزا أو الماستركارد؟',
     a: 'أيوه. الدفع بالبطاقة عبر PayPal، ومن غير ما تحتاج حساب PayPal.',
@@ -65,8 +96,8 @@ const FAQ = [
     a: 'أيوه. من لوحتك اختار «طلب اشتراك تقليدي»، وهنراجع الطلب ونتواصل معك لإتمامه.',
   },
   {
-    q: 'إيه اللي أحتاجه لو حصلت مشكلة؟',
-    a: 'رقم الطلب أو رقم الفاتورة. تقدر تتابع حالة كل اشتراك من حسابك، أو تراسلنا من صفحة «تواصل معنا».',
+    q: 'لو الخدمة مشتغلتش أو وقفت؟',
+    a: 'لو الاشتراك مش شغال بسبب من عندنا، بنصلحه أو بنستبدله. ولو الاشتراك ما اتسلّمش أو فيه خصم مكرر، من حقك استرداد كامل — التفاصيل في صفحة «الاسترداد والإلغاء».',
   },
 ];
 
@@ -86,39 +117,132 @@ const trackSpotlight = (e: React.PointerEvent<HTMLElement>) => {
   el.style.setProperty('--y', `${e.clientY - rect.top}px`);
 };
 
+type PlanFacts = {
+  months: number;
+  /** السعر لكل شهر — للمدد اللي ليها عدد شهور فقط */
+  perMonth: number | null;
+  /** توفير نسبة مقابل أقصر باقة مدفوعة (لو الباقة دي أطول) */
+  savingVsShortest: number;
+  bestValue: boolean;
+  variant: string;
+  shared: boolean;
+};
+
+/**
+ * حسابات الباقة: سعر الشهر، والتوفير مقابل أقصر مدة، وأفضل قيمة.
+ * كلها من الأسعار المخزّنة — مفيش رقم بيتكتب بالإيد.
+ */
+/** اسم الباقة بدون المدة: «اكواتس Go - 3 شهور» → «اكواتس Go» */
+function variantKey(name: string): string {
+  return String(name || '')
+    .replace(/(?:^|[\s\-–—|/])(?:\d+\s*)?(?:شهر|شهور|أشهر|سن[ةه]|سنوات|سنتين|يوم|أيام)(?=$|[\s\-–—|/])/g, ' ')
+    .replace(/\b\d+\s*(?:months?|years?|days?)\b/gi, ' ')
+    .replace(/\s*[-–—|/]\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * حقائق كل باقة: سعر الشهر، والتوفير، وأفضل قيمة.
+ *
+ * المقارنة داخل نفس النوع فقط: «اكواتس Go - شهر» يتقارن بـ«اكواتس Go - 3 شهور»،
+ * مش بـ«يوزر مشترك Plus» اللي هو منتج مختلف. قبل كده كانت المقارنة بين كل الباقات
+ * مع بعض، فكانت نسبة التوفير تُحسب بين نوعين مختلفين (رقم غلط).
+ */
+function planFacts(tiers: Tier[]): Record<string, PlanFacts> {
+  const months = (t: Tier) => Number(t.duration_months) || 0;
+  const perMonth = (t: Tier) => (months(t) >= 1 ? Number(t.price) / months(t) : null);
+
+  // سعر الشهر لأقصر مدة داخل كل نوع = الأساس اللي بنقارن بيه
+  const base = new Map<string, { months: number; perMonth: number }>();
+  for (const t of tiers) {
+    const pm = perMonth(t);
+    if (pm === null) continue;
+    const key = variantKey(t.name || '');
+    const m = months(t);
+    const current = base.get(key);
+    if (!current || m < current.months || (m === current.months && pm < current.perMonth)) {
+      base.set(key, { months: m, perMonth: pm });
+    }
+  }
+
+  const out: Record<string, PlanFacts> = {};
+  for (const t of tiers) {
+    const pm = perMonth(t);
+    const key = variantKey(t.name || '');
+    const groupBase = base.get(key)?.perMonth;
+    // نسبة التوفير تُحسب فقط لو فيه أكتر من مدة في نفس النوع
+    const sameGroupMonths = new Set(
+      tiers.filter((x) => variantKey(x.name || '') === key).map(months).filter((m) => m >= 1),
+    );
+    const comparable = sameGroupMonths.size > 1;
+    out[t.id] = {
+      months: months(t),
+      perMonth: pm,
+      savingVsShortest:
+        comparable && pm && groupBase && pm < groupBase ? Math.round((1 - pm / groupBase) * 100) : 0,
+      bestValue: false,
+      shared: /مشترك/.test(t.name || ''),
+      variant: key,
+    };
+  }
+
+  // «أفضل قيمة» = الأرخص شهرياً بين كل الباقات (زي ما هي)، وبنحطها بس لو
+  // فيه فرق حقيقي؛ لو كلهم نفس سعر الشهر الشارة مش بتضيف حاجة.
+  const priced = tiers.filter((t) => out[t.id].perMonth !== null);
+  const distinct = new Set(priced.map((t) => Math.round((out[t.id].perMonth as number) * 100)));
+  if (priced.length > 1 && distinct.size > 1) {
+    const best = priced.reduce((a, b) =>
+      (out[a.id].perMonth as number) <= (out[b.id].perMonth as number) ? a : b,
+    );
+    out[best.id].bestValue = true;
+  }
+  return out;
+}
+
 /** كارت باقة: ميلان خفيف مع المؤشر، وبقعة ضوء، وحد متوهج للباقة الموصى بها */
 const TierCard: React.FC<{
   tier: Tier;
+  facts: PlanFacts;
+  verb: string;
   onAdd: (tier: Tier) => void;
   format: (n: number) => string;
   sarText: (n: number) => string;
   showSar: boolean;
-}> = ({ tier: t, onAdd, format, sarText, showSar }) => {
+}> = ({ tier: t, facts, verb, onAdd, format, sarText, showSar }) => {
   const ref = useRef<HTMLDivElement>(null);
   useTilt(ref, 4);
   const feats = writtenFeatures((t as Tier & { features?: string[] }).features || []);
   const original = t.original_price && Number(t.original_price) > Number(t.price) ? Number(t.original_price) : null;
   const saving = savingPercent(Number(t.price), original);
+  const highlighted = t.is_recommended || facts.bestValue;
+  const months = durationLabel(facts.months);
+  const nameHasDuration = variantKey(t.name || '') !== String(t.name || '').trim();
 
   return (
     <div
       ref={ref}
       onPointerMove={trackSpotlight}
       className={`spotlight hover-lift relative h-full flex flex-col rounded-[22px] border p-5 sm:p-6 overflow-hidden ${
-        t.is_recommended
+        highlighted
           ? 'ring-glow border-mint/40 bg-gradient-to-b from-mint/[0.09] to-navy-800 shadow-[0_26px_60px_-30px_rgba(56,223,174,0.55)]'
           : 'border-white/15 bg-navy-800 hover:border-mint/40'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl">{t.name}</h3>
-          {durationLabel(Number(t.duration_months)) && (
-            <p className="text-white/60 text-sm mt-0.5">{durationLabel(Number(t.duration_months))}</p>
-          )}
+          <h3 className="font-display text-xl" dir="auto">{t.name}</h3>
+          {/* لو اسم الباقة فيه المدة («- 3 شهور») مش بنكرّرها تحته */}
+          <p className="text-white/60 text-sm mt-0.5">
+            {nameHasDuration ? (facts.shared ? 'حساب مشترك' : '') : months || 'نسخة واحدة'}
+            {!nameHasDuration && facts.shared && <span className="text-mint"> · حساب مشترك</span>}
+          </p>
         </div>
         <div className="flex flex-col items-end gap-1.5 shrink-0">
-          {t.is_recommended && (
+          {facts.bestValue && (
+            <span className="text-[11px] font-semibold text-navy bg-mint px-2.5 py-0.5 rounded-full">أفضل قيمة</span>
+          )}
+          {t.is_recommended && !facts.bestValue && (
             <span className="text-[11px] font-semibold text-navy bg-mint px-2.5 py-0.5 rounded-full">موصى بها</span>
           )}
           {saving > 0 && (
@@ -126,10 +250,18 @@ const TierCard: React.FC<{
           )}
         </div>
       </div>
+
       <p className="mt-5 flex items-baseline flex-wrap gap-x-2">
         <span className="text-3xl sm:text-[34px] font-bold tabular-nums">{format(t.price)}</span>
+        <span className="text-white/60 text-sm">{months ? `/${months}` : ''}</span>
         {original && <span className="text-white/40 text-base line-through tabular-nums">{format(original)}</span>}
       </p>
+      {facts.perMonth !== null && facts.months > 1 && (
+        <p className="text-mint/90 text-sm mt-1 tabular-nums">
+          يعني {format(Math.round(facts.perMonth * 100) / 100)} في الشهر
+          {facts.savingVsShortest > 0 && <span className="text-white/60"> · توفير {facts.savingVsShortest}% عن أقصر مدة</span>}
+        </p>
+      )}
       {showSar && <p className="text-xs text-mint/70 tabular-nums mt-0.5">{sarText(t.price)}</p>}
       {feats.length > 0 && (
         <ul className="mt-4 space-y-2">
@@ -141,16 +273,16 @@ const TierCard: React.FC<{
         </ul>
       )}
       <div className="mt-auto pt-5">
-      <button
-        onClick={() => onAdd(t)}
-        className={`w-full h-12 rounded-xl font-semibold transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 ${
-          t.is_recommended
-            ? 'bg-mint text-navy hover:bg-mint-500 hover:shadow-[0_12px_30px_-12px_rgba(56,223,174,0.75)]'
-            : 'bg-white/[0.06] border border-white/15 text-white hover:bg-mint hover:text-navy hover:border-mint'
-        }`}
-      >
-        اشترك
-      </button>
+        <button
+          onClick={() => onAdd(t)}
+          className={`w-full h-12 rounded-xl font-semibold transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 ${
+            highlighted
+              ? 'bg-mint text-navy hover:bg-mint-500 hover:shadow-[0_12px_30px_-12px_rgba(56,223,174,0.75)]'
+              : 'bg-white/[0.06] border border-white/15 text-white hover:bg-mint hover:text-navy hover:border-mint'
+          }`}
+        >
+          {verb === 'اشتراك' || verb === '' ? 'اشترك' : `اطلب ${verb}`}
+        </button>
       </div>
     </div>
   );
@@ -184,6 +316,12 @@ const TRUST = [
   { icon: Headphones, text: 'دعم بعد الشراء' },
 ];
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** الأعمدة اللي الصفحة بتستخدمها فعلاً — نفس استعلام الشجرة القديم بس لمنتج واحد */
+const PRODUCT_SELECT =
+  'id, name, description, category, features, icon, color, is_popular, available_slots, slug, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended, is_active, features)';
+
 const ProductPage: React.FC<{
   slug: string;
   /**
@@ -192,7 +330,8 @@ const ProductPage: React.FC<{
    */
   chrome?: boolean;
 }> = ({ slug, chrome = true }) => {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [product, setProduct] = useState<Product | null>(null);
+  const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [showBar, setShowBar] = useState(false);
@@ -205,26 +344,44 @@ const ProductPage: React.FC<{
   useSmoothScroll();
   useScrollMotion(pageRef);
 
+  // صفحة المنتج بتجيب المنتج المطلوب بس. قبل كده كانت بتنزّل كل منتجات المتجر
+  // (304 منتج و1481 باقة، حوالي 470KB غير مضغوطة) عشان تعرض منتج واحد وتلاتة مقترحين.
   useEffect(() => {
-    supabase
-      .from('products')
-      .select('id, name, description, category, features, icon, color, is_popular, available_slots, slug, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended, is_active, features)')
-      .order('is_popular', { ascending: false })
-      .order('name')
+    let alive = true;
+    const isId = UUID_RE.test(slug);
+    const query = supabase.from('products').select(PRODUCT_SELECT);
+    (isId ? query.eq('id', slug) : query.eq('slug', slug))
+      .limit(1)
       .then(({ data, error }) => {
-        const list = ((data as Product[]) || [])
-          .map((p) => ({ ...p, pricing_tiers: (p.pricing_tiers || []).filter((t) => t.is_active !== false) }))
-          .filter((p) => p.pricing_tiers.length);
-        if (error) setProducts([]);
-        else setProducts(list);
+        if (!alive) return;
+        const row = (data as Product[] | null)?.[0];
+        const clean = row
+          ? { ...row, pricing_tiers: (row.pricing_tiers || []).filter((t) => t.is_active !== false) }
+          : null;
+        // منتج بلا باقات نشطة = مش متاح للبيع، زي ما كان
+        setProduct(!error && clean && clean.pricing_tiers.length ? clean : null);
         setLoading(false);
-      });
-  }, []);
+        if (error || !clean) return;
 
-  const product = useMemo(
-    () => products.find((p) => p.slug === slug || p.id === slug) || null,
-    [products, slug],
-  );
+        // المقترحات: تلات منتجات بس، وبالحقول اللي الكارت بيعرضها فقط
+        supabase
+          .from('products')
+          .select('id, name, slug, category, icon, color, pricing_tiers(price, is_active)')
+          .neq('id', clean.id)
+          .limit(3)
+          .then(({ data: rel }) => {
+            if (!alive) return;
+            setRelated(
+              ((rel as Product[]) || [])
+                .map((p) => ({ ...p, pricing_tiers: (p.pricing_tiers || []).filter((t) => t.is_active !== false) }))
+                .filter((p) => p.pricing_tiers.length),
+            );
+          });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
 
   useEffect(() => {
     if (!product) return;
@@ -262,11 +419,6 @@ const ProductPage: React.FC<{
     io.observe(plans);
     return () => io.disconnect();
   }, [product]);
-
-  const related = useMemo(
-    () => products.filter((p) => p.id !== product?.id).slice(0, 3),
-    [products, product],
-  );
 
   const addToCart = (tier: Tier) => {
     if (!product) return;
@@ -312,8 +464,30 @@ const ProductPage: React.FC<{
   }
 
   const summary = priceSummary(product);
-  const tiers = [...product.pricing_tiers].sort((a, b) => Number(a.duration_months) - Number(b.duration_months));
+  const tiers = [...product.pricing_tiers].sort((a, b) => {
+    const am = Number(a.duration_months) || 0;
+    const bm = Number(b.duration_months) || 0;
+    if (am && bm && am !== bm) return am - bm;
+    return Number(a.price) - Number(b.price);
+  });
+  const facts = planFacts(tiers);
+  const verb = productVerb(product.name, product.slug, tiers.map((t) => Number(t.duration_months)));
+  const hasDurations = tiers.some((t) => Number(t.duration_months) >= 1);
+  const bestTier = tiers.find((t) => facts[t.id]?.bestValue) || null;
+  const monthlyPrices = tiers.map((t) => facts[t.id]?.perMonth).filter((v): v is number => typeof v === 'number' && v > 0);
   const showSar = currency !== 'SAR' && ready;
+  const plansTitle = hasDurations ? 'اختار المدة اللي تناسبك' : 'اختار النسخة اللي تناسبك';
+  // 4 باقات في 3 أعمدة كانت تسيب كارت وحيد في صف لوحده → 2×2
+  const planGrid =
+    tiers.length >= 4 && tiers.length % 3 === 1
+      ? 'sm:grid-cols-2'
+      : tiers.length >= 3
+        ? 'sm:grid-cols-2 lg:grid-cols-3'
+        : 'sm:grid-cols-2';
+  const activationFields: string[] = ((product as Product & { activation_fields?: string[] }).activation_fields || [])
+    .map((k) => ACTIVATION_LABELS[k])
+    .filter(Boolean);
+
   return (
     <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-hidden" dir="rtl">
       {chrome && (
@@ -348,16 +522,28 @@ const ProductPage: React.FC<{
               </h1>
               {product.description && (
                 <Reveal delay={120}>
-                  <p className="mt-4 text-white/75 text-base sm:text-lg leading-[1.9] max-w-[560px] mx-auto lg:mx-0">{product.description}</p>
+                  <p className="mt-4 text-white/75 text-base sm:text-lg leading-[1.9] max-w-[560px] mx-auto lg:mx-0">
+                    {leadSentence(product.description)}
+                  </p>
                 </Reveal>
               )}
               <Reveal delay={200}>
                 {summary && (
-                  <p className="mt-6 text-lg">
-                    تبدأ من <span className="font-bold text-mint text-2xl sm:text-3xl tabular-nums">{format(summary.price)}</span>
-                    {summary.tiersCount > 1 && <span className="text-white/60 text-sm"> · {summary.tiersCount} باقات</span>}
+                  <div className="mt-6">
+                    <p className="text-lg">
+                      تبدأ من <span className="font-bold text-mint text-2xl sm:text-3xl tabular-nums">{format(summary.price)}</span>
+                      {hasDurations && monthlyPrices.length > 1 && Math.min(...monthlyPrices) < summary.price - 0.005 && (
+                        <span className="text-white/70 text-sm tabular-nums">
+                          {' '}· يعني من {format(Math.round(Math.min(...monthlyPrices) * 100) / 100)} في الشهر
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-white/55 text-sm mt-1">
+                      {tiers.length} {hasDurations ? 'باقات' : 'نسخ'} متاحة
+                      {bestTier && monthlyPrices.length > 1 && ` · أفضل قيمة: ${bestTier.name}`}
+                    </p>
                     {showSar && <span className="block text-xs text-mint/70 tabular-nums mt-1">{sarText(summary.price)}</span>}
-                  </p>
+                  </div>
                 )}
                 <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
                   <a
@@ -365,7 +551,7 @@ const ProductPage: React.FC<{
                     onClick={goToPlans}
                     className="inline-flex items-center justify-center gap-3 h-[52px] px-9 rounded-xl bg-mint text-navy font-display text-lg transition-all duration-300 hover:bg-mint-500 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_-12px_rgba(56,223,174,0.75)]"
                   >
-                    اختار الباقة
+                    {hasDurations ? 'اختار الباقة' : 'اختار النسخة'}
                     <img src={IMAGES.arrowDark} alt="" aria-hidden="true" className="w-5 rotate-180" />
                   </a>
                 </div>
@@ -386,19 +572,106 @@ const ProductPage: React.FC<{
         {/* ===== الباقات ===== */}
         <section id="plans" ref={plansRef} className="mt-16 lg:mt-20 scroll-mt-24">
           <div className="text-center lg:text-right">
-            <p className="text-mint text-sm sm:text-base">الباقات والأسعار</p>
+            <p className="text-mint text-sm sm:text-base">{hasDurations ? 'الباقات والأسعار' : 'النسخ والأسعار'}</p>
             <h2 className="font-display text-[clamp(1.5rem,3.6vw,2.2rem)] mt-1">
-              <SplitWords text="اختار المدة اللي تناسبك" />
+              <SplitWords text={plansTitle} />
             </h2>
-            <p className="text-white/60 text-sm mt-1">السعر النهائي بالريال.</p>
+            <p className="text-white/60 text-sm mt-1">
+              السعر النهائي بالريال، والدفع مرة واحدة للمدة اللي تختارها — مفيش تجديد تلقائي.
+            </p>
           </div>
-          <div className={`mt-8 grid gap-4 lg:gap-5 ${tiers.length >= 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'}`}>
+          <div className={`mt-8 grid gap-4 lg:gap-5 ${planGrid}`}>
             {tiers.map((t, i) => (
               <Reveal key={t.id} delay={i * 90} zoom className="h-full">
-                <TierCard tier={t} onAdd={addToCart} format={format} sarText={sarText} showSar={showSar} />
+                <TierCard tier={t} facts={facts[t.id]} verb={verb} onAdd={addToCart} format={format} sarText={sarText} showSar={showSar} />
               </Reveal>
             ))}
           </div>
+
+          {/* مقارنة سريعة: نفس الأرقام اللي فوق في جدول واحد — تظهر لما فيه أكتر من مدة */}
+          {hasDurations && tiers.length > 1 && (
+            <div className="mt-8 hidden lg:block overflow-hidden rounded-2xl border border-white/10">
+              <table className="w-full text-sm">
+                <caption className="sr-only">مقارنة الباقات: المدة والسعر وسعر الشهر</caption>
+                <thead className="bg-white/[0.04] text-white/70">
+                  <tr>
+                    <th scope="col" className="text-right font-medium px-4 py-3">الباقة</th>
+                    <th scope="col" className="text-right font-medium px-4 py-3">المدة</th>
+                    <th scope="col" className="text-right font-medium px-4 py-3">السعر</th>
+                    <th scope="col" className="text-right font-medium px-4 py-3">سعر الشهر</th>
+                    <th scope="col" className="text-right font-medium px-4 py-3">الفرق عن أقصر مدة</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {tiers.map((t) => {
+                    const f = facts[t.id];
+                    return (
+                      <tr key={t.id} className={f.bestValue ? 'bg-mint/[0.06]' : ''}>
+                        <td className="px-4 py-3" dir="auto">
+                          {t.name}
+                          {f.bestValue && <span className="ms-2 text-[11px] font-semibold text-navy bg-mint px-2 py-0.5 rounded-full">أفضل قيمة</span>}
+                        </td>
+                        <td className="px-4 py-3 text-white/70">{durationLabel(f.months) || '—'}</td>
+                        <td className="px-4 py-3 tabular-nums">{format(t.price)} ر.س</td>
+                        <td className="px-4 py-3 tabular-nums text-mint">
+                          {f.perMonth !== null ? `${format(Math.round(f.perMonth * 100) / 100)} ر.س` : '—'}
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-white/70">
+                          {f.savingVsShortest > 0 ? `أوفر ${f.savingVsShortest}%` : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* ===== إيه اللي بتشتريه ===== */}
+        <section className="mt-16 lg:mt-20 grid lg:grid-cols-2 gap-4 lg:gap-6">
+          <Reveal className="h-full">
+            <div className="h-full rounded-[24px] border border-white/10 bg-navy-800 p-6 sm:p-8">
+              <h2 className="font-display text-xl sm:text-2xl mb-4">إيه اللي بتشتريه؟</h2>
+              <ul className="space-y-3 text-sm sm:text-base text-white/80">
+                <li className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-mint shrink-0 mt-1" />
+                  <span>
+                    {verb === 'اشتراك' || verb === ''
+                      ? `اشتراك ${product.name} لمدة الباقة اللي تختارها، بيتفعّل على الحساب اللي تدينا بياناته.`
+                      : `${verb} ${product.name} — ${hasDurations ? 'لمدة الباقة اللي تختارها' : 'نسخة واحدة'}، بنجهّزه ونبلّغك ببياناته.`}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-mint shrink-0 mt-1" />
+                  <span>فاتورة باسمك في لوحتك، وتقدر تتابع حالة الطلب والاشتراك من نفس المكان.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-mint shrink-0 mt-1" />
+                  <span>متابعة مننا لحد ما الخدمة تشتغل معاك.</span>
+                </li>
+              </ul>
+            </div>
+          </Reveal>
+          <Reveal className="h-full" delay={80}>
+            <div className="h-full rounded-[24px] border border-white/10 bg-navy-800 p-6 sm:p-8">
+              <h2 className="font-display text-xl sm:text-2xl mb-4">إيه اللي مش داخل؟</h2>
+              <ul className="space-y-3 text-sm sm:text-base text-white/80">
+                <li className="flex items-start gap-2">
+                  <X className="w-4 h-4 text-white/40 shrink-0 mt-1" />
+                  <span>مفيش رسوم توصيل أو شحن — كل حاجة رقمية وبتتسلّم أونلاين.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <X className="w-4 h-4 text-white/40 shrink-0 mt-1" />
+                  <span>مفيش تجديد تلقائي ولا خصم متكرر: الاشتراك بينتهي في تاريخه لوحده.</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <X className="w-4 h-4 text-white/40 shrink-0 mt-1" />
+                  <span>أي إضافات أو ترقيات جوّه الخدمة نفسها بتتم مع مزوّدها، مش من المتجر.</span>
+                </li>
+              </ul>
+            </div>
+          </Reveal>
         </section>
 
         {/* ===== طريقة التفعيل ===== */}
@@ -428,9 +701,10 @@ const ProductPage: React.FC<{
         <Reveal className="mt-16">
           <section className="relative overflow-hidden rounded-[24px] border border-white/10 bg-navy-800 p-6 sm:p-8">
             <img src={IMAGES.featureGlow} alt="" aria-hidden="true" className="pointer-events-none absolute -top-24 -left-24 w-[360px] max-w-none opacity-60" />
-            <h2 className="relative font-display text-xl sm:text-2xl mb-4">إيه اللي بنحتاجه منك؟</h2>
+            <h2 className="relative font-display text-xl sm:text-2xl mb-1">إيه اللي بنحتاجه منك؟</h2>
+            <p className="relative text-sm text-white/60 mb-4">بنجهّز الطلب بالبيانات دي، فكل ما تكون جاهزة التفعيل بيبقى أسرع.</p>
             <ul className="relative grid sm:grid-cols-3 gap-3">
-              {NEEDS.map((n) => (
+              {(activationFields.length ? activationFields : NEEDS).map((n) => (
                 <li key={n} className="flex items-start gap-2 rounded-xl bg-white/[0.03] border border-white/10 p-3 text-sm text-white/80">
                   <Check className="w-4 h-4 text-mint shrink-0 mt-0.5" /> {n}
                 </li>
@@ -438,6 +712,43 @@ const ProductPage: React.FC<{
             </ul>
           </section>
         </Reveal>
+
+        {/* ===== لو حصلت مشكلة ===== */}
+        <Reveal className="mt-6">
+          <section className="rounded-[24px] border border-white/10 bg-navy-800 p-6 sm:p-8">
+            <div className="flex items-start gap-3">
+              <RotateCcw className="w-5 h-5 text-mint shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl">لو حصلت مشكلة؟</h2>
+                <ul className="mt-3 space-y-2 text-sm sm:text-base text-white/80">
+                  <li>قبل التسليم (الطلب لسه ما اتفاعلش): من حقك إلغاء واسترداد كامل.</li>
+                  <li>بعد التسليم: استرداد كامل لو الخدمة ما اتسلّمتش، أو مش شغالة بسبب من عندنا ومااتحلّتش، أو دفعت مرتين لنفس الطلب.</li>
+                  <li>الضمان على الباقة معناه إصلاح أو استبدال خلال المدة، مش استرداد نقدي.</li>
+                </ul>
+                <p className="mt-4 text-sm text-white/60">
+                  التفاصيل الكاملة في{' '}
+                  <a href="/refund" onClick={(e) => { e.preventDefault(); navigate('/refund'); }} className="text-mint underline">سياسة الاسترداد والإلغاء</a>
+                  {' '}· وللتواصل: <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }} className="text-mint underline">صفحة تواصل معنا</a>
+                  {CONTACT.whatsapp && <> أو <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-mint underline">واتساب</a></>}
+                </p>
+              </div>
+            </div>
+          </section>
+        </Reveal>
+
+        {/* ===== تفاصيل الخدمة (الوصف الكامل) ===== */}
+        {product.description && product.description.length > 160 && (
+          <Reveal className="mt-6">
+            <section className="rounded-[24px] border border-white/10 bg-navy-800 p-6 sm:p-8">
+              <h2 className="font-display text-xl sm:text-2xl mb-3">تفاصيل الخدمة</h2>
+              <p className="text-white/75 text-sm sm:text-base leading-[1.9]" dir="auto">{product.description}</p>
+              <p className="mt-4 text-xs text-white/50 inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                الخدمة من مزوّدها الأصلي، وبيانتها وشروطها بتتغير من عندها.
+              </p>
+            </section>
+          </Reveal>
+        )}
 
         {/* ===== الأسئلة الشائعة ===== */}
         <section className="mt-16 lg:mt-20 grid lg:grid-cols-[300px_1fr] gap-6 lg:gap-12 items-start">
@@ -529,7 +840,7 @@ const ProductPage: React.FC<{
               tabIndex={showBar ? undefined : -1}
               className="shrink-0 inline-flex items-center h-11 px-6 rounded-xl bg-mint text-navy font-semibold"
             >
-              اختار الباقة
+              {hasDurations ? 'اختار الباقة' : 'اختار النسخة'}
             </a>
           </div>
         </div>
