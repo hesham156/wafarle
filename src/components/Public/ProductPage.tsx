@@ -320,7 +320,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** الأعمدة اللي الصفحة بتستخدمها فعلاً — نفس استعلام الشجرة القديم بس لمنتج واحد */
 const PRODUCT_SELECT =
-  'id, name, description, category, features, icon, color, is_popular, available_slots, slug, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended, is_active, features)';
+  'id, name, description, category, features, icon, color, is_popular, available_slots, slug, activation_fields, pricing_tiers(id, name, price, original_price, discount_percentage, duration_months, is_recommended, is_active, features)';
 
 const ProductPage: React.FC<{
   slug: string;
