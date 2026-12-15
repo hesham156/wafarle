@@ -77,6 +77,12 @@ const PaymentSettings: React.FC = () => {
       )}
 
       <section className="bg-navy-800 rounded-xl border border-white/20 p-6 space-y-5">
+        {form.placeholder && (
+          <div role="alert" className="p-3 rounded-lg text-sm bg-yellow-500/15 text-yellow-200 leading-relaxed">
+            البيانات دي تجريبية (اسم البنك أو رقم الحساب/الأيبان وهمي)، فخيار التحويل البنكي <strong>مش ظاهر للعملاء</strong>
+            لحد ما تحط بياناتك الحقيقية.
+          </div>
+        )}
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Landmark className="w-6 h-6 text-mint" />

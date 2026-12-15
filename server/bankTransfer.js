@@ -40,7 +40,34 @@ async function loadSettings() {
   const v = r?.value || {};
   const out = { enabled: v.enabled === true };
   for (const f of FIELDS) out[f] = typeof v[f] === 'string' ? v[f] : '';
+  out.placeholder = looksLikePlaceholder(out);
   return out;
+}
+
+/**
+ * هل بيانات التحويل دي تجريبية؟
+ *
+ * الحساب اللي على الموقع كان «مصرف تجريبي / SA0000000000000000000001 / 0000000001»
+ * وخيار التحويل مفعّل — أي عميل يحوّل فلوس لحساب وهمي مش هتوصل لحد، والفلوس
+ * بتضيع (أو تروح لحساب حد تاني لو الأيبان طلع صحيح بالصدفة).
+ *
+ * البيانات التجريبية مابتظهرش للعميل خالص لحد ما المدير يحط بيانات حقيقية؛
+ * والمدير بيشوف تحذير في إعدادات الدفع. التحقق شكلي ومحافظ: أي اسم بنك فيه
+ * «تجريبي/test» أو أي أيبان/حساب كله أصفار (وآخره رقم واحد) يعتبر تجريبي.
+ */
+export function looksLikePlaceholder(v = {}) {
+  const bank = String(v.bank_name || '').trim();
+  const holder = String(v.account_holder || '').trim();
+  const iban = String(v.iban || '').replace(/[\s-]/g, '').toUpperCase();
+  const acc = String(v.account_number || '').replace(/[\s-]/g, '');
+  if (/تجريبي|تجريبى|test|example|sample|demo|placeholder/i.test(bank)) return true;
+  // SA0000000000000000000001 أو 0000000001: أصفار لحد آخر رقم
+  const zeros = /^0*[01]?$/;
+  if (iban && zeros.test(iban.replace(/^SA/, ''))) return true;
+  if (acc && zeros.test(acc)) return true;
+  if (!iban && !acc) return true;   // مفيش حساب أصلاً
+  if (!holder) return true;         // مفيش اسم صاحب الحساب
+  return false;
 }
 
 function validReceipt(r) {
@@ -57,8 +84,9 @@ export function registerBankTransferRoutes(app) {
 
   app.get('/api/payments/bank-transfer/info', requireUser, wrap(async (_req, res) => {
     const s = await loadSettings();
-    if (!s.enabled) return res.json({ enabled: false });
-    const { enabled, ...details } = s;
+    // بيانات تجريبية = الخيار مقفول للعملاء (بس المدير بيقدر يفعّله بعد ما يحط بياناته)
+    if (!s.enabled || s.placeholder) return res.json({ enabled: false });
+    const { enabled, placeholder, ...details } = s;
     res.json({ enabled: true, details });
   }));
 
@@ -80,7 +108,7 @@ export function registerBankTransferRoutes(app) {
   app.post('/api/payments/bank-transfer', requireUser, receiptJson, wrap(async (req, res) => {
     if (req.ctx.role !== 'customer') throw new HttpError(401, 'يجب تسجيل الدخول كعميل لإتمام الشراء');
     const s = await loadSettings();
-    if (!s.enabled) throw new HttpError(403, 'التحويل البنكي غير متاح حالياً');
+    if (!s.enabled || s.placeholder) throw new HttpError(403, 'التحويل البنكي غير متاح حالياً');
     const receipt = validReceipt(req.body?.receipt);
     const customerId = await currentCustomerId(pool, req.ctx);
     if (!customerId) throw new HttpError(400, 'أكمل بيانات العميل أولاً');
