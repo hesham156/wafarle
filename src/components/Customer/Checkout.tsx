@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { trackFunnel } from '../../lib/funnel';
 import { 
   CreditCard, 
   ShoppingCart, 
@@ -48,6 +49,11 @@ interface CheckoutProps {
 
 const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   // قمع البيع في Clarity: مين وصل لهذه الخطوة
+  // قياس أول-طرف: بداية الدفع
+  useEffect(() => {
+    trackFunnel('checkout_start');
+  }, []);
+
   useEffect(() => {
     trackEvent('begin_checkout');
   }, []);
@@ -792,6 +798,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   height: 45
                 }}
                 createOrder={async () => {
+                  trackFunnel('payment_attempt');
                   // الخادم يحسب المبلغ من أسعار قاعدة البيانات وينشئ الطلب
                   setError(null);
                   setNeedsCustomerAccount(false);
