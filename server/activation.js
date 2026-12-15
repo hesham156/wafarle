@@ -16,6 +16,7 @@
  *     ممكن يكون حصل بالفعل.
  */
 import { pool } from './db.js';
+import { notifySubscriptionActivated } from './hayyak.js';
 import { assertSlotsAvailable, HttpError, wrap } from './payments.js';
 
 /** اشتراك قائم (نشط أو معلّق) لنفس العميل على نفس المنتج */
@@ -166,6 +167,8 @@ export async function activateSubscription(db, body) {
     }
 
     await client.query('COMMIT');
+    // حياك (اختياري): الاشتراك اتفعّل. مش بنستناه ومش بيأثر على التفعيل لو حياك واقع.
+    notifySubscriptionActivated({ subscriptionId: sub.id, customerId }).catch(() => {});
     return {
       subscription_id: sub.id,
       invoice_id: invoiceId,
