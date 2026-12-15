@@ -27,6 +27,7 @@ import { registerAlertRoutes } from './alerts.js';
 import { registerBulkRoutes } from './bulk.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { registerRatesRoutes } from './rates.js';
+import { registerQuickRoutes } from './quick.js';
 import { precompressed } from './precompressed.js';
 import { ensureProductSlugs } from './slug.js';
 import { applySchema, describeDatabaseUrl } from './db/migrate.js';
@@ -178,6 +179,8 @@ registerSeoRoutes(app);
 registerHayyakRoutes(app, requireAdmin);
 // قياس القمع من أول-طرف (زيارات → سلة → دفع)
 registerAnalyticsRoutes(app, requireAdmin);
+// إجراءات سريعة: طابور تسليم التفعيل + بيانات العميل اللي محتاجها التجديد
+registerQuickRoutes(app);
 
 // نقطة الاستعلامات العامة المستخدمة من src/lib/supabase.ts
 // حد طلبات: بدونها يستطيع عميل واحد إغراق الخادم بقراءات متتابعة (كل قراءة قد تلمس جداول كبيرة)

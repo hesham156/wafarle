@@ -45,6 +45,7 @@ import Subscriptions from './components/Subscriptions';
 import Invoices from './components/Invoices';
 import Payments from './components/Payments';
 import Today from './components/Today';
+import QuickActions from './components/QuickActions';
 import Funnel from './components/Funnel';
 import AdminAlerts from './components/AdminAlerts';
 import PurchasesSales from './components/PurchasesSales';
@@ -300,6 +301,8 @@ const AppContent: React.FC = () => {
     switch (currentPage) {
       case 'today':
         return <Today />;
+      case 'quick':
+        return <QuickActions />;
       case 'funnel':
         return <Funnel />;
       case 'alerts':

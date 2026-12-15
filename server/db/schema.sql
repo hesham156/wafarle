@@ -366,6 +366,14 @@ ALTER TABLE payment_orders DROP CONSTRAINT IF EXISTS payment_orders_status_check
 ALTER TABLE payment_orders ADD CONSTRAINT payment_orders_status_check
   CHECK (status IN ('created', 'paid', 'failed', 'review', 'pending_review', 'rejected'));
 
+-- تسليم بيانات التفعيل: وقت ما المدير سلّم للعميل آيدي اللاعب/المنطقة/بريد الحساب.
+-- فاضي = الطلب لسه محتاج تسليم. بيتسجّل من شاشة «إجراءات سريعة» ومالوش أي أثر
+-- على الاشتراك ولا على الفلوس (مجرد وسم عشان ما يتسلّمش مرتين).
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS activation_delivered_at timestamptz;
+CREATE INDEX IF NOT EXISTS idx_payment_orders_activation_pending
+  ON payment_orders (paid_at DESC)
+  WHERE status = 'paid' AND activation_delivered_at IS NULL;
+
 -- ============ استرداد كلمة المرور ============
 -- (إبطال الجلسات بعد الاسترداد يتم عبر auth_users.token_version)
 
