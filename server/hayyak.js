@@ -291,6 +291,119 @@ export async function notifySubscriptionActivated({ subscriptionId, customerId }
   }
 }
 
+// ── السلة المتروكة ────────────────────────────────────────────────────────────
+//
+// السلة في وفرلي بتتحفظ في المتصفح، فمفيش «سلة» على السيرفر نربطها بعميل. اللي
+// على السيرفر فعلاً هو payment_order: الطلب اللي وصل لصفحة الدفع واتعمل له طلب
+// PayPal. لو فضل «created» (مش مدفوع ومش فاشل) بعد المهلة دي، يبقى ده بالظبط
+// عميل وصل للدفع ووقف — وده أقرب حاجة للسلة المتروكة عندنا.
+//
+// المهلة 60 دقيقة: مسار PayPal العادي (تسجيل الدخول + الموافقة + التأكيد) بيخلص
+// في أقل من 10 دقايق، فساعة كاملة معناها إن محدش «في نص الدفع». وأي طلب اتدفع
+// بعد كده خلاص خرج من الشرط (status <> 'created') فمش هيتعامل كسلة متروكة.
+//
+// ملاحظة: طلبات التحويل البنكي «بانتظار المراجعة» مش سلة متروكة — العميل حوّل
+// وإحنا بنراجع، والحدث ده مش هيتبعت ليهم.
+const CART_WINDOW_MINUTES = Math.max(15, Number(process.env.HAYYAK_CART_WINDOW_MINUTES || 60));
+const CART_SWEEP_MINUTES = Math.max(5, Number(process.env.HAYYAK_CART_SWEEP_MINUTES || 10));
+
+/** سلة متروكة بشكل حياك من صف الطلب */
+export function buildAbandonedCart(row, base = siteBase()) {
+  const items = Array.isArray(row.items) ? row.items : [];
+  const count = items.reduce((sum, it) => sum + (Number(it.quantity) || 1), 0);
+  const slug = row.first_slug || null;
+  return {
+    id: String(row.id),
+    customer_name: String(row.customer_name || '').trim() || 'عزيزي العميل',
+    customer_phone: String(row.customer_phone || '').trim(),
+    total: Number(row.amount_sar),
+    currency: 'SAR',
+    items_count: count,
+    // نفس رابط المنتج اللي العميل كان بيدفع منه (وفرلي بيحسب السلة في المتصفح)
+    checkout_url: slug ? `${base}/p/${slug}` : `${base}/services`,
+  };
+}
+
+/**
+ * فحص دوري: يبعت cart.abandoned لكل طلب مدفوعش بعد المهلة، مرة واحدة بس.
+ *
+ * الحجز (claim) قبل الإرسال: UPDATE ... WHERE status = 'created' AND
+ * hayyak_cart_notified_at IS NULL RETURNING. يعني لو الطلب اتدفع في نفس اللحظة،
+ * السطر مايتحجزش ومفيش حدث بيتبعت — ومفيش إرسال مكرر لو الفحص اشتغل مرتين أو من
+ * نسختين من الخادم.
+ *
+ * لو الربط مش مفعّل: بيرجع من غير أي حجز ولا إرسال (مفيش صف بيتعلّم إنه اتبعت).
+ */
+export async function sweepAbandonedCarts({ windowMinutes = CART_WINDOW_MINUTES, dryRun = false } = {}) {
+  if (!hayyakConfigured()) return skip('cart.abandoned');
+
+  const { rows } = await pool.query(
+    `SELECT po.id, po.amount_sar, po.items, po.created_at,
+            c.name AS customer_name, c.phone AS customer_phone,
+            (SELECT p.slug
+               FROM pricing_tiers t JOIN products p ON p.id = t.product_id
+              WHERE t.id = NULLIF(po.items->0->>'pricing_tier_id', '')::uuid
+              LIMIT 1) AS first_slug
+       FROM payment_orders po
+       LEFT JOIN customers c ON c.id = po.customer_id
+      WHERE po.status = 'created'
+        AND po.hayyak_cart_notified_at IS NULL
+        AND po.created_at < now() - ($1::int || ' minutes')::interval
+        AND COALESCE(c.phone, '') <> ''
+      ORDER BY po.created_at
+      LIMIT 50`,
+    [windowMinutes],
+  );
+  if (!rows.length) return { ok: true, sent: 0, candidates: 0 };
+  if (dryRun) return { ok: true, dryRun: true, sent: 0, candidates: rows.length, orders: rows.map((r) => r.id) };
+
+  // الحجز الذري: بس الطلبات اللي لسه «created» ولسه ماتبعتش
+  const ids = rows.map((r) => r.id);
+  const claimed = await pool.query(
+    `UPDATE payment_orders
+        SET hayyak_cart_notified_at = now()
+      WHERE id = ANY($1::uuid[])
+        AND status = 'created'
+        AND hayyak_cart_notified_at IS NULL
+      RETURNING id`,
+    [ids],
+  );
+  const claimedIds = new Set(claimed.rows.map((r) => r.id));
+  let sent = 0;
+  for (const row of rows) {
+    if (!claimedIds.has(row.id)) continue; // اتدفع في اللحظة دي، أو حجزته نسخة تانية
+    const result = await sendEvent('cart.abandoned', buildAbandonedCart(row));
+    if (result.ok) sent += 1;
+    else console.error(`hayyak: cart.abandoned فشل للطلب ${row.id} — ${JSON.stringify(result).slice(0, 200)}`);
+  }
+  return { ok: true, sent, candidates: rows.length };
+}
+
+/** الفحص الدوري جوه نفس عملية الخادم (نفس نمط expiry.js) */
+export function startAbandonedCartSweep() {
+  if (String(process.env.HAYYAK_CART_SWEEP || 'on').toLowerCase() === 'off') {
+    console.log('⏸️ تذكير السلات المتروكة (حياك) موقوف (HAYYAK_CART_SWEEP=off)');
+    return null;
+  }
+  if (!hayyakConfigured()) {
+    skip('cart sweep');
+    return null;
+  }
+  const run = async () => {
+    try {
+      const r = await sweepAbandonedCarts();
+      if (r.sent) console.log(`hayyak: ${r.sent} سلة متروكة اتبعتت لحياك`);
+    } catch (e) {
+      console.error('hayyak: فحص السلات المتروكة فشل —', e.message);
+    }
+  };
+  run();
+  const timer = setInterval(run, CART_SWEEP_MINUTES * 60 * 1000);
+  timer.unref?.();
+  console.log(`⏱️ فحص السلات المتروكة (حياك) شغال كل ${CART_SWEEP_MINUTES} دقيقة، المهلة ${CART_WINDOW_MINUTES} دقيقة`);
+  return timer;
+}
+
 /** مسار إداري لرفع الكتالوج يدوياً بعد أي تعديل في المنتجات/الأسعار */
 export function registerHayyakRoutes(app, requireAdmin) {
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
