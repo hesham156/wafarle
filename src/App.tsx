@@ -13,6 +13,7 @@ import PayPalBoundary from './components/PayPalBoundary';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
 import GuestStorefront from './components/Public/GuestStorefront';
+import HayyakWidget from './components/Public/HayyakWidget';
 import PrivacyPage from './components/Public/legal/PrivacyPage';
 import TermsPage from './components/Public/legal/TermsPage';
 import RefundPage from './components/Public/legal/RefundPage';
@@ -192,26 +193,35 @@ const AppContent: React.FC = () => {
   // كل صفحة تدخل بحركة قصيرة (src/motion/PageTransition) — لا انتظار قبل عرضها
   const pageKey = `${isAdmin ? 'admin' : userType}:${currentPage}`;
   const page = (node: React.ReactNode) => <PageTransition pageKey={pageKey}>{node}</PageTransition>;
+  // حياك: فقاعة المحادثة على الصفحات العامة بس (الرئيسية/المتجر/المنتج/السلة/
+  // صفحات المعلومات) — مش على لوحة الإدارة ولا بوابة العميل ولا صفحات الدخول.
+  const publicPage = (node: React.ReactNode) =>
+    page(
+      <>
+        {node}
+        <HayyakWidget />
+      </>,
+    );
 
   // السلة عامة: الزائر يضيف ويعدّل بدون تسجيل، والحساب مطلوب عند الدفع فقط
-  if (currentPage === 'cart') return page(<CartPage />);
+  if (currentPage === 'cart') return publicPage(<CartPage />);
 
   // صفحات المعلومات العامة (خصوصية/شروط/استرداد/تواصل): متاحة للكل بدون تسجيل
   if (LEGAL_PAGES.has(currentPage)) {
-    if (currentPage === 'privacy') return page(<PrivacyPage />);
-    if (currentPage === 'terms') return page(<TermsPage />);
-    if (currentPage === 'refund') return page(<RefundPage />);
-    return page(<ContactPage />);
+    if (currentPage === 'privacy') return publicPage(<PrivacyPage />);
+    if (currentPage === 'terms') return publicPage(<TermsPage />);
+    if (currentPage === 'refund') return publicPage(<RefundPage />);
+    return publicPage(<ContactPage />);
   }
 
   if (!user) {
     if (currentPage === 'forgot-password') return page(<ForgotPasswordPage admin={isAdmin} />);
     if (isAdmin) return page(<AuthPage />);
     // زائر: الرئيسية والمتجر وروابط المنتجات متاحة بدون تسجيل
-    if (currentPage === 'dashboard') return page(<LandingPage />);
+    if (currentPage === 'dashboard') return publicPage(<LandingPage />);
     // الزائر يتصفّح المتجر كاملاً ويضيف للسلة؛ الحساب مطلوب عند الدفع فقط
-    if (currentPage === 'services' || currentPage === 'store') return page(<GuestStorefront onPageChange={handlePageChange} />);
-    if (currentPage.startsWith('p/')) return page(<ProductPage slug={currentPage.slice(2)} />);
+    if (currentPage === 'services' || currentPage === 'store') return publicPage(<GuestStorefront onPageChange={handlePageChange} />);
+    if (currentPage.startsWith('p/')) return publicPage(<ProductPage slug={currentPage.slice(2)} />);
     if (currentPage === 'signup') return page(<CustomerAuthPage initialMode="signup" />);
     // صفحات تحتاج حساباً → الدخول، وأي رابط آخر → «غير موجودة»
     if (currentPage === 'login' || CUSTOMER_PAGES.has(currentPage)) return page(<CustomerAuthPage initialMode="login" />);
