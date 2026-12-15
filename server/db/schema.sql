@@ -346,6 +346,15 @@ ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS method text NOT NULL DEFAULT
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS receipt_name text;
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS receipt_mime text;
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS receipt_data text; -- base64 (حد 1MB)
+
+-- أثر محاولات تأكيد الدفع (capture): طلب بيقف على 'created' بعد ما العميل يرجع من PayPal
+-- كان مستحيل يتشخّص — ما فيش أثر إن حد حاول يخصم ولا PayPal رد بإيه. الحقول دي
+-- بتتكتب على اتصال منفصل عن معاملة الدفع، فبتفضل موجودة حتى لو المعاملة اتراجعت.
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS capture_attempts integer NOT NULL DEFAULT 0;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS last_capture_at timestamptz;
+-- captured | pending | mismatch | error | invoice_paid | not_found
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS last_capture_status text;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS last_capture_error text;
 ALTER TABLE payment_orders DROP CONSTRAINT IF EXISTS payment_orders_status_check;
 ALTER TABLE payment_orders ADD CONSTRAINT payment_orders_status_check
   CHECK (status IN ('created', 'paid', 'failed', 'review', 'pending_review', 'rejected'));
