@@ -20,13 +20,14 @@ import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, pa
 import { notifyOrderPaid } from './hayyak.js';
 import { normalizeActivationFields, validateFulfilment, fulfilmentSummary } from './orderFields.js';
 import { saveFulfilmentMemory, loadFulfilmentMemory } from './fulfilmentMemory.js';
+import { HttpError } from './httpError.js';
+import { resolveCoupon, consumeCoupon } from './coupons.js';
+
+// باقي الملفات بتستورد HttpError من هنا — نعيد تصديره من مكانه الجديد
+export { HttpError };
 
 const MAX_LINES = 50;
 const MAX_QTY = 20;
-
-export class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
-}
 
 /** يجب تسجيل الدخول لإنشاء طلب دفع أو رابط دفع (كانا مفتوحين للجميع) */
 export function requireUser(req, res, next) {
@@ -140,17 +141,29 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
     const checked = validateFulfilment(lines, body.fulfilment);
     if (checked.error) throw new HttpError(400, checked.error);
     fulfilment = checked.fulfilment;
+    // نفس فحص الكوبون اللي اتعمل في التسعير، بيتكرر هنا قبل إنشاء الطلب
+    const coupon = await resolveCoupon(pool, body?.coupon, totalSar);
     description = `طلب اشتراكات - ${lines.reduce((s, l) => s + l.quantity, 0)} منتج`;
-    row = { kind: 'cart', customer_id: customerId, invoice_id: null, items: lines, totalSar, totalUsd };
+    row = {
+      kind: 'cart',
+      customer_id: customerId,
+      invoice_id: null,
+      items: lines,
+      totalSar: coupon ? coupon.total_sar : totalSar,
+      totalUsd: coupon ? toUsd(coupon.total_sar) : totalUsd,
+      couponCode: coupon?.code || null,
+      discountSar: coupon?.discount_sar || 0,
+    };
   } else {
     throw new HttpError(400, 'نوع الطلب غير معروف');
   }
 
   const { rows: [po] } = await pool.query(
-    `INSERT INTO payment_orders (kind, customer_id, invoice_id, items, amount_sar, amount_usd, created_by, fulfilment)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    `INSERT INTO payment_orders (kind, customer_id, invoice_id, items, amount_sar, amount_usd, created_by, fulfilment,
+                                 coupon_code, discount_sar)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
     [row.kind, row.customer_id, row.invoice_id, JSON.stringify(row.items), row.totalSar, row.totalUsd, ctx.userId,
-      JSON.stringify(fulfilment)]);
+      JSON.stringify(fulfilment), row.couponCode || null, row.discountSar || 0]);
 
   try {
     const order = await createOrder({
@@ -200,11 +213,18 @@ export async function fulfillCart(client, po, note) {
   await assertSlotsAvailable(client, po.items);
   // بيانات التفعيل تروح مع الفاتورة كمان، عشان تبقى مع الطلب في صفحة الفواتير
   const fulfilNote = fulfilmentSummary(po.fulfilment);
-  const invoiceNote = [note, fulfilNote].filter(Boolean).join('\n');
+  // الخصم بيتسجل في الفاتورة كمان، عشان يبان في السجل إن العميل دفع أقل بكود
+  const couponNote = po.coupon_code
+    ? `كود خصم ${po.coupon_code}: -${Number(po.discount_sar || 0).toFixed(2)} ر.س`
+    : '';
+  const invoiceNote = [note, fulfilNote, couponNote].filter(Boolean).join('\n');
   const { rows: [inv] } = await client.query(
     `INSERT INTO invoices (customer_id, amount, total_amount, status, issue_date, due_date, paid_date, notes)
      VALUES ($1, $2, $2, 'paid', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE, $3) RETURNING id`,
     [po.customer_id, po.amount_sar, invoiceNote]);
+  // الكود بيتحسب استخدامه هنا — بعد ما الفلوس اتقبضت بالفعل، مش وقت فتح الشيك آوت،
+  // عشان سلة متروكة ما تستهلكش من عدد مرات الكود.
+  if (po.coupon_code) await consumeCoupon(client, po.coupon_code);
   let firstSub = null;
   for (const line of po.items) {
     for (let i = 0; i < line.quantity; i++) {
@@ -424,7 +444,18 @@ export function registerPaymentRoutes(app) {
 
   app.post('/api/payments/quote', wrap(async (req, res) => {
     const { lines, totalSar, totalUsd } = await priceCart(pool, req.body?.items);
-    res.json({ items: lines, total_sar: totalSar, total_usd: totalUsd });
+    // كود الخصم بيتحسب على السيرفر من الإجمالي الحقيقي — المتصفح بيبعت الكود بس
+    const coupon = await resolveCoupon(pool, req.body?.coupon, totalSar);
+    if (!coupon) {
+      return res.json({ items: lines, total_sar: totalSar, total_usd: totalUsd, discount_sar: 0, coupon: null });
+    }
+    res.json({
+      items: lines,
+      total_sar: coupon.total_sar,
+      total_usd: toUsd(coupon.total_sar),
+      discount_sar: coupon.discount_sar,
+      coupon: { code: coupon.code, percent_off: coupon.percent_off, amount_off: coupon.amount_off },
+    });
   }));
 
   app.post('/api/payments/orders', requireUser, wrap(async (req, res) => {

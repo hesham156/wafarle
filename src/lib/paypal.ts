@@ -37,17 +37,30 @@ export interface CaptureResult {
   message?: string;
 }
 
+export interface CouponResult {
+  code: string;
+  percent_off: number | null;
+  amount_off: number | null;
+}
+
 /** تسعير السلة من قاعدة البيانات (الأسعار المخزنة في المتصفح للعرض فقط) */
-export const quoteCart = (items: CartLine[]) =>
-  apiRequest<{ items: QuotedLine[]; total_sar: number; total_usd: number }>('/payments/quote', { items });
+export const quoteCart = (items: CartLine[], coupon?: string) =>
+  apiRequest<{
+    items: QuotedLine[];
+    total_sar: number;
+    total_usd: number;
+    /** الخصم اللي طبّقه الخادم على الإجمالي */
+    discount_sar: number;
+    coupon: CouponResult | null;
+  }>('/payments/quote', { items, coupon });
 
 /** بيانات التفعيل المحفوظة من طلبات سابقة (لكل منتج) — بتُستخدم لملء خانات الشيك آوت */
 export const getFulfilmentMemory = () =>
   apiRequest<{ products: Record<string, Record<string, string>> }>('/payments/fulfilment-memory');
 
 /** إنشاء طلب PayPal لسلة المشتريات — يُرجع orderID لأزرار PayPal */
-export const createCheckoutOrder = async (items: CartLine[], fulfilment: FulfilmentLine[] = []) =>
-  (await apiRequest<{ orderID: string }>('/payments/orders', { kind: 'cart', items, fulfilment })).orderID;
+export const createCheckoutOrder = async (items: CartLine[], fulfilment: FulfilmentLine[] = [], coupon?: string) =>
+  (await apiRequest<{ orderID: string }>('/payments/orders', { kind: 'cart', items, fulfilment, coupon })).orderID;
 
 /** إنشاء طلب PayPal لفاتورة موجودة */
 export const createInvoiceOrder = async (invoiceId: string) =>
