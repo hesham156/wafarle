@@ -55,6 +55,90 @@ export function registerAnalyticsRoutes(app, requireAdmin) {
     return res.status(204).end();
   }));
 
+  /**
+   * شاشة الأرقام: مبيعات + حالة الطلبات + تحويل القمع + الأكثر مبيعًا
+   * + الأكثر مشاهدة اللي ما بيعش. كل حاجة من جداولنا.
+   */
+  app.get('/api/admin/analytics/overview', requireAdmin, wrap(async (req, res) => {
+    const days = Math.min(90, Math.max(1, Number(req.query?.days) || 30));
+    const win = [days];
+
+    const { rows: [sales] } = await pool.query(
+      `SELECT
+         COALESCE(SUM(amount_sar) FILTER (WHERE paid_at::date = CURRENT_DATE), 0)::numeric AS today_sar,
+         COUNT(*) FILTER (WHERE paid_at::date = CURRENT_DATE)::int AS today_count,
+         COALESCE(SUM(amount_sar) FILTER (WHERE paid_at >= date_trunc('month', now())), 0)::numeric AS month_sar,
+         COUNT(*) FILTER (WHERE paid_at >= date_trunc('month', now()))::int AS month_count
+       FROM payment_orders WHERE status = 'paid'`,
+    );
+
+    const { rows: byStatus } = await pool.query(
+      `SELECT status, COUNT(*)::int AS n, COALESCE(SUM(amount_sar), 0)::numeric AS sar
+         FROM payment_orders
+        WHERE created_at >= now() - ($1::int || ' days')::interval
+        GROUP BY 1`,
+      win,
+    );
+
+    const { rows: topSellers } = await pool.query(
+      `SELECT it->>'product_name' AS product,
+              COUNT(*)::int AS orders,
+              COALESCE(SUM((it->>'unit_price')::numeric * COALESCE(NULLIF(it->>'quantity', '')::int, 1)), 0)::numeric AS sar
+         FROM payment_orders po, jsonb_array_elements(po.items) it
+        WHERE po.status = 'paid'
+          AND po.paid_at >= now() - ($1::int || ' days')::interval
+        GROUP BY 1
+        ORDER BY sar DESC
+        LIMIT 10`,
+      win,
+    );
+
+    // الأكثر مشاهدة اللي ما اتباعش في نفس الفترة
+    const { rows: viewedNotSold } = await pool.query(
+      `WITH v AS (
+         SELECT product_id, COUNT(*)::int AS views, COUNT(DISTINCT NULLIF(session_id, ''))::int AS sessions
+           FROM analytics_events
+          WHERE kind = 'product_view' AND product_id IS NOT NULL
+            AND ts >= now() - ($1::int || ' days')::interval
+          GROUP BY 1
+       ), sold AS (
+         SELECT DISTINCT t.product_id AS id
+           FROM payment_orders po, jsonb_array_elements(po.items) it
+           JOIN pricing_tiers t ON t.id = NULLIF(it->>'pricing_tier_id', '')::uuid
+          WHERE po.status = 'paid'
+            AND po.paid_at >= now() - ($1::int || ' days')::interval
+       )
+       SELECT p.id AS product_id, p.name, v.views, v.sessions
+         FROM v JOIN products p ON p.id = v.product_id
+        WHERE NOT EXISTS (SELECT 1 FROM sold s WHERE s.id = v.product_id)
+        ORDER BY v.views DESC
+        LIMIT 10`,
+      win,
+    );
+
+    const { rows: funnel } = await pool.query(
+      `SELECT kind, COUNT(*)::int AS n, COUNT(DISTINCT NULLIF(session_id, ''))::int AS sessions
+         FROM analytics_events
+        WHERE ts >= now() - ($1::int || ' days')::interval
+        GROUP BY 1`,
+      win,
+    );
+
+    res.json({
+      days,
+      sales: {
+        today_sar: Number(sales?.today_sar || 0),
+        today_count: sales?.today_count || 0,
+        month_sar: Number(sales?.month_sar || 0),
+        month_count: sales?.month_count || 0,
+      },
+      orders: byStatus.map((r) => ({ status: r.status, n: r.n, sar: Number(r.sar) })),
+      top_sellers: topSellers.map((r) => ({ product: r.product || '—', orders: r.orders, sar: Number(r.sar) })),
+      viewed_not_sold: viewedNotSold,
+      funnel,
+    });
+  }));
+
   app.get('/api/admin/analytics/funnel', requireAdmin, wrap(async (req, res) => {
     const days = Math.min(90, Math.max(1, Number(req.query?.days) || 7));
     const { rows: byDay } = await pool.query(
