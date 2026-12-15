@@ -62,7 +62,7 @@ const menuSections: { title?: string; items: MenuItem[] }[] = [
   {
     title: 'التقارير',
     items: [
-      { id: 'funnel', label: 'قمع البيع', icon: Filter },
+      { id: 'funnel', label: 'الأرقام', icon: Filter },
       { id: 'profit-loss', label: 'المكاسب والخسائر', icon: TrendingUp },
       { id: 'daily-sales-costs', label: 'المبيعات اليومية', icon: CalendarDays },
     ],
