@@ -355,6 +355,9 @@ ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS capture_attempts integer NOT
 -- حياك (7ayak): وقت ما اتبعت حدث «سلة متروكة» للطلب ده. العمود ده هو اللي يضمن
 -- إن السلة تتبعت مرة واحدة بس، وإن الطلب اللي اتدفع بعد كده مايتبعتش خالص.
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS hayyak_cart_notified_at timestamptz;
+-- حجز مؤقت قبل الإرسال (lease) عشان نسختين من الخادم مايبعتوش نفس السلة، ومعاه
+-- إعادة محاولة لو الإرسال نفسه فشل: العمود ده بيتصفّر لما الإرسال يفشل.
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS hayyak_cart_claimed_at timestamptz;
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS last_capture_at timestamptz;
 -- captured | pending | mismatch | error | invoice_paid | not_found
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS last_capture_status text;

@@ -306,6 +306,8 @@ export async function notifySubscriptionActivated({ subscriptionId, customerId }
 // وإحنا بنراجع، والحدث ده مش هيتبعت ليهم.
 const CART_WINDOW_MINUTES = Math.max(15, Number(process.env.HAYYAK_CART_WINDOW_MINUTES || 60));
 const CART_SWEEP_MINUTES = Math.max(5, Number(process.env.HAYYAK_CART_SWEEP_MINUTES || 10));
+// مدة الحجز المؤقت: أطول من أقصى وقت إرسال بكتير، وأقصر من إن سلة تضيع لو نسخة وقعت
+const CLAIM_LEASE_MINUTES = Math.max(5, Number(process.env.HAYYAK_CART_CLAIM_MINUTES || 15));
 
 /** سلة متروكة بشكل حياك من صف الطلب */
 export function buildAbandonedCart(row, base = siteBase()) {
@@ -348,33 +350,49 @@ export async function sweepAbandonedCarts({ windowMinutes = CART_WINDOW_MINUTES,
        LEFT JOIN customers c ON c.id = po.customer_id
       WHERE po.status = 'created'
         AND po.hayyak_cart_notified_at IS NULL
+        -- حجز قديم (من نسخة وقعت في نص الإرسال) بياخد مهلة وبعدها يُعاد
+        AND (po.hayyak_cart_claimed_at IS NULL
+             OR po.hayyak_cart_claimed_at < now() - ($2::int || ' minutes')::interval)
         AND po.created_at < now() - ($1::int || ' minutes')::interval
         AND COALESCE(c.phone, '') <> ''
       ORDER BY po.created_at
       LIMIT 50`,
-    [windowMinutes],
+    [windowMinutes, CLAIM_LEASE_MINUTES],
   );
   if (!rows.length) return { ok: true, sent: 0, candidates: 0 };
   if (dryRun) return { ok: true, dryRun: true, sent: 0, candidates: rows.length, orders: rows.map((r) => r.id) };
 
-  // الحجز الذري: بس الطلبات اللي لسه «created» ولسه ماتبعتش
+  // حجز ذري مؤقت (lease): يمنع نسختين من الخادم يبعتوا نفس السلة، لكنه مايعتبرهاش
+  // «اتبعتت» — التسجيل النهائي (notified_at) بيحصل بعد نجاح الإرسال بس.
   const ids = rows.map((r) => r.id);
   const claimed = await pool.query(
     `UPDATE payment_orders
-        SET hayyak_cart_notified_at = now()
+        SET hayyak_cart_claimed_at = now()
       WHERE id = ANY($1::uuid[])
         AND status = 'created'
         AND hayyak_cart_notified_at IS NULL
+        AND (hayyak_cart_claimed_at IS NULL
+             OR hayyak_cart_claimed_at < now() - ($2::int || ' minutes')::interval)
       RETURNING id`,
-    [ids],
+    [ids, CLAIM_LEASE_MINUTES],
   );
   const claimedIds = new Set(claimed.rows.map((r) => r.id));
   let sent = 0;
   for (const row of rows) {
     if (!claimedIds.has(row.id)) continue; // اتدفع في اللحظة دي، أو حجزته نسخة تانية
     const result = await sendEvent('cart.abandoned', buildAbandonedCart(row));
-    if (result.ok) sent += 1;
-    else console.error(`hayyak: cart.abandoned فشل للطلب ${row.id} — ${JSON.stringify(result).slice(0, 200)}`);
+    if (result.ok) {
+      sent += 1;
+      // النجاح بس هو اللي بيتسجل نهائي — بعد كده السلة مش هتتبعت تاني أبداً
+      await pool.query('UPDATE payment_orders SET hayyak_cart_notified_at = now() WHERE id = $1', [row.id])
+        .catch((e) => console.error('hayyak: تعذّر تسجيل إرسال السلة —', e.message));
+    } else {
+      // فشل الإرسال: بنفك الحجز عشان الفحص الجاي يحاول تاني (حياك بيمنع التكرار
+      // بنفس معرّف السلة، فإعادة المحاولة آمنة)
+      await pool.query('UPDATE payment_orders SET hayyak_cart_claimed_at = NULL WHERE id = $1', [row.id])
+        .catch(() => {});
+      console.error(`hayyak: cart.abandoned فشل للطلب ${row.id} — ${JSON.stringify(result).slice(0, 200)}`);
+    }
   }
   return { ok: true, sent, candidates: rows.length };
 }
