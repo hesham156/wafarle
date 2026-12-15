@@ -17,9 +17,9 @@ const CRITICAL_FONTS = [
   /reem-kufi-arabic-400-normal-[\w-]+\.woff2$/,
 ];
 
-// VEXA (ملف المستخدم، TTF) بيتحمّل مسبقاً كمان، لكنه مش شرط: لو الاسم اتغير
+// VEXA (ملف المستخدم، woff2) بيتحمّل مسبقاً كمان، لكنه مش شرط: لو الاسم اتغير
 // في بناء جديد بنكمل بتحذير بدل ما البناء يفشل.
-const OPTIONAL_FONTS = [/VEXA-Regular-[\w-]+\.ttf$/];
+const OPTIONAL_FONTS = [/VEXA-Regular-[\w-]+\.woff2$/];
 
 function preloadCriticalFonts(): Plugin {
   return {

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CurrencyProvider } from './contexts/CurrencyContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -10,7 +9,7 @@ import ForgotPasswordPage from './components/Auth/ForgotPasswordPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import ProductPage from './components/Public/ProductPage';
 import { excludeCurrentUser, trackPage } from './lib/analytics';
-import { paypalClientConfig } from './lib/paypalConfig';
+import PayPalBoundary from './components/PayPalBoundary';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
 import GuestStorefront from './components/Public/GuestStorefront';
@@ -240,11 +239,19 @@ const AppContent: React.FC = () => {
       case 'request-subscription':
         return <SubscriptionRequest onPageChange={handlePageChange} />;
       case 'checkout':
-        return <Checkout onPageChange={handlePageChange} />;
+        return (
+          <PayPalBoundary>
+            <Checkout onPageChange={handlePageChange} />
+          </PayPalBoundary>
+        );
       case 'payment-success':
         return <PaymentSuccess onPageChange={handlePageChange} />;
       case 'invoices':
-        return <CustomerInvoices />;
+        return (
+          <PayPalBoundary>
+            <CustomerInvoices />
+          </PayPalBoundary>
+        );
       case 'profile':
         return <CustomerProfile />;
       // صفحة الدخول/التسجيل بعد تسجيل الدخول (لحظة التحويل) → اللوحة
@@ -325,27 +332,16 @@ const AppContent: React.FC = () => {
 };
 
 function App() {
-  // نفس مفتاح وبيئة الخادم (تُقرأ قبل أول رسم في main.tsx) — انظر src/lib/paypalConfig.ts
-  const paypal = paypalClientConfig();
+  // PayPalScriptProvider كان حوالين التطبيق كله، فكان SDK باي بال (~100KB) ينزل في
+  // كل صفحة — حتى صفحة منتج أو مقال لا فيها دفع. بقى حوالين صفحتَي الدفع فقط.
   return (
     <ErrorBoundary>
-      <PayPalScriptProvider
-        options={{
-          // Client ID عام (ليس سراً)؛ السر في الخادم فقط
-          clientId: paypal.clientId,
-          environment: paypal.environment,
-          currency: "USD",
-          intent: "capture",
-          locale: "ar_EG"
-        }}
-      >
-        <AuthProvider>
-          <CurrencyProvider>
-            <AppContent />
-          </CurrencyProvider>
-        </AuthProvider>
-        <Notifier />
-      </PayPalScriptProvider>
+      <AuthProvider>
+        <CurrencyProvider>
+          <AppContent />
+        </CurrencyProvider>
+      </AuthProvider>
+      <Notifier />
     </ErrorBoundary>
   );
 }
