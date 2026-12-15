@@ -543,6 +543,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_products_slug ON products (lower(slug)) WH
 ALTER TABLE products ADD COLUMN IF NOT EXISTS slug_aliases text[] NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS idx_products_slug_aliases ON products USING gin (slug_aliases);
 
+-- ============ بيانات التفعيل المطلوبة من العميل ============
+-- منتجات الشحن والألعاب محتاجة آيدي اللاعب/المنطقة، والاشتراكات محتاجة البريد اللي
+-- هيتفعّل عليه الحساب. القيم المسموحة في server/orderFields.js (account_email،
+-- player_id، region، phone). فاضي = المنتج ما بيطلبش أي بيانات (زي أكواد الشراء).
+ALTER TABLE products ADD COLUMN IF NOT EXISTS activation_fields text[] NOT NULL DEFAULT '{}';
+-- البيانات اللي العميل كتبها للطلب: [{pricing_tier_id, product_name, tier_name, fields}]
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS fulfilment jsonb NOT NULL DEFAULT '[]'::jsonb;
+
 -- ============ حساب التكلفة والأرباح ============
 -- نوع الشراء:
 --   shared       حساب مشترك بعدد مقاعد ومدة: تكلفة المقعد/الشهر = السعر ÷ المقاعد ÷ الشهور،

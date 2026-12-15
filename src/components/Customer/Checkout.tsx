@@ -20,6 +20,7 @@ import { trackEvent } from '../../lib/analytics';
 import { supabase } from '../../lib/supabase';
 import { cartActions } from '../../hooks/useCart';
 import { getBankInfo, submitBankTransfer, fileToBase64, prepareReceipt, type BankDetails } from '../../lib/bankTransfer';
+import { firstMissingField, toFulfilmentPayload, knownFields } from '../../lib/orderFields';
 import { createCheckoutOrder, capturePayPalOrder, quoteCart, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
 import Ltr from '../ui/Ltr';
 
@@ -63,6 +64,9 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   const [bankDone, setBankDone] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // بيانات التفعيل: الحقول المطلوبة لكل باقة (جاية من الخادم) + اللي العميل كتبه
+  const [fieldsByTier, setFieldsByTier] = useState<Record<string, string[]>>({});
+  const [fulfilment, setFulfilment] = useState<Record<string, Record<string, string>>>({});
   // الحساب اللي داخل بيه مش حساب عميل (حساب إدارة مثلاً) — الدفع مرفوض بـ403 وبنعرضله طريق واضح
   const [needsCustomerAccount, setNeedsCustomerAccount] = useState(false);
   
@@ -93,6 +97,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
       try {
         const quote = await quoteCart(cartData.map(i => ({ pricing_tier_id: i.pricing_tier_id, quantity: i.quantity })));
         const prices = new Map(quote.items.map(q => [q.pricing_tier_id, q]));
+        setFieldsByTier(Object.fromEntries(quote.items.map(q => [q.pricing_tier_id, q.activation_fields || []])));
         const refreshed = cartData.map(item => {
           const q = prices.get(item.pricing_tier_id);
           return q ? { ...item, price: q.unit_price, duration_months: q.duration_months } : item;
@@ -230,6 +235,9 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
   const handleCustomerInfoSubmit = async () => {
     if (!validateCustomerInfo()) return;
+    // بيانات التفعيل تُتحقق قبل الدفع، والخادم بيعيد الفحص في إنشاء الطلب
+    const missing = firstMissingField(cart, fieldsByTier, fulfilment);
+    if (missing) { setStep('review'); setError(missing); return; }
 
     setProcessing(true);
     try {
@@ -336,6 +344,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
   const submitBank = async () => {
     if (!receiptFile) { setError('أرفق صورة إيصال التحويل أولاً'); return; }
+    const missing = firstMissingField(cart, fieldsByTier, fulfilment);
+    if (missing) { setError(missing); return; }
     setProcessing(true);
     setError(null);
     try {
@@ -343,6 +353,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
       await submitBankTransfer(
         cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity })),
         { name: receiptFile.name, mime: receiptFile.type, data },
+        toFulfilmentPayload(fulfilment),
       );
       cartActions.clear();
       setBankDone(true);
@@ -448,8 +459,11 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-white mb-4">منتجاتك المختارة</h3>
             <div className="space-y-4">
-              {cart.map((item, index) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-navy rounded-lg">
+              {cart.map((item, index) => {
+                const fields = knownFields(fieldsByTier[item.pricing_tier_id]);
+                return (
+                <div key={index} className="bg-navy rounded-lg">
+                <div className="flex items-center justify-between p-4">
                   <div>
                     <h4 className="font-medium text-white">{item.product_name}</h4>
                     <p className="text-sm text-white/70">{item.tier_name} - {item.duration_months} شهر</p>
@@ -460,7 +474,35 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                     <p className="text-sm text-white/70">ر.س {item.price} × {item.quantity}</p>
                   </div>
                 </div>
-              ))}
+                {fields.length > 0 && (
+                  <div className="border-t border-white/10 p-4 space-y-3">
+                    <p className="text-sm text-mint">
+                      محتاجين بيانات التفعيل دي عشان ننفّذ الطلب — من غيرها مش هنعرف نوصّلك الخدمة.
+                    </p>
+                    {fields.map(f => (
+                      <label key={f.key} className="block">
+                        <span className="block text-sm text-white/80 mb-1">
+                          {f.label}{f.optional ? ' (اختياري)' : ''}
+                        </span>
+                        <input
+                          type={f.input === 'email' ? 'email' : 'text'}
+                          dir={f.dir}
+                          maxLength={f.max}
+                          value={(fulfilment[item.pricing_tier_id] || {})[f.key] || ''}
+                          onChange={(e) => setFulfilment(prev => ({
+                            ...prev,
+                            [item.pricing_tier_id]: { ...(prev[item.pricing_tier_id] || {}), [f.key]: e.target.value },
+                          }))}
+                          className="w-full px-3 py-2 border border-white/25 rounded-lg bg-navy-800 text-white focus:outline-none focus:ring-2 focus:ring-mint"
+                          placeholder={f.hint}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
+                </div>
+                );
+              })}
             </div>
             
             <div className="bg-navy-700 border border-mint/30 p-4 rounded-lg mt-4">
@@ -522,6 +564,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
             <button
               onClick={() => {
                 setError(null);
+                const missing = firstMissingField(cart, fieldsByTier, fulfilment);
+                if (missing) { setError(missing); return; }
                 setStep(hasSavedDetails ? 'payment' : 'customer');
               }}
               className="flex-1 bg-mint text-navy py-3 px-4 rounded-lg hover:bg-mint-500 transition-colors flex items-center justify-center"
@@ -753,7 +797,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                   setNeedsCustomerAccount(false);
                   try {
                     return await createCheckoutOrder(
-                      cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity }))
+                      cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity })),
+                      toFulfilmentPayload(fulfilment),
                     );
                   } catch (e) {
                     // بدون كده PayPal بيبلع الخطأ ويظهر رسالة إنجليزية عامة

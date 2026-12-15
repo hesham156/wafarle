@@ -11,11 +11,19 @@ export interface CartLine {
   quantity: number;
 }
 
+/** بيانات التفعيل اللي العميل كتبها لباقة معينة */
+export interface FulfilmentLine {
+  pricing_tier_id: string;
+  values: Record<string, string>;
+}
+
 export interface QuotedLine extends CartLine {
   product_name: string;
   tier_name: string;
   duration_months: number;
   unit_price: number;
+  /** مفاتيح بيانات التفعيل المطلوبة للمنتج: account_email / player_id / region / phone */
+  activation_fields?: string[];
 }
 
 export interface CaptureResult {
@@ -32,8 +40,8 @@ export const quoteCart = (items: CartLine[]) =>
   apiRequest<{ items: QuotedLine[]; total_sar: number; total_usd: number }>('/payments/quote', { items });
 
 /** إنشاء طلب PayPal لسلة المشتريات — يُرجع orderID لأزرار PayPal */
-export const createCheckoutOrder = async (items: CartLine[]) =>
-  (await apiRequest<{ orderID: string }>('/payments/orders', { kind: 'cart', items })).orderID;
+export const createCheckoutOrder = async (items: CartLine[], fulfilment: FulfilmentLine[] = []) =>
+  (await apiRequest<{ orderID: string }>('/payments/orders', { kind: 'cart', items, fulfilment })).orderID;
 
 /** إنشاء طلب PayPal لفاتورة موجودة */
 export const createInvoiceOrder = async (invoiceId: string) =>

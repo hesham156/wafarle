@@ -17,6 +17,7 @@ import { ownCustomer } from './policies.js';
 import { pickPurchaseFor } from './accounting.js';
 import { alertPaymentReview, alertGatewayFailure } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
+import { normalizeActivationFields, validateFulfilment, fulfilmentSummary } from './orderFields.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 20;
@@ -63,7 +64,7 @@ export async function priceCart(db, items) {
   }
   const { rows } = await db.query(
     `SELECT pt.id, pt.name, pt.price, pt.duration_months, pt.product_id, pt.is_active,
-            p.name AS product_name, p.available_slots
+            p.name AS product_name, p.available_slots, p.activation_fields
      FROM pricing_tiers pt LEFT JOIN products p ON p.id = pt.product_id WHERE pt.id = ANY($1)`,
     [[...qty.keys()]]);
   if (rows.length !== qty.size) throw new HttpError(400, 'بعض الباقات لم تعد متوفرة');
@@ -89,6 +90,8 @@ export async function priceCart(db, items) {
     duration_months: r.duration_months,
     unit_price: Number(r.price),
     quantity: qty.get(r.id),
+    // بيانات التفعيل المطلوبة للمنتج (فاضي = مفيش) — الشيك آوت بيبني منها الخانات
+    activation_fields: normalizeActivationFields(r.activation_fields),
   }));
   const totalSar = round2(lines.reduce((s, l) => s + l.unit_price * l.quantity, 0));
   if (totalSar <= 0) throw new HttpError(400, 'إجمالي الطلب يجب أن يكون أكبر من صفر');
@@ -114,6 +117,7 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
   if (!paypalConfigured()) throw new HttpError(503, 'الدفع غير متاح حالياً: إعدادات PayPal غير مكتملة');
   let row;
   let description;
+  let fulfilment = [];
   if (body?.kind === 'invoice') {
     const { inv, totalSar, totalUsd } = await invoiceForPayment(pool, ctx, body.invoice_id);
     description = `فاتورة #${inv.id.slice(-8)}`;
@@ -128,6 +132,10 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
     const customerId = await currentCustomerId(pool, ctx);
     if (!customerId) throw new HttpError(400, 'أكمل بيانات العميل أولاً');
     const { lines, totalSar, totalUsd } = await priceCart(pool, body.items);
+    // بيانات التفعيل تُتحقق هنا قبل أي دفع: لو ناقصة ما بنفتحش طلب أصلاً
+    const checked = validateFulfilment(lines, body.fulfilment);
+    if (checked.error) throw new HttpError(400, checked.error);
+    fulfilment = checked.fulfilment;
     description = `طلب اشتراكات - ${lines.reduce((s, l) => s + l.quantity, 0)} منتج`;
     row = { kind: 'cart', customer_id: customerId, invoice_id: null, items: lines, totalSar, totalUsd };
   } else {
@@ -135,9 +143,10 @@ async function openOrder(ctx, body, { returnUrl } = {}) {
   }
 
   const { rows: [po] } = await pool.query(
-    `INSERT INTO payment_orders (kind, customer_id, invoice_id, items, amount_sar, amount_usd, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-    [row.kind, row.customer_id, row.invoice_id, JSON.stringify(row.items), row.totalSar, row.totalUsd, ctx.userId]);
+    `INSERT INTO payment_orders (kind, customer_id, invoice_id, items, amount_sar, amount_usd, created_by, fulfilment)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [row.kind, row.customer_id, row.invoice_id, JSON.stringify(row.items), row.totalSar, row.totalUsd, ctx.userId,
+      JSON.stringify(fulfilment)]);
 
   try {
     const order = await createOrder({
@@ -185,10 +194,13 @@ export async function assertSlotsAvailable(client, items) {
 export async function fulfillCart(client, po, note) {
   // المقاعد تُفحص مرة أخرى هنا، داخل نفس المعاملة التي تُنشئ الاشتراكات
   await assertSlotsAvailable(client, po.items);
+  // بيانات التفعيل تروح مع الفاتورة كمان، عشان تبقى مع الطلب في صفحة الفواتير
+  const fulfilNote = fulfilmentSummary(po.fulfilment);
+  const invoiceNote = [note, fulfilNote].filter(Boolean).join('\n');
   const { rows: [inv] } = await client.query(
     `INSERT INTO invoices (customer_id, amount, total_amount, status, issue_date, due_date, paid_date, notes)
      VALUES ($1, $2, $2, 'paid', CURRENT_DATE, CURRENT_DATE, CURRENT_DATE, $3) RETURNING id`,
-    [po.customer_id, po.amount_sar, note]);
+    [po.customer_id, po.amount_sar, invoiceNote]);
   let firstSub = null;
   for (const line of po.items) {
     for (let i = 0; i < line.quantity; i++) {
