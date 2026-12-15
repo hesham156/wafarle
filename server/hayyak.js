@@ -124,7 +124,11 @@ export function mapTierRow(row, base) {
   return {
     // معرّف ثابت لكل باقة: نفس المنتج بمدة تانية = منتج مختلف في حياك
     id: `${row.id}:${row.tier_id}`,
-    name: row.tier_name ? `${row.name} — ${row.tier_name}` : row.name,
+    // لو اسم الباقة أصلاً فيه اسم المنتج («X — Standard») مش بنكرّره في الاسم
+    name:
+      row.tier_name && String(row.tier_name).trim() !== row.name && !String(row.tier_name).startsWith(row.name)
+        ? `${row.name} — ${row.tier_name}`
+        : String(row.tier_name || row.name).trim(),
     description: String(row.description || '').slice(0, DESCRIPTION_LIMIT),
     price,
     ...(Number.isFinite(original) && original > price ? { regular_price: original } : {}),
