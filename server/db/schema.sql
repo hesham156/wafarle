@@ -351,6 +351,10 @@ ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS receipt_data text; -- base64
 -- كان مستحيل يتشخّص — ما فيش أثر إن حد حاول يخصم ولا PayPal رد بإيه. الحقول دي
 -- بتتكتب على اتصال منفصل عن معاملة الدفع، فبتفضل موجودة حتى لو المعاملة اتراجعت.
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS capture_attempts integer NOT NULL DEFAULT 0;
+
+-- حياك (7ayak): وقت ما اتبعت حدث «سلة متروكة» للطلب ده. العمود ده هو اللي يضمن
+-- إن السلة تتبعت مرة واحدة بس، وإن الطلب اللي اتدفع بعد كده مايتبعتش خالص.
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS hayyak_cart_notified_at timestamptz;
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS last_capture_at timestamptz;
 -- captured | pending | mismatch | error | invoice_paid | not_found
 ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS last_capture_status text;
