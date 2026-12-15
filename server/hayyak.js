@@ -88,6 +88,20 @@ const CATEGORY_LABELS = {
 
 const DESCRIPTION_LIMIT = 600;
 
+/**
+ * صور الخدمات اللي عندنا فعلاً (نفس مطابقة seo.js: نفس الملفات على نفس النطاق).
+ * الباقي بلا صورة — مفيش صور منتجات في المتجر، ومش بنخترع روابط.
+ */
+const PRODUCT_ART = [
+  [/chat\s*-?\s*gpt|شات\s*جي|openai/i, '/landing/featured-chatgpt.webp'],
+  [/adobe|أدوب|ادوب/i, '/landing/featured-adobe.webp'],
+  [/gemini|جيمن/i, '/landing/featured-gemini.webp'],
+  [/canva|كانفا/i, '/landing/featured-canva.webp'],
+  [/youtube|يوتيوب/i, '/landing/featured-youtube.webp'],
+];
+
+const productArt = (name) => PRODUCT_ART.find(([re]) => re.test(String(name || '')))?.[1] || null;
+
 /** رابط الموقع العام (نفس منطق seo.js: مش بنثق في localhost) */
 function siteBase() {
   for (const candidate of [process.env.SITE_URL, config.appUrl, 'https://wafarly.store']) {
@@ -136,6 +150,7 @@ export function mapTierRow(row, base) {
     ...(slots === null ? { unlimited_quantity: true } : { quantity: Math.max(0, slots) }),
     categories: [label],
     url: `${base}/p/${row.slug || row.id}`,
+    ...(productArt(row.name) ? { image: `${base}${productArt(row.name)}` } : {}),
     ...(Number(row.duration_months) > 0 ? { duration_months: Number(row.duration_months) } : {}),
   };
 }
