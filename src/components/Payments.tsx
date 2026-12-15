@@ -26,6 +26,11 @@ type PaymentOrder = {
   created_at: string;
   invoice_id: string | null;
   receipt_name: string | null;
+  /** أثر محاولات تأكيد الدفع: عدد المحاولات، آخر وقت، آخر نتيجة، وآخر خطأ */
+  capture_attempts?: number;
+  last_capture_at?: string | null;
+  last_capture_status?: string | null;
+  last_capture_error?: string | null;
   items?: { product_name?: string; tier_name?: string; quantity?: number; unit_price?: number }[];
   /** بيانات التفعيل اللي العميل كتبها في الشيك آوت */
   fulfilment?: { product_name?: string; tier_name?: string; fields?: Record<string, string> }[];
@@ -52,6 +57,17 @@ const FIELD_LABELS: Record<string, string> = {
   player_id: 'آيدي اللاعب',
   region: 'المنطقة',
   phone: 'الجوال',
+};
+
+/** نتيجة آخر محاولة تأكيد دفع — بتظهر للطلبات اللي ما اكتملتش */
+const CAPTURE_LABEL: Record<string, string> = {
+  started: 'بدأ التأكيد',
+  captured: 'اتأكد',
+  pending: 'معلّق عند PayPal',
+  mismatch: 'مبلغ/عملة مختلفة',
+  error: 'فشل',
+  invoice_paid: 'الفاتورة مدفوعة قبل كده',
+  not_found: 'الفاتورة غير موجودة',
 };
 
 const TABS = [
@@ -275,6 +291,16 @@ const Payments: React.FC = () => {
                     </td>
                     <td className="px-3 py-3 text-xs text-gray-600 max-w-[16rem]">
                       {o.failure_reason || (o.receipt_name ? `إيصال: ${o.receipt_name}` : '—')}
+                      {(o.capture_attempts || 0) > 0 && (
+                        <p className="text-[11px] text-gray-500 mt-1">
+                          تأكيد الدفع: {o.capture_attempts} محاولة
+                          {o.last_capture_status ? ` · ${CAPTURE_LABEL[o.last_capture_status] || o.last_capture_status}` : ''}
+                          {o.last_capture_at ? ` · ${dateTime(o.last_capture_at)}` : ''}
+                        </p>
+                      )}
+                      {o.last_capture_error && (
+                        <p className="text-[11px] text-red-600 mt-0.5 break-words">{o.last_capture_error}</p>
+                      )}
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       {o.invoice_id ? (

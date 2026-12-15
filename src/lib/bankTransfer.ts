@@ -8,7 +8,11 @@ export interface BankDetails {
   account_number: string;
   instructions: string;
 }
-export interface BankSettings extends BankDetails { enabled: boolean }
+export interface BankSettings extends BankDetails {
+  enabled: boolean;
+  /** بيانات تجريبية (اسم بنك/أيبان وهمي): الخيار مقفول للعملاء لحد ما تتحط بيانات حقيقية */
+  placeholder?: boolean;
+}
 export interface BankOrder {
   id: string;
   status: 'pending_review' | 'paid' | 'rejected';

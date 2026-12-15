@@ -28,6 +28,9 @@ const OfferBanner: React.FC<{
   const price = Number(tier.price);
   const original = tier.original_price && Number(tier.original_price) > price ? Number(tier.original_price) : null;
   const art = serviceArt(product.name);
+  // نوع الحساب من اسم الباقة نفسها: «يوزر مشترك» = حساب مشترك، غير كده على حساب العميل.
+  // قبل كده النص كان ثابت «يُفعّل على حسابك الخاص»، وده كان يبقى غلط لو الباقة المعروضة مشتركة.
+  const shared = /مشترك/.test(tier.name);
 
   return (
     <Reveal>
@@ -46,7 +49,9 @@ const OfferBanner: React.FC<{
                 {label}
               </h2>
               <p className="mt-1 text-white/90 text-base sm:text-lg lg:text-xl">
-                اشتراك {months} كاملة، يُفعّل على حسابك الخاص
+                {shared
+                  ? `اشتراك ${months} كاملة على حساب مشترك بين عدة مستخدمين`
+                  : `اشتراك ${months} كاملة، يُفعّل على حسابك الخاص`}
               </p>
 
               <div className="mt-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 lg:gap-8">
