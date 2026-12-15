@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { trackFunnel } from '../../lib/funnel';
 import { ArrowRight, Check, ChevronLeft, Clock, Headphones, RotateCcw, ShieldCheck, X, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { applySeo, productSeo, productVerb } from '../../lib/seo';
@@ -393,6 +394,11 @@ const ProductPage: React.FC<{
       product.pricing_tiers.map((t) => Number(t.duration_months)),
     );
     applySeo({ ...seo, path: `/p/${product.slug || product.id}`, ogType: 'product' });
+  }, [product]);
+
+  // قياس أول-طرف: مشاهدة منتج (بلا أي بيانات عميل)
+  useEffect(() => {
+    if (product) trackFunnel('product_view', { productId: product.id });
   }, [product]);
 
   // الجلسة في Clarity تُوسَم بالمنتج المعروض، فتقدر تفلتر تسجيلات منتج معيّن

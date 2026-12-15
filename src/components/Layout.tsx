@@ -20,7 +20,8 @@ import {
   Landmark,
   Wallet,
   Sun,
-  Search
+  Search,
+  Filter,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -61,6 +62,7 @@ const menuSections: { title?: string; items: MenuItem[] }[] = [
   {
     title: 'التقارير',
     items: [
+      { id: 'funnel', label: 'قمع البيع', icon: Filter },
       { id: 'profit-loss', label: 'المكاسب والخسائر', icon: TrendingUp },
       { id: 'daily-sales-costs', label: 'المبيعات اليومية', icon: CalendarDays },
     ],

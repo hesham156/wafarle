@@ -633,3 +633,20 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE INDEX IF NOT EXISTS idx_reviews_product_status ON reviews(product_id, status, created_at DESC);
 -- اشتراك واحد = تقييم واحد، فطلب التقييم مايتكررش لنفس الاشتراك
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_reviews_subscription ON reviews(subscription_id) WHERE subscription_id IS NOT NULL;
+
+-- ── قياس القمع من أول-طرف ─────────────────────────────────────────────────────
+-- زيارة → صفحة منتج → إضافة للسلة → بداية دفع → محاولة دفع.
+-- مفيش IP ولا User-Agent ولا أي بيانات عميل: session_id معرّف عشوائي في المتصفح،
+-- وreferrer_host النطاق بس. القراءة أدمن فقط ومجمّعة.
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id bigserial PRIMARY KEY,
+  ts timestamptz NOT NULL DEFAULT now(),
+  kind text NOT NULL CHECK (kind IN ('page_view','product_view','add_to_cart','checkout_start','payment_attempt')),
+  path text NOT NULL DEFAULT '',
+  product_id uuid REFERENCES products(id) ON DELETE SET NULL,
+  session_id text NOT NULL DEFAULT '',
+  referrer_host text NOT NULL DEFAULT '',
+  device text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS analytics_events_ts_idx ON analytics_events (ts DESC);
+CREATE INDEX IF NOT EXISTS analytics_events_kind_ts_idx ON analytics_events (kind, ts DESC);

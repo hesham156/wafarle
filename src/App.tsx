@@ -9,6 +9,7 @@ import ForgotPasswordPage from './components/Auth/ForgotPasswordPage';
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
 import ProductPage from './components/Public/ProductPage';
 import { excludeCurrentUser, trackPage } from './lib/analytics';
+import { trackFunnel } from './lib/funnel';
 import PayPalBoundary from './components/PayPalBoundary';
 import NotFound from './components/ui/NotFound';
 import CartPage from './components/Public/CartPage';
@@ -44,6 +45,7 @@ import Subscriptions from './components/Subscriptions';
 import Invoices from './components/Invoices';
 import Payments from './components/Payments';
 import Today from './components/Today';
+import Funnel from './components/Funnel';
 import AdminAlerts from './components/AdminAlerts';
 import PurchasesSales from './components/PurchasesSales';
 import ProfitLoss from './components/ProfitLoss';
@@ -109,6 +111,19 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     trackPage(window.location.pathname);
   }, [currentPage, isAdmin]);
+
+  // قياس أول-طرف: زيارة لصفحة عامة فقط (مش لوحة إدارة ولا بوابة عميل ولا صفحات دخول)
+  useEffect(() => {
+    if (isAdmin) return;
+    const isPublic =
+      currentPage === 'services' ||
+      currentPage === 'store' ||
+      currentPage === 'cart' ||
+      currentPage.startsWith('p/') ||
+      LEGAL_PAGES.has(currentPage) ||
+      (currentPage === 'dashboard' && !user);
+    if (isPublic) trackFunnel('page_view');
+  }, [currentPage, isAdmin, user]);
 
   // عنوان الصفحة ووصفها وcanonical مع كل تنقل.
   // الخادم يحقن نفس الوسوم في HTML الأول (server/seo.js)؛ هذا يحافظ عليها متطابقة
@@ -285,6 +300,8 @@ const AppContent: React.FC = () => {
     switch (currentPage) {
       case 'today':
         return <Today />;
+      case 'funnel':
+        return <Funnel />;
       case 'alerts':
         return <AdminAlerts />;
       case 'dashboard':
