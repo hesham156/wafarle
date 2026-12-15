@@ -15,7 +15,7 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { ownCustomer } from './policies.js';
 import { pickPurchaseFor } from './accounting.js';
-import { alertPaymentReview } from './alerts.js';
+import { alertPaymentReview, alertGatewayFailure } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
 
 const MAX_LINES = 50;
@@ -211,8 +211,40 @@ export async function fulfillCart(client, po, note) {
 }
 
 /** تنفيذ وتأكيد الدفع ثم التفعيل — آمن عند التكرار ومع الطلبات المتزامنة */
+/**
+ * أثر محاولة تأكيد الدفع. بيتكتب على اتصال منفصل (pool) مش على معاملة الدفع،
+ * فالتراجع (ROLLBACK) في حالة الفشل ما بيمسحوش — وده بالظبط اللي محتاجينه
+ * لما طلب يفضل 'created' ومش عارفين حد حاول يخصم ولا لأ.
+ * ما بيعطّلش الدفع أبداً: أي خطأ هنا يتسجل ويتكمّل.
+ */
+async function beginCaptureAttempt(orderId) {
+  try {
+    await pool.query(
+      'UPDATE payment_orders SET capture_attempts = capture_attempts + 1, last_capture_at = now(), last_capture_status = $2, last_capture_error = NULL WHERE id = $1',
+      [orderId, 'started'],
+    );
+  } catch (e) {
+    console.error('capture attempt (begin) failed:', e.message);
+  }
+}
+
+const CAPTURE_OUTCOMES = new Set(['captured', 'pending', 'mismatch', 'error', 'invoice_paid', 'not_found']);
+
+async function finishCaptureAttempt(orderId, status, error = null) {
+  try {
+    await pool.query(
+      'UPDATE payment_orders SET last_capture_status = $2, last_capture_error = $3 WHERE id = $1',
+      [orderId, CAPTURE_OUTCOMES.has(status) ? status : 'error', error ? String(error).slice(0, 400) : null],
+    );
+  } catch (e) {
+    console.error('capture attempt (finish) failed:', e.message);
+  }
+}
+
 export async function capturePayment(paypalOrderId) {
   const client = await pool.connect();
+  // معرّف الطلب لسجل المحاولة — بيتظبط بعد ما نلاقي الطلب
+  let attemptOrderId = null;
   try {
     await client.query('BEGIN');
     const { rows: [po] } = await client.query(
@@ -223,6 +255,9 @@ export async function capturePayment(paypalOrderId) {
       return { status: 'paid', already: true, kind: po.kind, invoice_id: po.invoice_id, amount_sar: po.amount_sar };
     }
     if (po.status !== 'created') throw new HttpError(409, 'طلب الدفع غير صالح، تواصل مع الدعم');
+    // من هنا لقدام: محاولة تأكيد حقيقية — بتتسجل قبل النداء عشان تبقى موجودة لو فشل
+    attemptOrderId = po.id;
+    await beginCaptureAttempt(po.id);
 
     // فاتورة مدفوعة مسبقاً عبر رابط آخر: لا نخصم مرة ثانية.
     // كل «رابط دفع» يُنشئ طلب PayPal مستقلاً لنفس الفاتورة، فلو اتبعت أكثر من رابط
@@ -231,12 +266,16 @@ export async function capturePayment(paypalOrderId) {
     if (po.kind === 'invoice' && po.invoice_id) {
       const { rows: [inv] } = await client.query(
         'SELECT status FROM invoices WHERE id = $1 FOR UPDATE', [po.invoice_id]);
-      if (!inv) throw new HttpError(404, 'الفاتورة غير موجودة');
+      if (!inv) {
+        await finishCaptureAttempt(po.id, 'not_found', 'الفاتورة غير موجودة');
+        throw new HttpError(404, 'الفاتورة غير موجودة');
+      }
       if (inv.status === 'paid') {
         await client.query(
           "UPDATE payment_orders SET status = 'review', failure_reason = $1 WHERE id = $2",
           ['الفاتورة مدفوعة مسبقاً عبر رابط آخر — يُراجع للاسترداد', po.id]);
         await client.query('COMMIT');
+        await finishCaptureAttempt(po.id, 'invoice_paid', 'الفاتورة مدفوعة مسبقاً عبر رابط آخر');
         alertPaymentReview(po.id, { amountSar: po.amount_sar, reason: 'الفاتورة مدفوعة مسبقاً عبر رابط آخر' });
         throw new HttpError(409, 'الفاتورة مدفوعة مسبقاً، تواصل مع الدعم');
       }
@@ -248,6 +287,7 @@ export async function capturePayment(paypalOrderId) {
 
     if (capture?.status === 'PENDING') {
       await client.query('COMMIT');
+      await finishCaptureAttempt(po.id, 'pending', 'PayPal رجّع PENDING');
       return { status: 'pending', message: 'الدفع قيد المراجعة من PayPal، سيتم التفعيل عند اكتماله' };
     }
 
@@ -262,6 +302,7 @@ export async function capturePayment(paypalOrderId) {
         "UPDATE payment_orders SET status = 'review', failure_reason = $1, paypal_capture_id = $2 WHERE id = $3",
         [problems.join('; '), capture?.id || null, po.id]);
       await client.query('COMMIT');
+      await finishCaptureAttempt(po.id, 'mismatch', problems.join('; '));
       alertPaymentReview(po.id, { amountSar: po.amount_sar, reason: problems.join('; ').slice(0, 160) });
       console.error(`⚠️ payment ${po.id} needs review: ${problems.join('; ')}`);
       throw new HttpError(402, 'تعذر تأكيد الدفع، تم تحويل الطلب للمراجعة. تواصل مع الدعم');
@@ -278,6 +319,7 @@ export async function capturePayment(paypalOrderId) {
           "UPDATE payment_orders SET status = 'review', failure_reason = $1, paypal_capture_id = $2 WHERE id = $3",
           ['الفاتورة مدفوعة مسبقاً — يُراجع للاسترداد', capture?.id || null, po.id]);
         await client.query('COMMIT');
+        await finishCaptureAttempt(po.id, 'invoice_paid', 'الفاتورة مدفوعة مسبقاً');
         alertPaymentReview(po.id, { amountSar: po.amount_sar, reason: 'الفاتورة مدفوعة مسبقاً' });
         throw new HttpError(409, 'الفاتورة مدفوعة مسبقاً، تواصل مع الدعم');
       }
@@ -289,9 +331,12 @@ export async function capturePayment(paypalOrderId) {
       "UPDATE payment_orders SET status = 'paid', paid_at = now(), paypal_capture_id = $1, invoice_id = $2 WHERE id = $3",
       [capture.id, invoiceId, po.id]);
     await client.query('COMMIT');
+    await finishCaptureAttempt(po.id, 'captured', null);
     return { status: 'paid', kind: po.kind, invoice_id: invoiceId, amount_sar: po.amount_sar, capture_id: capture.id };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
+    // أي فشل في التأكيد يتسجل على الطلب: ده اللي هيخلي الطلب الواقف قابل للتشخيص بعد كده
+    if (attemptOrderId) await finishCaptureAttempt(attemptOrderId, 'error', e instanceof Error ? e.message : String(e));
     if (e instanceof PayPalError && e.status === 422) {
       throw new HttpError(402, 'لم تكتمل الموافقة على الدفع في PayPal');
     }
@@ -322,12 +367,16 @@ export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).ca
     const auth = e.status === 401 || e.status === 403;
     const code = auth ? 'paypal_auth' : e.status === 503 ? 'paypal_unconfigured' : 'paypal_unreachable';
     if (auth) console.error('PayPal auth: راجع PAYPAL_MODE مقابل PAYPAL_CLIENT_ID/PAYPAL_CLIENT_SECRET');
+    // بوابة الدفع نفسها واقعة: نبلّغ المدير فوراً بدل ما يكتشفها من شكوى عميل.
+    // 401/403 مرة واحدة كفاية، وفشل الوصول 3 مرات في 15 دقيقة.
+    if (auth) alertGatewayFailure({ reason: e.message });
+    else if (e.status !== 503) alertGatewayFailure({ reason: e.message, minFailures: 3 });
     // 503 وليس 502: Cloudflare بيستبدل رد 502 من الأصل برسالة نصية «error code: 502»،
     // فالواجهة كانت بتستقبل نص غير JSON وتعرض للعميل «HTTP 502» بدل الرسالة العربية.
     return res.status(503).json({
       error: auth
-        ? 'الدفع بالبطاقة غير متاح حالياً بسبب مشكلة في إعدادات بوابة الدفع عندنا. جرّب التحويل البنكي، أو تواصل معنا ونكمّل الطلب.'
-        : 'تعذر الوصول لمزود الدفع الآن. جرّب تاني بعد دقيقة، أو استخدم التحويل البنكي.',
+        ? 'الدفع بالبطاقة غير متاح حالياً بسبب مشكلة في إعدادات بوابة الدفع عندنا. جرّب تاني بعد شوية، ولو استمرت المشكلة كلّمنا ونكمّل طلبك.'
+        : 'تعذر الوصول لمزود الدفع الآن. جرّب تاني بعد دقيقة.',
       code,
     });
   }
