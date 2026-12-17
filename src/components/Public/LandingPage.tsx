@@ -135,6 +135,8 @@ const Banner: React.FC<{
             src={image}
             alt=""
             aria-hidden="true"
+            width={1520}
+            height={676}
             loading="lazy"
             decoding="async"
             data-parallax="6"
@@ -153,6 +155,8 @@ const Banner: React.FC<{
             src={image}
             alt=""
             aria-hidden="true"
+            width={1520}
+            height={676}
             loading="lazy"
             decoding="async"
             data-parallax="6"
@@ -547,8 +551,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               value={query}
               onChange={(e) => onSearchChange(e.target.value)}
               {...comboProps}
-              placeholder="ابحث باسم الخدمة… نتفلكس، ببجي، netflix"
-              className={`w-full h-full bg-transparent pr-6 pl-14 text-white placeholder:text-white/60 outline-none transition-[font-size] duration-300 ${scrolled ? 'text-lg' : 'text-[22px]'}`}
+              placeholder="ابحث عن خدمة… netflix"
+              className={`w-full h-full bg-transparent pr-6 pl-14 text-white placeholder:text-white/60 placeholder:text-[15px] sm:placeholder:text-base outline-none transition-[font-size] duration-300 ${scrolled ? 'text-lg' : 'text-[22px]'}`}
               type="search"
               enterKeyHint="search"
               autoComplete="off"
@@ -598,7 +602,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               value={query}
               onChange={(e) => onSearchChange(e.target.value)}
               {...comboProps}
-              placeholder="ابحث باسم الخدمة… نتفلكس، ببجي"
+              placeholder="ابحث عن خدمة… netflix"
               aria-label="ابحث عن الاشتراك"
               className="w-full h-12 rounded-xl bg-navy-800 border border-white/50 focus:border-mint px-4 text-white placeholder:text-white/60 outline-none"
               type="search"
@@ -853,7 +857,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           {/* الرسم نفسه هو الكارت (خلفية + بوردر + علبة الهدية على اليمين)، والنص فوقه على الشمال */}
           <div data-zoom-card>
           <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px] shadow-[0_30px_80px_-40px_rgba(31,216,166,0.55)]">
-            <img src={IMAGES.bannerOffers} alt="" aria-hidden="true" loading="lazy" decoding="async" className="block w-full h-auto" />
+            <img
+              src={IMAGES.bannerOffers}
+              alt=""
+              aria-hidden="true"
+              width={2172}
+              height={724}
+              loading="lazy"
+              decoding="async"
+              className="block w-full h-auto"
+            />
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-3 text-center pr-[30%] lg:flex-row lg:items-center lg:justify-center lg:gap-8 lg:pr-[36%] lg:pl-[4%]">
               <div>
                 <h2 className="text-[clamp(0.62rem,2.9vw,0.9rem)] sm:text-2xl lg:text-[38px] leading-[1.5]">عــــروض وخصومـــــات حصريـــــة</h2>
@@ -877,7 +890,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 <p className="text-2xl lg:text-[30px]">قبل أن تبدأ</p>
                 <h2 className="text-[clamp(1.5rem,5vw,3rem)] leading-[1.5]"><SplitWords text="أسئلــة" /> <SplitWords text="شائعـــة" className="text-mint" /></h2>
                 <p className="text-lg lg:text-2xl text-white/90">إجابات مختصرة تساعدك تعرف أكثر عن خدماتنا.</p>
-                <img src={IMAGES.faqBubbles} alt="" aria-hidden="true" loading="lazy" className="mx-auto lg:mr-0 mt-6 w-[300px] lg:w-[423px]" />
+                <img
+                  src={IMAGES.faqBubbles}
+                  alt=""
+                  aria-hidden="true"
+                  width={846}
+                  height={476}
+                  loading="lazy"
+                  decoding="async"
+                  className="mx-auto lg:mr-0 mt-6 w-[300px] lg:w-[423px] h-auto"
+                />
               </div>
             </div>
             <div className="space-y-4 lg:space-y-6">

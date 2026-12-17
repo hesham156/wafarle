@@ -12,14 +12,14 @@ import react from '@vitejs/plugin-react';
  * الحرجة فقط (الجزء العربي، فوق الطية): نص الصفحة 400، والعناوين (عنوان الهيرو = LCP).
  * preload لكل الأوزان يزاحم ملفات JavaScript على شبكة بطيئة فيؤخر الرسم بدل أن يسرّعه.
  */
-const CRITICAL_FONTS = [
-  /ibm-plex-sans-arabic-arabic-400-normal-[\w-]+\.woff2$/,
-  /reem-kufi-arabic-400-normal-[\w-]+\.woff2$/,
-];
+// خط واحد حرج بس: نص الصفحة العربي 400 (أكبر كتلة نص فوق الطية). عنوان الهيرو
+// بياخد خط العناوين من CSS بعد كده — preload لاتنين كان بيزاحم الصور على شبكة جوال.
+const CRITICAL_FONTS = [/ibm-plex-sans-arabic-arabic-400-normal-[\w-]+\.woff2$/];
 
 // VEXA (ملف المستخدم، woff2) بيتحمّل مسبقاً كمان، لكنه مش شرط: لو الاسم اتغير
 // في بناء جديد بنكمل بتحذير بدل ما البناء يفشل.
-const OPTIONAL_FONTS = [/VEXA-Regular-[\w-]+\.woff2$/];
+// مفيش preload لخطوط إضافية: VEXA بيتحمّل عند أول استخدام من CSS عادي
+const OPTIONAL_FONTS: RegExp[] = [];
 
 function preloadCriticalFonts(): Plugin {
   return {

@@ -23,6 +23,32 @@ const HAYYAK_API_URL = 'https://7ayak.app';
 const SCRIPT_ID = 'hayyak-widget-script';
 const WIDGET_ID = 'salla-chat-widget';
 
+/**
+ * تحميل السكربت بعد أول تفاعل من الزائر (أو بعد اكتمال التحميل + مهلة قصيرة).
+ *
+ * widget.js بيحمّل ملفات حياك ويفتح اتصال شبكة من طرف تالت، وتحميله مع أول رسم
+ * بينافس صور الهيرو والخطوط على شبكة الجوال. الفقاعة مش جزء من LCP ولا من المحتوى
+ * اللي الزائر بيقراه أول ثانية، فتأجيلها آمن: أول لمسة/تمريرة بتظهرها.
+ */
+function onFirstInteraction(cb: () => void): void {
+  const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'];
+  let done = false;
+  let timer = 0;
+  const fire = () => {
+    if (done) return;
+    done = true;
+    events.forEach((e) => window.removeEventListener(e, fire, { capture: true } as EventListenerOptions));
+    window.clearTimeout(timer);
+    cb();
+  };
+  events.forEach((e) => window.addEventListener(e, fire, { capture: true, passive: true }));
+  timer = window.setTimeout(() => {
+    const afterLoad = () => window.setTimeout(fire, 3000);
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true });
+  }, 1500);
+}
+
 const HayyakWidget: React.FC = () => {
   useEffect(() => {
     // إعدادات حياك قبل تحميل السكربت — widget.js بيقرأها لحظة التنفيذ
@@ -38,13 +64,18 @@ const HayyakWidget: React.FC = () => {
     document.getElementById(SCRIPT_ID)?.remove();
     document.getElementById(WIDGET_ID)?.remove();
 
-    const script = document.createElement('script');
-    script.id = SCRIPT_ID;
-    script.src = `${HAYYAK_API_URL}/widget.js`;
-    script.async = true;
-    document.body.appendChild(script);
+    let cancelled = false;
+    onFirstInteraction(() => {
+      if (cancelled) return;
+      const script = document.createElement('script');
+      script.id = SCRIPT_ID;
+      script.src = `${HAYYAK_API_URL}/widget.js`;
+      script.async = true;
+      document.body.appendChild(script);
+    });
 
     return () => {
+      cancelled = true;
       document.getElementById(WIDGET_ID)?.remove();
       document.getElementById(SCRIPT_ID)?.remove();
     };

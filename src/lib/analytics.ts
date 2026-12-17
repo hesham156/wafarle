@@ -80,11 +80,32 @@ function load(): void {
   }
 }
 
-function whenIdle(cb: () => void): void {
-  const idle =
-    window.requestIdleCallback ??
-    ((fn: IdleRequestCallback) => window.setTimeout(() => fn({ didTimeout: false, timeRemaining: () => 0 } as IdleDeadline), 1500));
-  idle(cb);
+/**
+ * أول تفاعل حقيقي من الزائر (لمس/تمرير/ضغط/كيبورد) أو انتهاء التحميل + مهلة قصيرة —
+ * أيهما أسبق. Clarity سكربت طرف تالت ثقيل، وتحميله في وقت الخمول كان بينافس
+ * صور الهيرو والخطوط على شبكة الجوال ويأخر LCP. التسجيل بيبدأ من أول تفاعل،
+ * وده اللي بيغطي كل الجلسات المفيدة فعلاً.
+ */
+let interactionHooked = false;
+function onFirstInteraction(cb: () => void): void {
+  if (interactionHooked) return;
+  interactionHooked = true;
+  const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'];
+  let done = false;
+  const fire = () => {
+    if (done) return;
+    done = true;
+    events.forEach((e) => window.removeEventListener(e, fire, { capture: true } as EventListenerOptions));
+    window.clearTimeout(timer);
+    cb();
+  };
+  events.forEach((e) => window.addEventListener(e, fire, { capture: true, passive: true }));
+  // احتياطي: لو الزائر قعد يقرأ من غير أي تفاعل، نحمّل بعد ما الصفحة تخلص
+  const timer = window.setTimeout(() => {
+    const afterLoad = () => window.setTimeout(fire, 2500);
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true });
+  }, 1200);
 }
 
 /** يُستدعى مع كل تغيير صفحة: يبدأ التسجيل في الصفحات العامة ويوقفه في الخاصة */
@@ -101,7 +122,7 @@ export function trackPage(path: string = window.location.pathname): void {
   if (!loaded) {
     if (!scheduled) {
       scheduled = true;
-      whenIdle(load);
+      onFirstInteraction(load);
     }
     return;
   }

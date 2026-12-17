@@ -205,7 +205,9 @@ if (fs.existsSync(path.join(distDir, 'index.html'))) {
   // الـ HTML مش هنا: بيتولد لكل صفحة، وضغطه مكانه الـ CDN/edge.
   app.use('/assets', precompressed(path.join(distDir, 'assets'), { maxAge: 'public, max-age=31536000, immutable' }));
 app.use('/assets', express.static(path.join(distDir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
-  app.use(express.static(distDir, { index: false, maxAge: '1h' }));
+  // الصور الثابتة (landing/brands/og) مش بأسماء مبصومة، فكاش يوم واحد: طلب واحد
+  // لكل صورة في اليوم بدل طلب كل ساعة. /assets المبصومة فوق بتاخد سنة immutable.
+  app.use(express.static(distDir, { index: false, maxAge: '86400' }));
   // كل المسارات الأخرى تفتح التطبيق: 200 للمعروفة، 404 لغيرها، وبيانات المنتج لروابط /p/:id
   app.get('*', createSpaHandler(distDir));
 }
