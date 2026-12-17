@@ -45,6 +45,7 @@ export function registerQuickRoutes(app) {
     const { rows } = await pool.query(
       `SELECT po.id, po.status, po.method, po.amount_sar, po.paid_at, po.created_at,
               po.fulfilment, po.activation_delivered_at,
+              po.activation_email_status, po.activation_email_sent_at, po.activation_email_error,
               c.id AS customer_id, c.name AS customer_name, c.phone AS customer_phone,
               sub.id AS subscription_id, sub.end_date,
               count(*) OVER () AS total
@@ -82,6 +83,9 @@ export function registerQuickRoutes(app) {
           subscription_id: r.subscription_id,
           subscription_end: r.end_date,
           delivered_at: r.activation_delivered_at,
+          email_status: r.activation_email_status,
+          email_sent_at: r.activation_email_sent_at,
+          email_error: r.activation_email_error,
           lines: normaliseFulfilment(r.fulfilment),
         }))
         // الطلبات اللي منتجاتها مش محتاجة بيانات تفعيل (زي أكواد الشراء) مالهاش لازمة

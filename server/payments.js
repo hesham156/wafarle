@@ -20,6 +20,7 @@ import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, pa
 import { notifyOrderPaid } from './hayyak.js';
 import { normalizeActivationFields, validateFulfilment, fulfilmentSummary } from './orderFields.js';
 import { saveFulfilmentMemory, loadFulfilmentMemory } from './fulfilmentMemory.js';
+import { deliverActivationEmail } from './activationDelivery.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 20;
@@ -359,6 +360,9 @@ export async function capturePayment(paypalOrderId) {
     await finishCaptureAttempt(po.id, 'captured', null);
     // حياك (اختياري): حدث طلب مدفوع. مش بنستناه — الدفع مايتأثرش لو حياك مش مربوط أو واقع.
     notifyOrderPaid(po.id).catch(() => {});
+    // تسليم بيانات التفعيل على الإيميل (مقفول افتراضياً). مش بنستناه، وأي فشل
+    // بيتسجل على الطلب نفسه + في اللوج — الدفع نفسه مايتأثرش.
+    if (po.kind === 'cart') deliverActivationEmail(po.id).catch((e) => console.error('activation email:', e.message));
     return { status: 'paid', kind: po.kind, invoice_id: invoiceId, amount_sar: po.amount_sar, capture_id: capture.id };
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});

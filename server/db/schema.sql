@@ -374,6 +374,13 @@ CREATE INDEX IF NOT EXISTS idx_payment_orders_activation_pending
   ON payment_orders (paid_at DESC)
   WHERE status = 'paid' AND activation_delivered_at IS NULL;
 
+-- تسليم بيانات التفعيل على الإيميل بعد نجاح الدفع (server/activationDelivery.js).
+-- الإرسال مقفول افتراضياً (ACTIVATION_EMAIL=on يفتحه). الحالة بتتسجل دايمًا —
+-- حتى لو الإرسال مقفول أو فشل — عشان ما يبقاش فيه فشل صامت.
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS activation_email_status text;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS activation_email_sent_at timestamptz;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS activation_email_error text;
+
 -- ============ ذاكرة بيانات التفعيل ============
 -- آخر بيانات كتبها العميل لكل منتج (آيدي اللاعب/المنطقة/بريد الحساب) عشان الشيك آوت
 -- يملأ الخانات تلقائياً في الشراء التالي. صف واحد لكل (عميل، منتج)، والبيانات
