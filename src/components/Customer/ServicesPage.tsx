@@ -47,6 +47,18 @@ import { CurrencyConverter } from '../Public/CurrencyControls';
 import BrandMark from '../Public/BrandMark';
 import { brandLogo } from '../../lib/brandLogos';
 import { CATALOG_SECTIONS, SECTION_BY_SLUG } from '../../lib/catalogSections';
+import {
+  PRICE_BANDS,
+  SORT_OPTIONS,
+  accountTypeLabel,
+  matchesAccountType,
+  matchesPriceBand,
+  sortProducts,
+  type AccountTypeId,
+  type PriceBandId,
+  type SortId,
+} from '../../lib/catalogFilters';
+import { useProgressiveList } from '../../hooks/useProgressiveList';
 
 interface Product {
   id: string;
@@ -106,8 +118,9 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
   const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sectionFilter, setSectionFilter] = useState('all');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [sortBy, setSortBy] = useState<'name' | 'price' | 'popular'>('popular');
+  const [priceBand, setPriceBand] = useState<PriceBandId>('all');
+  const [accountType, setAccountType] = useState<AccountTypeId>('all');
+  const [sortBy, setSortBy] = useState<SortId>('popular');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showProductModal, setShowProductModal] = useState(false);
   const [showCartModal, setShowCartModal] = useState(false);
@@ -211,34 +224,29 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
     const matchesTerm = matchesSearch(product, searchTerm);
     const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
     const matchesSection = sectionFilter === 'all' || sectionOf(product) === sectionFilter;
-    return matchesTerm && matchesCategory && matchesSection;
+    const matchesPrice = matchesPriceBand(product.pricing_tiers, priceBand);
+    const matchesType = matchesAccountType(product.pricing_tiers, accountType);
+    return matchesTerm && matchesCategory && matchesSection && matchesPrice && matchesType;
   });
 
   // وقت البحث النتائج مرتبة بالأنسب للكلمة؛ من غيره بالترتيب اللي الزائر اختاره
-  const sortedProducts = searchTerm.trim() ? rankProducts(filteredProducts, searchTerm) : [...filteredProducts].sort((a, b) => {
-    switch (sortBy) {
-      case 'name':
-        return a.name.localeCompare(b.name, 'ar');
-      case 'price':
-        const aPrice = a.pricing_tiers?.[0]?.price || 0;
-        const bPrice = b.pricing_tiers?.[0]?.price || 0;
-        return aPrice - bPrice;
-      case 'popular':
-        if (a.is_popular && !b.is_popular) return -1;
-        if (!a.is_popular && b.is_popular) return 1;
-        return a.name.localeCompare(b.name, 'ar');
-      default:
-        return 0;
-    }
+  const sortedProducts = searchTerm.trim()
+    ? rankProducts(filteredProducts, searchTerm)
+    : sortProducts(filteredProducts, sortBy);
+
+  // تحميل تدريجي: دفعة ٢٤ كارت، والباقي مع التمرير أو بزرار «عرض المزيد».
+  // أي تغيير في فلتر أو بحث أو ترتيب يرجّع الصفحة لأول دفعة.
+  const {
+    shown: visibleProducts,
+    hasMore,
+    remaining,
+    loadMore,
+    sentinelRef,
+  } = useProgressiveList(sortedProducts, {
+    initial: PAGE_SIZE,
+    step: PAGE_SIZE,
+    resetKey: `${searchTerm}|${categoryFilter}|${sectionFilter}|${priceBand}|${accountType}|${sortBy}`,
   });
-
-  // أي تغيير في الفلتر أو البحث يرجّع الصفحة لأول ٢٤ خدمة
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [searchTerm, categoryFilter, sectionFilter, sortBy]);
-
-  const visibleProducts = sortedProducts.slice(0, visibleCount);
-  const remaining = sortedProducts.length - visibleProducts.length;
 
   const handleProductView = (product: Product) => {
     // صفحة منتج مستقلة بدل النافذة المنبثقة (نفس رابط /p/<slug> اللي في المتجر)
@@ -338,12 +346,13 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
           <div className="flex gap-3">
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => setSortBy(e.target.value as SortId)}
+              aria-label="ترتيب الخدمات"
               className="px-4 py-3 bg-navy text-white border border-white/25 rounded-xl focus:outline-none focus:ring-2 focus:ring-mint"
             >
-              <option value="popular">الأكثر شعبية</option>
-              <option value="name">اسم الخدمة</option>
-              <option value="price">السعر</option>
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>{option.label}</option>
+              ))}
             </select>
 
             {/* Cart Button */}
@@ -417,6 +426,39 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
             })}
           </div>
         )}
+        {/* فلتر السعر ونوع الحساب — على سعر الباقة المخزّن بالريال، زي الدفع */}
+        <div className="mt-4 pt-4 border-t border-white/10 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-white/50 ml-1">السعر (ر.س):</span>
+            {PRICE_BANDS.map((band) => (
+              <button
+                key={band.id}
+                onClick={() => setPriceBand(band.id)}
+                aria-pressed={priceBand === band.id}
+                className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  priceBand === band.id ? 'bg-mint text-navy' : 'bg-navy-700 text-white/70 hover:text-white'
+                }`}
+              >
+                {band.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-white/50 ml-1">نوع الحساب:</span>
+            {(['all', 'own', 'shared'] as AccountTypeId[]).map((type) => (
+              <button
+                key={type}
+                onClick={() => setAccountType(type)}
+                aria-pressed={accountType === type}
+                className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  accountType === type ? 'bg-mint text-navy' : 'bg-navy-700 text-white/70 hover:text-white'
+                }`}
+              >
+                {accountTypeLabel(type)}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* محول العملة: عرض تقريبي بالجنيه والدولار، والدفع بالريال */}
@@ -577,16 +619,17 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         })}
       </div>
 
-      {/* عرض المزيد: الباقي محمّل عند العميل، بيظهر تدريجيًا */}
-      {remaining > 0 && (
-        <div className="flex justify-center">
+      {/* عرض المزيد: الباقي بيتحمّل دفعات مع التمرير، والزرار طريق بديل دايماً */}
+      {hasMore && (
+        <div ref={sentinelRef} className="flex flex-col items-center gap-2">
           <button
-            onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+            onClick={loadMore}
             className="flex items-center px-8 py-3 rounded-xl bg-navy-800 border border-mint/40 text-mint hover:bg-navy-700 transition-colors font-medium"
           >
             <ChevronDown className="w-4 h-4 ml-2" />
             عرض المزيد ({remaining.toLocaleString('en-US')} خدمة)
           </button>
+          <p className="text-xs text-white/40">الخدمات الباقية بتظهر لوحدها وانت بتنزل</p>
         </div>
       )}
 

@@ -19,6 +19,7 @@ import { CurrencySwitcher } from './CurrencyControls';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, productSeo } from '../../lib/seo';
 import { rankProducts } from '../../lib/search';
 import SearchSuggestions, { SUGGESTIONS_ID, suggestionId } from './landing/SearchSuggestions';
+import { useProgressiveList } from '../../hooks/useProgressiveList';
 import { useSmoothScroll } from '../../motion/useSmoothScroll';
 import { useScrollMotion } from '../../motion/useScrollMotion';
 import { scrollToElement, scrollToY } from '../../motion/smoothScroll';
@@ -183,7 +184,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
   // الشريط العلوي ثابت: شفاف أعلى الصفحة، وبخلفية مضغوطة بعد النزول
@@ -389,6 +389,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
     ) : null;
   const designProducts = useMemo(() => products.filter((p) => p.category === 'design'), [products]);
   const aiProducts = useMemo(() => products.filter((p) => p.category === 'ai'), [products]);
+  // تحميل تدريجي: الصفحة ما بتبنيش كل كروت الكتالوج مرة واحدة (كانت بتعرض
+  // كل منتجات التصميم والذكاء الاصطناعي مع بعض في أول رسم)
+  const plansList = useProgressiveList(allShown, { initial: 8, step: 12, resetKey: query });
+  // ٢٤ في الأول = الأقسام الحالية بتظهر كاملة زي ما هي؛ الحد يشتغل بس لو الكتالوج كبر
+  const designList = useProgressiveList(designProducts, { initial: 24, step: 24 });
+  const aiList = useProgressiveList(aiProducts, { initial: 24, step: 24 });
   // الكروت المميزة تُبنى من المنتجات المعروضة فعلاً، فلا يُعلن عن خدمة غير متاحة للبيع
   const featured = useMemo(() => {
     const rank = (key: string) => {
@@ -458,9 +464,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
     { label: 'الأسئلة الشائعة', id: 'faq' },
   ];
 
-  const grid = (list: Product[], limit?: number) => (
+  const grid = (list: Product[]) => (
     <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-      {(limit ? list.slice(0, limit) : list).map((p, i) => (
+      {list.map((p, i) => (
         <Reveal key={p.id} delay={Math.min(i, 7) * 60} className="basis-[calc(50%-0.375rem)] sm:basis-[calc(50%-0.5rem)] lg:basis-[calc(25%-0.75rem)] max-w-[369px]">
           <ProductCard product={p} onOpen={(prod) => navigate(productHref(prod))} />
         </Reveal>
@@ -768,11 +774,18 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             </div>
           ) : (
             <>
-              {grid(allShown, showAll || query ? undefined : 8)}
-              {!query && allShown.length > 8 && (
+              {grid(plansList.shown)}
+              {plansList.hasMore && (
+                <div ref={plansList.sentinelRef} className="text-center mt-10">
+                  <button onClick={plansList.loadMore} className="px-6 py-2 rounded-md bg-white text-navy text-sm hover:bg-white/90">
+                    عرض المزيد ({plansList.remaining.toLocaleString('en-US')} خدمة)
+                  </button>
+                </div>
+              )}
+              {!plansList.hasMore && plansList.shown.length > 8 && (
                 <div className="text-center mt-10">
-                  <button onClick={() => setShowAll((v) => !v)} className="px-6 py-2 rounded-md bg-white text-navy text-sm hover:bg-white/90">
-                    {showAll ? 'عرض أقل' : 'عرض الكل'}
+                  <button onClick={plansList.collapse} className="px-6 py-2 rounded-md bg-white/10 border border-white/30 text-white text-sm hover:bg-white/20">
+                    عرض أقل
                   </button>
                 </div>
               )}
@@ -803,7 +816,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]"><SplitWords text="اشتراكات التصميم" /></h2>
               <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             </div>
-            {grid(designProducts)}
+            {grid(designList.shown)}
+            {designList.hasMore && (
+              <div ref={designList.sentinelRef} className="text-center mt-8">
+                <button onClick={designList.loadMore} className="px-6 py-2 rounded-md bg-white text-navy text-sm hover:bg-white/90">
+                  عرض المزيد ({designList.remaining.toLocaleString('en-US')} خدمة)
+                </button>
+              </div>
+            )}
           </section>
         )}
 
@@ -823,7 +843,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <h2 className="text-[clamp(1.3rem,3vw,1.75rem)]"><SplitWords text="اشتراكات الذكاء الاصطناعي" /></h2>
               <p className="text-white/70 text-sm mt-1">( تسوق الآن )</p>
             </div>
-            {grid(aiProducts)}
+            {grid(aiList.shown)}
+            {aiList.hasMore && (
+              <div ref={aiList.sentinelRef} className="text-center mt-8">
+                <button onClick={aiList.loadMore} className="px-6 py-2 rounded-md bg-white text-navy text-sm hover:bg-white/90">
+                  عرض المزيد ({aiList.remaining.toLocaleString('en-US')} خدمة)
+                </button>
+              </div>
+            )}
           </section>
         )}
 
