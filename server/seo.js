@@ -17,6 +17,7 @@ import { config } from './config.js';
 import { findProduct, ensureProductSlugs, productPath, UUID } from './slug.js';
 import { listApprovedReviews } from './reviews.js';
 import { brandArtFor, OG_SIZE } from './brandArt.js';
+import { resolveGeoCurrency } from './geoCurrency.js';
 import {
   productVerb,
   productTitle,
@@ -201,6 +202,9 @@ function headTags(page, base) {
   const imageHeight = Number(page.ogImageHeight) || SITE.ogImageHeight;
   const tags = [
     `<meta name="robots" content="${esc(page.robots || 'index,follow,max-image-preview:large,max-snippet:-1')}" />`,
+    // العملة الافتراضية للزائر حسب بلده — الواجهة بتقراها قبل أول رسم
+    `<meta name="wafarle-geo-currency" content="${esc(page.geoCurrency || 'SAR')}" />`,
+    `<meta name="wafarle-charge-currency" content="SAR" />`,
     `<link rel="canonical" href="${esc(canonical)}" />`,
     `<meta property="og:site_name" content="${esc(SITE.brand)}" />`,
     `<meta property="og:locale" content="${esc(SITE.locale)}" />`,
@@ -557,7 +561,10 @@ export function createSpaHandler(distDir) {
       res.setHeader('Cache-Control', 'no-cache');
       const base = siteBase(req);
       const html = getTemplate();
-      const send = (status, page) => res.status(status).type('html').send(render(html, { path: raw, ...page }, base));
+      // بلد الزائر من ترويسات الـ CDN (أو Accept-Language كخط أخير) — للعرض بس
+      const geo = resolveGeoCurrency({ headers: req.headers });
+      const send = (status, page) =>
+        res.status(status).type('html').send(render(html, { path: raw, geoCurrency: geo.currency, ...page }, base));
 
       const productMatch = raw.match(PRODUCT_ROUTE);
       if (productMatch) {

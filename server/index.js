@@ -27,6 +27,7 @@ import { registerAlertRoutes } from './alerts.js';
 import { registerBulkRoutes } from './bulk.js';
 import { registerSeoRoutes, createSpaHandler } from './seo.js';
 import { registerRatesRoutes } from './rates.js';
+import { registerGeoRoutes } from './geoCurrency.js';
 import { registerQuickRoutes } from './quick.js';
 import { precompressed } from './precompressed.js';
 import { ensureProductSlugs } from './slug.js';
@@ -174,6 +175,8 @@ registerBulkRoutes(app);
 registerCustomerFileRoutes(app);
 // أسعار صرف للعرض في المتجر (ريال ← جنيه/دولار)
 registerRatesRoutes(app);
+// العملة الافتراضية حسب بلد الزائر (الدفع بالريال دايماً)
+registerGeoRoutes(app);
 registerSeoRoutes(app);
 // حياك (7ayak): حالة الربط + رفع الكتالوج يدوياً (بيتخطى بهدوء لو مش مربوط)
 registerHayyakRoutes(app, requireAdmin);

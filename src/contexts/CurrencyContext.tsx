@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { resolveDisplayCurrency, geoCurrencyFromMeta, type DisplayCurrency } from '../lib/currencyDefault';
 
 /**
  * عملة العرض في المتجر.
@@ -32,6 +33,8 @@ export interface RatesInfo {
 
 interface CurrencyContextValue {
   currency: Currency;
+  /** مصدر العملة الحالية: اختيار الزائر، أو بلده، أو الافتراضي (ريال) */
+  source: 'manual' | 'geo' | 'default';
   setCurrency: (c: Currency) => void;
   info: RatesInfo | null;
   /** سعر الصرف جاهز، يعني التحويل للجنيه/الدولار متاح */
@@ -67,18 +70,22 @@ function readCachedRates(): RatesInfo | null {
   }
 }
 
-function readSavedCurrency(): Currency {
+function readSavedCurrency(): Currency | null {
   try {
     const saved = localStorage.getItem(CURRENCY_KEY) as Currency | null;
     if (saved === 'EGP' || saved === 'USD' || saved === 'SAR') return saved;
   } catch {
     /* التخزين المحلي مقفول */
   }
-  return 'SAR';
+  return null;
 }
 
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currency, setCurrencyState] = useState<Currency>(readSavedCurrency);
+  // البلد بييجي من وسم <meta> اللي الخادم بيحطه حسب ترويسات الزائر — قراءة متزامنة قبل أول رسم
+  const geoCurrency = (geoCurrencyFromMeta() as DisplayCurrency | null) ?? null;
+  const initial = resolveDisplayCurrency({ saved: readSavedCurrency(), geo: geoCurrency, ratesAvailable: () => false });
+  const [currency, setCurrencyState] = useState<Currency>(initial.currency);
+  const [source, setSource] = useState<'manual' | 'geo' | 'default'>(initial.source);
   const [info, setInfo] = useState<RatesInfo | null>(readCachedRates);
 
   useEffect(() => {
@@ -120,6 +127,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const setCurrency = useCallback((next: Currency) => {
     setCurrencyState(next);
+    setSource('manual');
     try {
       localStorage.setItem(CURRENCY_KEY, next);
     } catch {
@@ -127,9 +135,20 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
+  // سعر الصرف وصل بعد أول رسم: لو مفيش اختيار يدوي، نطبّق عملة البلد
+  useEffect(() => {
+    if (source === 'manual') return;
+    const available = (c: DisplayCurrency) =>
+      c === 'SAR' || (!info?.stale && Number.isFinite(info?.rates?.[c]) && Number(info?.rates?.[c]) > 0);
+    const next = resolveDisplayCurrency({ saved: null, geo: geoCurrency, ratesAvailable: available });
+    setCurrencyState((current) => (current === next.currency ? current : next.currency));
+    setSource(next.source);
+  }, [info, geoCurrency, source]);
+
   const value = useMemo<CurrencyContextValue>(() => {
     const rate = currency === 'SAR' ? 1 : info?.rates?.[currency];
-    const ready = currency === 'SAR' || Number.isFinite(rate) && Number(rate) > 0;
+    // سعر صرف قديم (stale) مش بنعرض بيه: بنرجع للريال بدل رقم ممكن يكون غلط
+    const ready = currency === 'SAR' || (!info?.stale && Number.isFinite(rate) && Number(rate) > 0);
     const short = CURRENCIES.find((c) => c.id === currency)?.short ?? 'ر.س';
 
     const formatSar = (sar: number) => `${number(sar)} ر.س`;
@@ -147,8 +166,8 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return `≈ ${format(sar)}`;
     };
 
-    return { currency, setCurrency, info, ready, convert, format, formatSar, approx };
-  }, [currency, info, setCurrency]);
+    return { currency, source, setCurrency, info, ready, convert, format, formatSar, approx };
+  }, [currency, source, info, setCurrency]);
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 };
