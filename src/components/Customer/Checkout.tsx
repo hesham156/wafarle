@@ -21,8 +21,8 @@ import { trackEvent } from '../../lib/analytics';
 import { supabase } from '../../lib/supabase';
 import { cartActions } from '../../hooks/useCart';
 import { getBankInfo, submitBankTransfer, fileToBase64, prepareReceipt, type BankDetails } from '../../lib/bankTransfer';
-import { firstMissingField, toFulfilmentPayload, knownFields } from '../../lib/orderFields';
-import { createCheckoutOrder, capturePayPalOrder, quoteCart, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
+import { firstMissingField, toFulfilmentPayload, knownFields, prefillFulfilment } from '../../lib/orderFields';
+import { createCheckoutOrder, capturePayPalOrder, quoteCart, getFulfilmentMemory, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
 import Ltr from '../ui/Ltr';
 
 interface CartItem {
@@ -73,6 +73,8 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   // بيانات التفعيل: الحقول المطلوبة لكل باقة (جاية من الخادم) + اللي العميل كتبه
   const [fieldsByTier, setFieldsByTier] = useState<Record<string, string[]>>({});
   const [fulfilment, setFulfilment] = useState<Record<string, Record<string, string>>>({});
+  // اتعبّت خانات التفعيل من طلب سابق لنفس المنتج
+  const [prefilled, setPrefilled] = useState(false);
   // الحساب اللي داخل بيه مش حساب عميل (حساب إدارة مثلاً) — الدفع مرفوض بـ403 وبنعرضله طريق واضح
   const [needsCustomerAccount, setNeedsCustomerAccount] = useState(false);
   
@@ -101,9 +103,24 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
       // تحديث الأسعار من الخادم (السعر المخزن في المتصفح قد يكون قديماً أو معدّلاً)
       try {
-        const quote = await quoteCart(cartData.map(i => ({ pricing_tier_id: i.pricing_tier_id, quantity: i.quantity })));
+        // التسعير وذاكرة بيانات التفعيل مع بعض: التسعير من الخادم، والذاكرة بتملأ
+        // آيدي اللاعب/بريد الحساب لو العميل اشترى نفس المنتج قبل كده.
+        const [quote, memory] = await Promise.all([
+          quoteCart(cartData.map(i => ({ pricing_tier_id: i.pricing_tier_id, quantity: i.quantity }))),
+          // فشل الذاكرة ما يمنعش الشراء — بس بنسجله، والخانات تفضل فاضية
+          getFulfilmentMemory().catch((err) => {
+            console.error('fulfilment memory: تعذّر تحميل بيانات التفعيل المحفوظة', err);
+            return { products: {} as Record<string, Record<string, string>> };
+          }),
+        ]);
         const prices = new Map(quote.items.map(q => [q.pricing_tier_id, q]));
-        setFieldsByTier(Object.fromEntries(quote.items.map(q => [q.pricing_tier_id, q.activation_fields || []])));
+        const byTier = Object.fromEntries(quote.items.map(q => [q.pricing_tier_id, q.activation_fields || []]));
+        setFieldsByTier(byTier);
+        const saved = prefillFulfilment(quote.items, byTier, memory.products);
+        if (Object.keys(saved).length) {
+          setFulfilment((prev) => ({ ...saved, ...prev }));
+          setPrefilled(true);
+        }
         const refreshed = cartData.map(item => {
           const q = prices.get(item.pricing_tier_id);
           return q ? { ...item, price: q.unit_price, duration_months: q.duration_months } : item;
@@ -464,6 +481,11 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           {/* Cart Items */}
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-white mb-4">منتجاتك المختارة</h3>
+            {prefilled && (
+              <p className="text-xs text-white/60 mb-3">
+                عبّينا خانات التفعيل من طلبك السابق لنفس المنتج — راجعها وعدّلها لو اتغيرت.
+              </p>
+            )}
             <div className="space-y-4">
               {cart.map((item, index) => {
                 const fields = knownFields(fieldsByTier[item.pricing_tier_id]);
