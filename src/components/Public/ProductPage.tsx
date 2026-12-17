@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { trackFunnel } from '../../lib/funnel';
 import { ArrowRight, Check, ChevronLeft, Clock, Headphones, RotateCcw, ShieldCheck, X, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { applySeo, productSeo, productVerb } from '../../lib/seo';
+import { applySeo, productSeo, productVerb, purchasePhrase } from '../../lib/seo';
 import { cartActions } from '../../hooks/useCart';
 import { navigate } from './LandingPage';
 import SiteHeader from './SiteHeader';
@@ -253,17 +253,18 @@ const TierCard: React.FC<{
       </div>
 
       <p className="mt-5 flex items-baseline flex-wrap gap-x-2">
-        <span className="text-3xl sm:text-[34px] font-bold tabular-nums">{format(t.price)}</span>
+        {/* السعر الأساسي بالريال — نفس اللي في السلة والدفع؛ التحويل عرض ثانوي */}
+        <span className="text-3xl sm:text-[34px] font-bold tabular-nums">{sarText(t.price)}</span>
         <span className="text-white/60 text-sm">{months ? `/${months}` : ''}</span>
-        {original && <span className="text-white/40 text-base line-through tabular-nums">{format(original)}</span>}
+        {original && <span className="text-white/40 text-base line-through tabular-nums">{sarText(original)}</span>}
       </p>
       {facts.perMonth !== null && facts.months > 1 && (
         <p className="text-mint/90 text-sm mt-1 tabular-nums">
-          يعني {format(Math.round(facts.perMonth * 100) / 100)} في الشهر
+          يعني {sarText(Math.round(facts.perMonth * 100) / 100)} في الشهر
           {facts.savingVsShortest > 0 && <span className="text-white/60"> · توفير {facts.savingVsShortest}% عن أقصر مدة</span>}
         </p>
       )}
-      {showSar && <p className="text-xs text-mint/70 tabular-nums mt-0.5">{sarText(t.price)}</p>}
+      {showSar && <p className="text-xs text-mint/70 tabular-nums mt-0.5">≈ {format(t.price)}</p>}
       {feats.length > 0 && (
         <ul className="mt-4 space-y-2">
           {feats.map((f, i) => (
@@ -537,10 +538,10 @@ const ProductPage: React.FC<{
                 {summary && (
                   <div className="mt-6">
                     <p className="text-lg">
-                      تبدأ من <span className="font-bold text-mint text-2xl sm:text-3xl tabular-nums">{format(summary.price)}</span>
+                      تبدأ من <span className="font-bold text-mint text-2xl sm:text-3xl tabular-nums">{sarText(summary.price)}</span>
                       {hasDurations && monthlyPrices.length > 1 && Math.min(...monthlyPrices) < summary.price - 0.005 && (
                         <span className="text-white/70 text-sm tabular-nums">
-                          {' '}· يعني من {format(Math.round(Math.min(...monthlyPrices) * 100) / 100)} في الشهر
+                          {' '}· يعني من {sarText(Math.round(Math.min(...monthlyPrices) * 100) / 100)} في الشهر
                         </span>
                       )}
                     </p>
@@ -548,7 +549,7 @@ const ProductPage: React.FC<{
                       {tiers.length} {hasDurations ? 'باقات' : 'نسخ'} متاحة
                       {bestTier && monthlyPrices.length > 1 && ` · أفضل قيمة: ${bestTier.name}`}
                     </p>
-                    {showSar && <span className="block text-xs text-mint/70 tabular-nums mt-1">{sarText(summary.price)}</span>}
+                    {showSar && <span className="block text-xs text-mint/70 tabular-nums mt-1">≈ {format(summary.price)}</span>}
                   </div>
                 )}
                 <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-3">
@@ -583,7 +584,8 @@ const ProductPage: React.FC<{
               <SplitWords text={plansTitle} />
             </h2>
             <p className="text-white/60 text-sm mt-1">
-              السعر النهائي بالريال، والدفع مرة واحدة للمدة اللي تختارها — مفيش تجديد تلقائي.
+              السعر النهائي بالريال السعودي (SAR)، والدفع مرة واحدة للمدة اللي تختارها — مفيش تجديد تلقائي.
+              {showSar && ' المبلغ المعروض بالعملة الأخرى تقريبي للعرض بس، والخصم من الحساب بالريال.'}
             </p>
           </div>
           <div className={`mt-8 grid gap-4 lg:gap-5 ${planGrid}`}>
@@ -618,9 +620,9 @@ const ProductPage: React.FC<{
                           {f.bestValue && <span className="ms-2 text-[11px] font-semibold text-navy bg-mint px-2 py-0.5 rounded-full">أفضل قيمة</span>}
                         </td>
                         <td className="px-4 py-3 text-white/70">{durationLabel(f.months) || '—'}</td>
-                        <td className="px-4 py-3 tabular-nums">{format(t.price)} ر.س</td>
+                        <td className="px-4 py-3 tabular-nums">{sarText(t.price)}</td>
                         <td className="px-4 py-3 tabular-nums text-mint">
-                          {f.perMonth !== null ? `${format(Math.round(f.perMonth * 100) / 100)} ر.س` : '—'}
+                          {f.perMonth !== null ? sarText(Math.round(f.perMonth * 100) / 100) : '—'}
                         </td>
                         <td className="px-4 py-3 tabular-nums text-white/70">
                           {f.savingVsShortest > 0 ? `أوفر ${f.savingVsShortest}%` : '—'}
@@ -644,8 +646,8 @@ const ProductPage: React.FC<{
                   <Check className="w-4 h-4 text-mint shrink-0 mt-1" />
                   <span>
                     {verb === 'اشتراك' || verb === ''
-                      ? `اشتراك ${product.name} لمدة الباقة اللي تختارها، بيتفعّل على الحساب اللي تدينا بياناته.`
-                      : `${verb} ${product.name} — ${hasDurations ? 'لمدة الباقة اللي تختارها' : 'نسخة واحدة'}، بنجهّزه ونبلّغك ببياناته.`}
+                      ? `${purchasePhrase(product.name, verb)} لمدة الباقة اللي تختارها، بيتفعّل على الحساب اللي تدينا بياناته.`
+                      : `${purchasePhrase(product.name, verb)} — ${hasDurations ? 'لمدة الباقة اللي تختارها' : 'نسخة واحدة'}، بنجهّزه ونبلّغك ببياناته.`}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">

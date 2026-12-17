@@ -3,6 +3,8 @@
  * المنتجات والأسعار نفسها تأتي من قاعدة البيانات، وليست هنا.
  */
 
+import { brandArtFor } from '../../../lib/brandArt';
+
 const img = (name: string) => `/landing/${name}`;
 
 /**
@@ -43,7 +45,8 @@ export interface ServiceArt {
   title: string;
   /** سطر تعريفي قصير يظهر تحت الاسم */
   text: string;
-  match: RegExp;
+  /** مش مستخدم في المطابقة — الخريطة المشتركة (shared/brand-art.json) هي المرجع */
+  match?: RegExp;
   icon: string;
   /** خلفية مزخرفة للكارت المميز — اختيارية: مش كل خدمة ليها خلفية جاهزة */
   bg?: string;
@@ -118,7 +121,12 @@ export const FEATURED_ORDER = SERVICE_ART.map((s) => s.key);
 
 /** صورة الخدمة المناسبة لاسم منتج، أو null إن لم تكن له صورة جاهزة */
 export function serviceArt(productName: string): ServiceArt | null {
-  return SERVICE_ART.find((s) => s.match.test(productName)) || null;
+  // المطابقة والأيقونة من shared/brand-art.json — نفس الملف اللي السيرفر بيستخدمه
+  // في og:image والبيانات المنظمة، فمفيش نسختين تختلفوا.
+  const art = brandArtFor(productName);
+  if (!art) return null;
+  const entry = SERVICE_ART.find((s) => s.key === art.key);
+  return entry ? { ...entry, icon: art.icon } : null;
 }
 
 export const FEATURES = [

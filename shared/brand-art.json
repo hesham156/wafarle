@@ -1,0 +1,55 @@
+{
+  "note": "خريطة صور الخدمات — مصدر واحد للسيرفر (وسوم المشاركة والبيانات المنظمة) وللواجهة (صور الكروت وصفحة المنتج). match نص تعبير نمطي يُبنى منه RegExp في الطرفين.",
+  "ogSize": { "width": 1200, "height": 630 },
+  "ogBackground": "#04183a",
+  "brands": [
+    {
+      "key": "chatgpt",
+      "match": "chat\\s*-?\\s*gpt|شات\\s*جي|openai",
+      "icon": "/landing/featured-chatgpt.webp",
+      "og": "/og/chatgpt.png"
+    },
+    {
+      "key": "adobe",
+      "match": "adobe|أدوب|ادوب",
+      "icon": "/landing/featured-adobe.webp",
+      "og": "/og/adobe.png"
+    },
+    {
+      "key": "gemini",
+      "match": "gemini|جيمن|جيمين",
+      "icon": "/landing/featured-gemini.webp",
+      "og": "/og/gemini.png"
+    },
+    {
+      "key": "canva",
+      "match": "canva|كانفا",
+      "icon": "/landing/featured-canva.webp",
+      "og": "/og/canva.png"
+    },
+    {
+      "key": "netflix",
+      "match": "netflix|نتفلكس|نتفليكس",
+      "icon": "/landing/featured-netflix.webp",
+      "og": "/og/netflix.png"
+    },
+    {
+      "key": "shahid",
+      "match": "shahid|شاهد",
+      "icon": "/landing/featured-shahid.webp",
+      "og": "/og/shahid.png"
+    },
+    {
+      "key": "microsoft365",
+      "match": "microsoft|مايكروسوفت|اوفيس|أوفيس|office|365",
+      "icon": "/landing/featured-microsoft365.webp",
+      "og": "/og/microsoft365.png"
+    },
+    {
+      "key": "youtube",
+      "match": "youtube|يوتيوب",
+      "icon": "/landing/featured-youtube.webp",
+      "og": "/og/youtube.png"
+    }
+  ]
+}

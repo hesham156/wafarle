@@ -16,6 +16,16 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { findProduct, ensureProductSlugs, productPath, UUID } from './slug.js';
 import { listApprovedReviews } from './reviews.js';
+import { brandArtFor, OG_SIZE } from './brandArt.js';
+import {
+  productVerb,
+  productTitle,
+  productMetaDescription,
+  purchasePhrase,
+} from './seoText.js';
+
+// نفس الدوال متصدّرة من هنا للتوافق مع أي كود قديم بيستوردها
+export { productVerb, productTitle };
 
 const SITE = {
   name: 'وفرلي',
@@ -77,35 +87,6 @@ const money = (n) => {
 };
 
 /**
- * الكلمة اللي بيبحث بيها الناس عن المنتج، حسب نوعه:
- *   شحن عملات/جواهر لعبة   → «شحن PUBG Mobile UC»
- *   بطاقة رصيد/هدية        → «بطاقة Steam Wallet»
- *   نسخة لعبة/منتج بلا مدة  → «شراء Black Myth Wukong»
- *   اشتراك بمدة            → «اشتراك ChatGPT Plus»  (صيغة البحث الشائعة للاشتراكات)
- * «اشتراك» قبل اسم لعبة أو بطاقة شحن لا يطابق ما يكتبه الباحث، فيقل ظهور الصفحة ونسبة النقر.
- * نفس القاعدة في الواجهة (productVerb في src/lib/seo.ts) — أي تعديل هنا يقابله تعديل هناك.
- */
-const TOPUP = /\b(coins?|diamonds?|gems?|uc|cp|rp|gold|tokens?|crystals?|shards?|lunites|lattices|points|stars|live)\b|شحن|عملات|جواهر|شدات/i;
-const CARD = /\b(card|wallet|voucher|gift)\b|بطاق/i;
-
-export function productVerb(name, slug, durations = []) {
-  const text = `${name || ''} ${String(slug || '').replace(/-/g, ' ')}`;
-  if (/^(اشتراك|شحن|بطاقة|شراء)/.test(String(name || '').trim())) return '';
-  if (TOPUP.test(text)) return 'شحن';
-  if (CARD.test(text)) return 'بطاقة';
-  const hasDuration = durations.some((m) => Number(m) > 0);
-  if (durations.length && !hasDuration) return 'شراء';
-  return 'اشتراك';
-}
-
-export function productTitle(name, slug, durations = []) {
-  const n = String(name || '').trim();
-  const verb = productVerb(n, slug, durations);
-  const tail = verb === 'اشتراك' || verb === '' ? 'الباقات والأسعار' : 'الأسعار';
-  return `${verb ? `${verb} ${n}` : n} — ${tail} — ${SITE.brand}`;
-}
-
-/**
  * سياسة الإرجاع والتسليم للبيانات المنظمة — نفس صفحة /refund:
  * المنتج رقمي، لا إرجاع بعد التسليم (إلا الحالات المذكورة في السياسة)، والتسليم إلكتروني بلا رسوم.
  * Google يطلبهما في «بيانات التاجر»، وغيابهما يظهر تحذيراً في Search Console.
@@ -134,19 +115,6 @@ function digitalDeliveryLd() {
     },
   };
 }
-
-/**
- * صورة الخدمة للمنتج (نفس مطابقة SERVICE_ART في src/components/Public/landing/content.ts).
- * تُستخدم في بيانات Product المنظمة بدل صورة الغلاف العامة نفسها لكل المنتجات.
- */
-const PRODUCT_ART = [
-  [/chat\s*-?\s*gpt|شات\s*جي|openai/i, '/landing/featured-chatgpt.webp'],
-  [/adobe|أدوب|ادوب/i, '/landing/featured-adobe.webp'],
-  [/gemini|جيمن/i, '/landing/featured-gemini.webp'],
-  [/canva|كانفا/i, '/landing/featured-canva.webp'],
-  [/youtube|يوتيوب/i, '/landing/featured-youtube.webp'],
-];
-const productArt = (name) => PRODUCT_ART.find(([re]) => re.test(String(name || '')))?.[1] || null;
 
 // ------------------------------------------------------------------ خريطة الصفحات
 
@@ -227,7 +195,10 @@ const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;
 
 function headTags(page, base) {
   const canonical = page.canonical || `${base}${page.path === '/' ? '/' : page.path}`;
-  const image = `${base}${SITE.ogImage}`;
+  // صفحة المنتج بتحط صورتها (صورة الخدمة PNG)؛ أي صفحة تانية بتاخد غلاف الموقع
+  const image = `${base}${page.ogImage || SITE.ogImage}`;
+  const imageWidth = Number(page.ogImageWidth) || SITE.ogImageWidth;
+  const imageHeight = Number(page.ogImageHeight) || SITE.ogImageHeight;
   const tags = [
     `<meta name="robots" content="${esc(page.robots || 'index,follow,max-image-preview:large,max-snippet:-1')}" />`,
     `<link rel="canonical" href="${esc(canonical)}" />`,
@@ -238,8 +209,8 @@ function headTags(page, base) {
     `<meta property="og:description" content="${esc(page.description)}" />`,
     `<meta property="og:url" content="${esc(canonical)}" />`,
     `<meta property="og:image" content="${esc(image)}" />`,
-    `<meta property="og:image:width" content="${SITE.ogImageWidth}" />`,
-    `<meta property="og:image:height" content="${SITE.ogImageHeight}" />`,
+    `<meta property="og:image:width" content="${imageWidth}" />`,
+    `<meta property="og:image:height" content="${imageHeight}" />`,
     `<meta property="og:image:alt" content="${esc(SITE.brand)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(page.title)}" />`,
@@ -380,7 +351,8 @@ function productNoscript(product, tiers, base, reviews) {
     .slice(0, 5)
     .map((r) => `<li><strong>${esc(r.author_name || 'عميل وفرلي')}</strong> — ${esc(r.rating)}/5${r.body ? `: ${esc(r.body)}` : ''}</li>`)
     .join('');
-  return `<div style="${noscriptStyle}"><h1>${esc(product.name)} — ${esc(SITE.name)}</h1><p>${esc(product.description)}</p>${
+  const heading = purchasePhrase(product.name, productVerb(product.name, product.slug, tiers.map((t) => t.duration_months)));
+  return `<div style="${noscriptStyle}"><h1>${esc(heading)} — ${esc(SITE.name)}</h1><p>${esc(product.description)}</p>${
     rows
       ? `<table><caption>الباقات والأسعار</caption><thead><tr><th>الباقة</th><th>المدة (شهر)</th><th>السعر</th></tr></thead><tbody>${rows}</tbody></table>`
       : ''
@@ -422,15 +394,6 @@ async function activeTiers(productId) {
   return rows;
 }
 
-/** وصف الصفحة: وصف الأدمن إن كان كافياً، وإلا جملة تُكمل الاسم والسعر (وصف قصير جداً لا يفيد البحث) */
-function productDescription(product, lowest) {
-  const own = String(product.description || '').trim();
-  if (own.length >= 90) return own.slice(0, 200);
-  const offer = lowest == null ? 'باقات مرنة تناسب استخدامك' : `باقات تبدأ من ${money(lowest)} ر.س`;
-  const sentence = `${offer} في وفرلي، مع تفعيل سريع ودفع آمن عبر PayPal ودعم على مدار الساعة.`;
-  return (own ? `${own} — ${sentence}` : sentence).slice(0, 200);
-}
-
 /**
  * تقييمات المنتج في البيانات المنظمة: نفس التقييمات المعتمدة التي تظهر للزائر على صفحة
  * المنتج (Reviews.tsx ← GET /api/reviews)، فلا يُعلَن في البحث ما لا يراه الزائر.
@@ -459,8 +422,9 @@ function reviewsLd(reviews) {
 function productPage(product, tiers, base, reviews) {
   const path = productPath(product);
   const lowest = tiers.length ? Math.min(...tiers.map((t) => Number(t.price))) : null;
-  const description = productDescription(product, lowest);
-  const art = productArt(product.name);
+  // الوصف من المُدد والأسعار المخزّنة (نفس الدالة في نسخة الواجهة — اختبار تكافؤ)
+  const description = productMetaDescription(product, tiers);
+  const art = brandArtFor(product.name);
   const url = `${base}${path}`;
   // عرض لكل باقة: «بيانات التاجر» في Google تقبل Offer فقط (لا AggregateOffer)،
   // ومقتطف المنتج يحسب منها أقل وأعلى سعر بنفسه
@@ -484,7 +448,7 @@ function productPage(product, tiers, base, reviews) {
       description,
       url: `${base}${path}`,
       brand: { '@type': 'Brand', name: product.name },
-      image: art ? [`${base}${art}`, `${base}${SITE.ogImage}`] : `${base}${SITE.ogImage}`,
+      image: art ? [`${base}${art.og}`, `${base}${SITE.ogImage}`] : `${base}${SITE.ogImage}`,
       ...reviewsLd(reviews),
       ...(offers.length ? { offers } : {}),
     },
@@ -503,6 +467,8 @@ function productPage(product, tiers, base, reviews) {
     title: productTitle(product.name, product.slug, tiers.map((t) => t.duration_months)),
     description,
     ogType: 'product',
+    // صورة الخدمة للمشاركة (PNG 1200×630 — واتساب وتيليجرام ما بيعرضوش webp/svg)
+    ...(art ? { ogImage: art.og, ogImageWidth: OG_SIZE.width, ogImageHeight: OG_SIZE.height } : {}),
     price: lowest,
     jsonLd,
     noscript: productNoscript(product, tiers, base, reviews),

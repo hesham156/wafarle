@@ -11,6 +11,7 @@
     "create-admin": "node server/scripts/create-admin.js",
     "build": "vite build && node scripts/precompress.mjs dist",
     "lint": "eslint .",
+    "test": "node --test server/*.test.js && node --test --experimental-strip-types src/lib/*.test.ts",
     "preview": "vite preview",
     "start": "node server/index.js",
     "delete-user": "node server/scripts/delete-user.js"
