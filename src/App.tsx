@@ -1,25 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CurrencyProvider } from './contexts/CurrencyContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Notifier from './components/ui/Notifier';
-import AuthPage from './components/Auth/AuthPage';
-import CustomerAuthPage from './components/Customer/CustomerAuthPage';
-import ForgotPasswordPage from './components/Auth/ForgotPasswordPage';
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const AuthPage = lazy(() => import('./components/Auth/AuthPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CustomerAuthPage = lazy(() => import('./components/Customer/CustomerAuthPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const ForgotPasswordPage = lazy(() => import('./components/Auth/ForgotPasswordPage'));
 import LandingPage, { AFTER_AUTH_KEY } from './components/Public/LandingPage';
-import ProductPage from './components/Public/ProductPage';
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const ProductPage = lazy(() => import('./components/Public/ProductPage'));
 import { excludeCurrentUser, trackPage } from './lib/analytics';
 import { trackFunnel } from './lib/funnel';
 import PayPalBoundary from './components/PayPalBoundary';
 import NotFound from './components/ui/NotFound';
-import CartPage from './components/Public/CartPage';
-import GuestStorefront from './components/Public/GuestStorefront';
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CartPage = lazy(() => import('./components/Public/CartPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const GuestStorefront = lazy(() => import('./components/Public/GuestStorefront'));
 import HayyakWidget from './components/Public/HayyakWidget';
-import PrivacyPage from './components/Public/legal/PrivacyPage';
-import TermsPage from './components/Public/legal/TermsPage';
-import RefundPage from './components/Public/legal/RefundPage';
-import ContactPage from './components/Public/legal/ContactPage';
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const PrivacyPage = lazy(() => import('./components/Public/legal/PrivacyPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const TermsPage = lazy(() => import('./components/Public/legal/TermsPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const RefundPage = lazy(() => import('./components/Public/legal/RefundPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const ContactPage = lazy(() => import('./components/Public/legal/ContactPage'));
 import PageTransition from './motion/PageTransition';
+import PageLoading from './components/ui/PageLoading';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, SERVICES_TITLE, SERVICES_DESCRIPTION, NOT_FOUND_TITLE } from './lib/seo';
 
 // صفحات العميل التي تحتاج تسجيل دخول (لزائر يفتحها مباشرة → صفحة الدخول)
@@ -27,36 +38,65 @@ const CUSTOMER_PAGES = new Set(['subscriptions', 'request-subscription', 'checko
 // صفحات المعلومات العامة: متاحة للزائر وللعميل المسجل، ومفهرسة في جوجل
 const LEGAL_PAGES = new Set(['privacy', 'terms', 'refund', 'contact']);
 import CustomerLayout from './components/Customer/CustomerLayout';
-import CustomerDashboard from './components/Customer/CustomerDashboard';
-import CustomerSubscriptions from './components/Customer/CustomerSubscriptions';
-import CustomerInvoices from './components/Customer/CustomerInvoices';
-import SubscriptionRequest from './components/Customer/SubscriptionRequest';
-import Checkout from './components/Customer/Checkout';
-import PaymentSuccess from './components/Customer/PaymentSuccess';
-import CustomerProfile from './components/Customer/CustomerProfile';
-import ServicesPage from './components/Customer/ServicesPage';
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CustomerDashboard = lazy(() => import('./components/Customer/CustomerDashboard'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CustomerSubscriptions = lazy(() => import('./components/Customer/CustomerSubscriptions'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CustomerInvoices = lazy(() => import('./components/Customer/CustomerInvoices'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const SubscriptionRequest = lazy(() => import('./components/Customer/SubscriptionRequest'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Checkout = lazy(() => import('./components/Customer/Checkout'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const PaymentSuccess = lazy(() => import('./components/Customer/PaymentSuccess'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CustomerProfile = lazy(() => import('./components/Customer/CustomerProfile'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const ServicesPage = lazy(() => import('./components/Customer/ServicesPage'));
 import Layout from './components/Layout';
-import Dashboard from './components/Dashboard';
-import Products from './components/Products';
-import PricingTiers from './components/PricingTiers';
-import Customers from './components/Customers';
-import CustomerFile from './components/CustomerFile';
-import Subscriptions from './components/Subscriptions';
-import Invoices from './components/Invoices';
-import Payments from './components/Payments';
-import Today from './components/Today';
-import QuickActions from './components/QuickActions';
-import Funnel from './components/Funnel';
-import AdminAlerts from './components/AdminAlerts';
-import PurchasesSales from './components/PurchasesSales';
-import ProfitLoss from './components/ProfitLoss';
-import ExpiringSubscriptions from './components/ExpiringSubscriptions';
-import ApiPage from './components/ApiPage';
-import PaymentSettings from './components/PaymentSettings';
-import NotificationsPage from './components/NotificationsPage';
-import DailySalesCosts from './components/DailySalesCosts';
-import SubscriptionRequests from './components/SubscriptionRequests';
-import CustomerAccounts from './components/CustomerAccounts';
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Dashboard = lazy(() => import('./components/Dashboard'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Products = lazy(() => import('./components/Products'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const PricingTiers = lazy(() => import('./components/PricingTiers'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Customers = lazy(() => import('./components/Customers'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CustomerFile = lazy(() => import('./components/CustomerFile'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Subscriptions = lazy(() => import('./components/Subscriptions'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Invoices = lazy(() => import('./components/Invoices'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Payments = lazy(() => import('./components/Payments'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Today = lazy(() => import('./components/Today'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const QuickActions = lazy(() => import('./components/QuickActions'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const Funnel = lazy(() => import('./components/Funnel'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const AdminAlerts = lazy(() => import('./components/AdminAlerts'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const PurchasesSales = lazy(() => import('./components/PurchasesSales'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const ProfitLoss = lazy(() => import('./components/ProfitLoss'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const ExpiringSubscriptions = lazy(() => import('./components/ExpiringSubscriptions'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const ApiPage = lazy(() => import('./components/ApiPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const PaymentSettings = lazy(() => import('./components/PaymentSettings'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const NotificationsPage = lazy(() => import('./components/NotificationsPage'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const DailySalesCosts = lazy(() => import('./components/DailySalesCosts'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const SubscriptionRequests = lazy(() => import('./components/SubscriptionRequests'));
+// صفحة مستقلة: تتحمّل أول ما تُفتح بس، مش مع أول زيارة للموقع
+const CustomerAccounts = lazy(() => import('./components/CustomerAccounts'));
 
 const AppContent: React.FC = () => {
   const { user, loading, userType } = useAuth();
@@ -208,7 +248,11 @@ const AppContent: React.FC = () => {
 
   // كل صفحة تدخل بحركة قصيرة (src/motion/PageTransition) — لا انتظار قبل عرضها
   const pageKey = `${isAdmin ? 'admin' : userType}:${currentPage}`;
-  const page = (node: React.ReactNode) => <PageTransition pageKey={pageKey}>{node}</PageTransition>;
+  const page = (node: React.ReactNode) => (
+    <Suspense fallback={<PageLoading dark={!isAdmin} />}>
+      <PageTransition pageKey={pageKey}>{node}</PageTransition>
+    </Suspense>
+  );
   // حياك: فقاعة المحادثة على الصفحات العامة بس (الرئيسية/المتجر/المنتج/السلة/
   // صفحات المعلومات) — مش على لوحة الإدارة ولا بوابة العميل ولا صفحات الدخول.
   const publicPage = (node: React.ReactNode) =>
@@ -346,17 +390,19 @@ const AppContent: React.FC = () => {
 
   return (
     <ErrorBoundary>
-      <PageTransition pageKey={pageKey}>
-        {isAdmin ? (
-          <Layout currentPage={currentPage} onPageChange={handlePageChange}>
-            {renderAdminPage()}
-          </Layout>
-        ) : (
-          <CustomerLayout currentPage={currentPage} onPageChange={handlePageChange}>
-            {renderCustomerPage()}
-          </CustomerLayout>
-        )}
-      </PageTransition>
+      <Suspense fallback={<PageLoading dark={!isAdmin} />}>
+        <PageTransition pageKey={pageKey}>
+          {isAdmin ? (
+            <Layout currentPage={currentPage} onPageChange={handlePageChange}>
+              {renderAdminPage()}
+            </Layout>
+          ) : (
+            <CustomerLayout currentPage={currentPage} onPageChange={handlePageChange}>
+              {renderCustomerPage()}
+            </CustomerLayout>
+          )}
+        </PageTransition>
+      </Suspense>
     </ErrorBoundary>
   );
 };
