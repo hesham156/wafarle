@@ -17,6 +17,7 @@
 import crypto from 'node:crypto';
 import { pool } from './db.js';
 import { config } from './config.js';
+import { cartEligibility, DEFAULT_MAX_AGE_HOURS } from './cartEligibility.js';
 
 const BASE_URL = String(process.env.HAYYAK_BASE_URL || 'https://7ayak.app').replace(/\/+$/, '');
 const STORE_ID = String(process.env.HAYYAK_STORE_ID || '').trim();
@@ -305,6 +306,9 @@ export async function notifySubscriptionActivated({ subscriptionId, customerId }
 // ملاحظة: طلبات التحويل البنكي «بانتظار المراجعة» مش سلة متروكة — العميل حوّل
 // وإحنا بنراجع، والحدث ده مش هيتبعت ليهم.
 const CART_WINDOW_MINUTES = Math.max(15, Number(process.env.HAYYAK_CART_WINDOW_MINUTES || 60));
+// حد أقصى لعمر السلة: سلة من يوم أو أكتر مش «متروكة» — العميل غالباً نسيها أو اشترى
+// من مكان تاني، وتذكيرها بيبان كأننا مش شايفين إنه اشترى. 24 ساعة افتراضياً.
+const CART_MAX_AGE_HOURS = Math.max(1, Number(process.env.HAYYAK_CART_MAX_AGE_HOURS || DEFAULT_MAX_AGE_HOURS));
 const CART_SWEEP_MINUTES = Math.max(5, Number(process.env.HAYYAK_CART_SWEEP_MINUTES || 10));
 // مدة الحجز المؤقت: أطول من أقصى وقت إرسال بكتير، وأقصر من إن سلة تضيع لو نسخة وقعت
 const CLAIM_LEASE_MINUTES = Math.max(5, Number(process.env.HAYYAK_CART_CLAIM_MINUTES || 15));
@@ -340,7 +344,7 @@ export async function sweepAbandonedCarts({ windowMinutes = CART_WINDOW_MINUTES,
   if (!hayyakConfigured()) return skip('cart.abandoned');
 
   const { rows } = await pool.query(
-    `SELECT po.id, po.amount_sar, po.items, po.created_at,
+    `SELECT po.id, po.customer_id, po.amount_sar, po.items, po.created_at,
             c.name AS customer_name, c.phone AS customer_phone,
             (SELECT p.slug
                FROM pricing_tiers t JOIN products p ON p.id = t.product_id
@@ -354,17 +358,66 @@ export async function sweepAbandonedCarts({ windowMinutes = CART_WINDOW_MINUTES,
         AND (po.hayyak_cart_claimed_at IS NULL
              OR po.hayyak_cart_claimed_at < now() - ($2::int || ' minutes')::interval)
         AND po.created_at < now() - ($1::int || ' minutes')::interval
+        -- حد أقصى للعمر: أقدم من كده مش سلة متروكة، وبنستبعدها من الاستعلام نفسه
+        -- عشان ما تاخدش مكان سلات أحدث في الـ LIMIT
+        AND po.created_at > now() - ($3::int || ' hours')::interval
         AND COALESCE(c.phone, '') <> ''
       ORDER BY po.created_at
       LIMIT 50`,
-    [windowMinutes, CLAIM_LEASE_MINUTES],
+    [windowMinutes, CLAIM_LEASE_MINUTES, CART_MAX_AGE_HOURS],
   );
   if (!rows.length) return { ok: true, sent: 0, candidates: 0 };
-  if (dryRun) return { ok: true, dryRun: true, sent: 0, candidates: rows.length, orders: rows.map((r) => r.id) };
+
+  // القرار النهائي في JS (دالة نقية متختبرة): العمر، وأي دفعة للعميل بعد السلة.
+  // الاستعلام فوق فلتر مبدئي؛ القواعد هنا هي المرجع.
+  const customerIds = [...new Set(rows.map((r) => r.customer_id).filter(Boolean))];
+  const paidByCustomer = new Map();
+  if (customerIds.length) {
+    const { rows: paid } = await pool.query(
+      `SELECT id, customer_id, status, paid_at, created_at
+         FROM payment_orders
+        WHERE customer_id = ANY($1::uuid[])
+          AND status = 'paid'`,
+      [customerIds],
+    );
+    for (const p of paid) {
+      if (!paidByCustomer.has(p.customer_id)) paidByCustomer.set(p.customer_id, []);
+      paidByCustomer.get(p.customer_id).push(p);
+    }
+  }
+  const now = new Date();
+  const skipped = [];
+  const eligible = [];
+  for (const row of rows) {
+    const verdict = cartEligibility({
+      cart: row,
+      paidOrders: paidByCustomer.get(row.customer_id) || [],
+      now,
+      minAgeMinutes: windowMinutes,
+      maxAgeHours: CART_MAX_AGE_HOURS,
+    });
+    if (verdict.eligible) eligible.push(row);
+    else skipped.push({ id: row.id, reason: verdict.reason });
+  }
+  if (skipped.length) {
+    console.log(`hayyak: ${skipped.length} سلة اتخطّت — ${JSON.stringify(skipped).slice(0, 400)}`);
+  }
+  if (!eligible.length) return { ok: true, sent: 0, candidates: rows.length, skipped };
+
+  if (dryRun) {
+    return {
+      ok: true,
+      dryRun: true,
+      sent: 0,
+      candidates: rows.length,
+      orders: eligible.map((r) => r.id),
+      skipped,
+    };
+  }
 
   // حجز ذري مؤقت (lease): يمنع نسختين من الخادم يبعتوا نفس السلة، لكنه مايعتبرهاش
   // «اتبعتت» — التسجيل النهائي (notified_at) بيحصل بعد نجاح الإرسال بس.
-  const ids = rows.map((r) => r.id);
+  const ids = eligible.map((r) => r.id);
   const claimed = await pool.query(
     `UPDATE payment_orders
         SET hayyak_cart_claimed_at = now()
@@ -378,7 +431,7 @@ export async function sweepAbandonedCarts({ windowMinutes = CART_WINDOW_MINUTES,
   );
   const claimedIds = new Set(claimed.rows.map((r) => r.id));
   let sent = 0;
-  for (const row of rows) {
+  for (const row of eligible) {
     if (!claimedIds.has(row.id)) continue; // اتدفع في اللحظة دي، أو حجزته نسخة تانية
     const result = await sendEvent('cart.abandoned', buildAbandonedCart(row));
     if (result.ok) {
@@ -394,7 +447,7 @@ export async function sweepAbandonedCarts({ windowMinutes = CART_WINDOW_MINUTES,
       console.error(`hayyak: cart.abandoned فشل للطلب ${row.id} — ${JSON.stringify(result).slice(0, 200)}`);
     }
   }
-  return { ok: true, sent, candidates: rows.length };
+  return { ok: true, sent, candidates: rows.length, skipped };
 }
 
 /** الفحص الدوري جوه نفس عملية الخادم (نفس نمط expiry.js) */
