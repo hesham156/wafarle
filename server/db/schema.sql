@@ -374,6 +374,18 @@ CREATE INDEX IF NOT EXISTS idx_payment_orders_activation_pending
   ON payment_orders (paid_at DESC)
   WHERE status = 'paid' AND activation_delivered_at IS NULL;
 
+-- ============ ذاكرة بيانات التفعيل ============
+-- آخر بيانات كتبها العميل لكل منتج (آيدي اللاعب/المنطقة/بريد الحساب) عشان الشيك آوت
+-- يملأ الخانات تلقائياً في الشراء التالي. صف واحد لكل (عميل، منتج)، والبيانات
+-- بتتكتب بعد نجاح الدفع بس، وجوها الحقول المعروفة فقط (server/orderFields.js).
+CREATE TABLE IF NOT EXISTS customer_fulfilment (
+  customer_id uuid NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  product_id  uuid NOT NULL REFERENCES products(id)  ON DELETE CASCADE,
+  fields      jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (customer_id, product_id)
+);
+
 -- ============ استرداد كلمة المرور ============
 -- (إبطال الجلسات بعد الاسترداد يتم عبر auth_users.token_version)
 

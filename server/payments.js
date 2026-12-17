@@ -19,6 +19,7 @@ import { alertPaymentReview, alertGatewayFailure } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
 import { notifyOrderPaid } from './hayyak.js';
 import { normalizeActivationFields, validateFulfilment, fulfilmentSummary } from './orderFields.js';
+import { saveFulfilmentMemory, loadFulfilmentMemory } from './fulfilmentMemory.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 20;
@@ -86,6 +87,8 @@ export async function priceCart(db, items) {
   }
   const lines = rows.map((r) => ({
     pricing_tier_id: r.id,
+    // منتج الباقة: بيتستخدم في ذاكرة بيانات التفعيل (العميل اللي اشترى نفس المنتج قبل كده)
+    product_id: r.product_id,
     product_name: r.product_name || '',
     tier_name: r.name,
     duration_months: r.duration_months,
@@ -220,6 +223,15 @@ export async function fulfillCart(client, po, note) {
     }
   }
   await client.query('UPDATE invoices SET subscription_id = $1 WHERE id = $2', [firstSub, inv.id]);
+
+  // ذاكرة بيانات التفعيل: المرة الجاية الخانات هتتعبّى لوحدها لنفس المنتج.
+  // فشلها ما بيفشّلش التفعيل (العميل دفع واستلم)، بس بيتسجل بوضوح في اللوج.
+  try {
+    await saveFulfilmentMemory(client, po.customer_id, po.items, po.fulfilment);
+  } catch (e) {
+    console.error(`fulfilment memory: تعذّر حفظ بيانات التفعيل للطلب ${po.id} — ${e.message}`);
+  }
+
   return inv.id;
 }
 
@@ -402,6 +414,13 @@ export function registerPaymentRoutes(app) {
   app.get('/api/payments/config', (_req, res) => {
     res.json({ clientId: config.paypal.clientId, mode: config.paypal.mode, sarToUsd: config.sarToUsd, enabled: paypalConfigured() });
   });
+
+  // ذاكرة بيانات التفعيل للعميل الحالي (الشيك آوت بيستخدمها يملأ الخانات)
+  app.get('/api/payments/fulfilment-memory', requireUser, wrap(async (req, res) => {
+    const customerId = await currentCustomerId(pool, req.ctx);
+    if (!customerId) return res.json({ products: {} });
+    res.json({ products: await loadFulfilmentMemory(pool, customerId) });
+  }));
 
   app.post('/api/payments/quote', wrap(async (req, res) => {
     const { lines, totalSar, totalUsd } = await priceCart(pool, req.body?.items);

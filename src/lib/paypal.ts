@@ -18,6 +18,8 @@ export interface FulfilmentLine {
 }
 
 export interface QuotedLine extends CartLine {
+  /** منتج الباقة — بيثبت إن البند ده لنفس المنتج اللي عندنا بيانات محفوظة له */
+  product_id?: string | null;
   product_name: string;
   tier_name: string;
   duration_months: number;
@@ -38,6 +40,10 @@ export interface CaptureResult {
 /** تسعير السلة من قاعدة البيانات (الأسعار المخزنة في المتصفح للعرض فقط) */
 export const quoteCart = (items: CartLine[]) =>
   apiRequest<{ items: QuotedLine[]; total_sar: number; total_usd: number }>('/payments/quote', { items });
+
+/** بيانات التفعيل المحفوظة من طلبات سابقة (لكل منتج) — بتُستخدم لملء خانات الشيك آوت */
+export const getFulfilmentMemory = () =>
+  apiRequest<{ products: Record<string, Record<string, string>> }>('/payments/fulfilment-memory');
 
 /** إنشاء طلب PayPal لسلة المشتريات — يُرجع orderID لأزرار PayPal */
 export const createCheckoutOrder = async (items: CartLine[], fulfilment: FulfilmentLine[] = []) =>

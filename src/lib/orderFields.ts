@@ -97,3 +97,36 @@ export function toFulfilmentPayload(
     })
     .filter((line) => Object.keys(line.values).length > 0);
 }
+
+/**
+ * يملأ بيانات التفعيل من آخر طلب لنفس المنتج.
+ *
+ * - بيرجع كائن جديد { [pricing_tier_id]: { key: value } } بالحقول المعروفة بس
+ *   اللي الباقة الحالية بتطلبها — أي مفتاح تاني بيتجاهل.
+ * - القيم الفاضية مش بتتحط.
+ * - المنتجات اللي مالهاش بيانات محفوظة مش بتظهر في النتيجة أصلاً (مش كائن فاضي).
+ *
+ * @param items بنود السلة (لازم يكون فيها product_id — بيجي من تسعير الخادم)
+ * @param fieldsByTier الحقول المطلوبة لكل باقة (من نفس التسعير)
+ * @param savedByProduct بيانات محفوظة لكل product_id
+ */
+export function prefillFulfilment(
+  items: { pricing_tier_id: string; product_id?: string | null }[],
+  fieldsByTier: Record<string, string[]>,
+  savedByProduct: Record<string, Record<string, string>> | null | undefined,
+): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  if (!savedByProduct) return out;
+  for (const item of Array.isArray(items) ? items : []) {
+    const saved = savedByProduct[String(item?.product_id || '')];
+    if (!saved) continue;
+    const known = knownFields(fieldsByTier[item.pricing_tier_id]).map((f) => f.key);
+    const values: Record<string, string> = {};
+    for (const key of known) {
+      const value = String(saved[key] ?? '').trim();
+      if (value) values[key] = value.slice(0, fieldByKey(key)?.max || 200);
+    }
+    if (Object.keys(values).length) out[item.pricing_tier_id] = values;
+  }
+  return out;
+}
