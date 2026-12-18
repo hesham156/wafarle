@@ -23,6 +23,7 @@ import {
   Search,
   Filter,
   Zap,
+  Ticket,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -43,6 +44,7 @@ const menuSections: { title?: string; items: MenuItem[] }[] = [
       { id: 'expiring-subscriptions', label: 'تنتهي قريباً', icon: AlertTriangle },
       { id: 'invoices', label: 'الفواتير', icon: FileText },
       { id: 'payments', label: 'المدفوعات', icon: Wallet },
+      { id: 'coupons', label: 'أكواد الخصم', icon: Ticket },
     ],
   },
   {

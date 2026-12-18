@@ -46,6 +46,7 @@ import Invoices from './components/Invoices';
 import Payments from './components/Payments';
 import Today from './components/Today';
 import QuickActions from './components/QuickActions';
+import Coupons from './components/Coupons';
 import Funnel from './components/Funnel';
 import AdminAlerts from './components/AdminAlerts';
 import PurchasesSales from './components/PurchasesSales';
@@ -325,6 +326,8 @@ const AppContent: React.FC = () => {
         return <Invoices />;
       case 'payments':
         return <Payments />;
+      case 'coupons':
+        return <Coupons />;
       case 'purchases-sales':
         return <PurchasesSales />;
       case 'profit-loss':

@@ -77,6 +77,11 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   const [prefilled, setPrefilled] = useState(false);
   // الحساب اللي داخل بيه مش حساب عميل (حساب إدارة مثلاً) — الدفع مرفوض بـ403 وبنعرضله طريق واضح
   const [needsCustomerAccount, setNeedsCustomerAccount] = useState(false);
+  // كود الخصم: الخادم هو اللي بيحسب الخصم والإجمالي الجديد، مش المتصفح
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState<{ code: string; discount_sar: number; total_sar: number } | null>(null);
+  const [couponErr, setCouponErr] = useState<string | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
   
   const [customerForm, setCustomerForm] = useState({
     name: '',
@@ -233,6 +238,36 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
     return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
   };
 
+  /** المبلغ اللي هيتدفع فعلاً: إجمالي الخادم بعد الخصم لو فيه كود مطبّق */
+  const payableTotal = () => (coupon ? coupon.total_sar : getCartTotal());
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponBusy(true);
+    setCouponErr(null);
+    try {
+      const quote = await quoteCart(
+        cart.map(i => ({ pricing_tier_id: i.pricing_tier_id, quantity: i.quantity })),
+        code,
+      );
+      if (!quote.coupon) throw new Error('كود الخصم غير صحيح');
+      setCoupon({ code: quote.coupon.code, discount_sar: quote.discount_sar, total_sar: quote.total_sar });
+      setCouponInput(quote.coupon.code);
+    } catch (err) {
+      setCoupon(null);
+      setCouponErr(err instanceof Error ? err.message : 'تعذّر تطبيق كود الخصم');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const clearCoupon = () => {
+    setCoupon(null);
+    setCouponInput('');
+    setCouponErr(null);
+  };
+
 
 
   const validateCustomerInfo = () => {
@@ -377,6 +412,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
         cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity })),
         { name: receiptFile.name, mime: receiptFile.type, data },
         toFulfilmentPayload(fulfilment),
+        coupon?.code,
       );
       cartActions.clear();
       setBankDone(true);
@@ -738,13 +774,51 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                 </div>
               ))}
             </div>
+            {coupon && (
+              <div className="flex justify-between text-mint">
+                <span>خصم ({coupon.code})</span>
+                <span>- ر.س {coupon.discount_sar.toFixed(2)}</span>
+              </div>
+            )}
             <div className="border-t border-white/20 mt-3 pt-3 flex justify-between font-bold">
               <span>الإجمالي:</span>
-              <span className="text-mint">ر.س {getCartTotal().toFixed(2)}</span>
+              <span className="text-mint">ر.س {payableTotal().toFixed(2)}</span>
             </div>
             <p className="text-sm text-white/70 mt-2">
-              المبلغ بالدولار: ${convertSARToUSD(getCartTotal()).toFixed(2)} USD
+              المبلغ بالدولار: ${convertSARToUSD(payableTotal()).toFixed(2)} USD
             </p>
+
+            <div className="mt-4 pt-4 border-t border-white/20">
+              {coupon ? (
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-mint">الكود {coupon.code} مطبّق — وفّرت ر.س {coupon.discount_sar.toFixed(2)}</span>
+                  <button type="button" onClick={clearCoupon} className="text-white/70 hover:text-white underline">
+                    شيل الكود
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex gap-2">
+                    <input
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="كود الخصم"
+                      dir="ltr"
+                      className="flex-1 px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyCoupon}
+                      disabled={couponBusy || !couponInput.trim()}
+                      className="px-4 py-2 rounded-lg bg-mint text-navy font-semibold text-sm disabled:opacity-50"
+                    >
+                      {couponBusy ? '...' : 'تطبيق'}
+                    </button>
+                  </div>
+                  {couponErr && <p className="text-sm text-red-300 mt-2">{couponErr}</p>}
+                </div>
+              )}
+            </div>
           </div>
 
           {bank && (
@@ -828,6 +902,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                     return await createCheckoutOrder(
                       cart.map(item => ({ pricing_tier_id: item.pricing_tier_id, quantity: item.quantity })),
                       toFulfilmentPayload(fulfilment),
+                      coupon?.code,
                     );
                   } catch (e) {
                     // بدون كده PayPal بيبلع الخطأ ويظهر رسالة إنجليزية عامة
