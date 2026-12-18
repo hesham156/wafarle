@@ -16,7 +16,7 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { findProduct, ensureProductSlugs, productPath, UUID } from './slug.js';
 import { listApprovedReviews } from './reviews.js';
-import { brandArtFor, OG_SIZE } from './brandArt.js';
+import { brandArtFor, ogForSlug, OG_SIZE } from './brandArt.js';
 import {
   productVerb,
   productTitle,
@@ -425,6 +425,8 @@ function productPage(product, tiers, base, reviews) {
   // الوصف من المُدد والأسعار المخزّنة (نفس الدالة في نسخة الواجهة — اختبار تكافؤ)
   const description = productMetaDescription(product, tiers);
   const art = brandArtFor(product.name);
+  // صورة المشاركة: صورة المنتج نفسها (بالـslug) وإلا صورة الخدمة الجاهزة
+  const ogImage = ogForSlug(product.slug) || art?.og || null;
   const url = `${base}${path}`;
   // عرض لكل باقة: «بيانات التاجر» في Google تقبل Offer فقط (لا AggregateOffer)،
   // ومقتطف المنتج يحسب منها أقل وأعلى سعر بنفسه
@@ -448,7 +450,7 @@ function productPage(product, tiers, base, reviews) {
       description,
       url: `${base}${path}`,
       brand: { '@type': 'Brand', name: product.name },
-      image: art ? [`${base}${art.og}`, `${base}${SITE.ogImage}`] : `${base}${SITE.ogImage}`,
+      image: ogImage ? [`${base}${ogImage}`, `${base}${SITE.ogImage}`] : `${base}${SITE.ogImage}`,
       ...reviewsLd(reviews),
       ...(offers.length ? { offers } : {}),
     },
@@ -468,7 +470,7 @@ function productPage(product, tiers, base, reviews) {
     description,
     ogType: 'product',
     // صورة الخدمة للمشاركة (PNG 1200×630 — واتساب وتيليجرام ما بيعرضوش webp/svg)
-    ...(art ? { ogImage: art.og, ogImageWidth: OG_SIZE.width, ogImageHeight: OG_SIZE.height } : {}),
+    ...(ogImage ? { ogImage, ogImageWidth: OG_SIZE.width, ogImageHeight: OG_SIZE.height } : {}),
     price: lowest,
     jsonLd,
     noscript: productNoscript(product, tiers, base, reviews),
