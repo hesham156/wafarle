@@ -392,6 +392,30 @@ CREATE TABLE IF NOT EXISTS customer_fulfilment (
   updated_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (customer_id, product_id)
 );
+-- ============ أكواد الخصم (الكوبونات) ============
+-- الكود إما نسبة (%) أو مبلغ ثابت (ر.س) — واحد بس، ومفيش قيمة افتراضية: النسبة
+-- والمبلغ بيتحددوا من شاشة الإدارة. الخصم بيتحسب على السيرفر من إجمالي الطلب.
+CREATE TABLE IF NOT EXISTS coupons (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL,
+  percent_off numeric(5,2),
+  amount_off numeric(12,2),
+  min_total numeric(12,2) NOT NULL DEFAULT 0,
+  max_uses integer,
+  used_count integer NOT NULL DEFAULT 0,
+  starts_at timestamptz,
+  expires_at timestamptz,
+  is_active boolean NOT NULL DEFAULT true,
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT coupons_one_kind CHECK ((percent_off IS NULL) <> (amount_off IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_coupons_code ON coupons (upper(code));
+-- الكود اللي استخدمه العميل والخصم اللي خده — محفوظين على الطلب نفسه
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS coupon_code text;
+ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS discount_sar numeric(12,2) NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_payment_orders_coupon_code ON payment_orders (upper(coupon_code)) WHERE coupon_code IS NOT NULL;
 
 -- ============ استرداد كلمة المرور ============
 -- (إبطال الجلسات بعد الاسترداد يتم عبر auth_users.token_version)
