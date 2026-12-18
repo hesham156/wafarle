@@ -20,6 +20,7 @@ import { requireAdmin } from './auth.js';
 import { rateLimit } from './rateLimit.js';
 import { HttpError, requireUser, currentCustomerId, priceCart, fulfillCart, wrap } from './payments.js';
 import { validateFulfilment } from './orderFields.js';
+import { deliverActivationEmail } from './activationDelivery.js';
 import { resolveCoupon } from './coupons.js';
 
 const KEY = 'bank_transfer';
@@ -182,6 +183,8 @@ export function registerBankTransferRoutes(app) {
         "UPDATE payment_orders SET status = 'paid', paid_at = now(), invoice_id = $1, updated_at = now() WHERE id = $2", [invoiceId, po.id]);
       await client.query('COMMIT');
       notifyOrderStatus(po.id, 'paid').catch(() => {});
+      // بيانات التفعيل على الإيميل (مقفول افتراضياً) — فشلها بيتسجل ومش بيمنع الموافقة
+      deliverActivationEmail(po.id).catch((e) => console.error('activation email:', e.message));
       res.json({ status: 'paid', invoice_id: invoiceId });
     } catch (e) {
       await client.query('ROLLBACK').catch(() => {});

@@ -40,6 +40,9 @@ type QueueItem = {
   subscription_id: string | null;
   subscription_end: string | null;
   delivered_at: string | null;
+  email_status?: string | null;
+  email_sent_at?: string | null;
+  email_error?: string | null;
   lines: QueueLine[];
 };
 type Queue = { filter: string; count: number; total: number; items: QueueItem[] };
@@ -454,6 +457,23 @@ const QuickActions: React.FC = () => {
                     <div className="text-xs text-green-700 flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
                       متسجّل إنه اتسلّم {stamp(item.delivered_at)}
+                    </div>
+                  )}
+                  {item.email_status && (
+                    <div
+                      className={`text-xs flex items-center gap-1 ${
+                        item.email_status === 'sent'
+                          ? 'text-green-700'
+                          : item.email_status === 'failed'
+                            ? 'text-red-700'
+                            : 'text-gray-500'
+                      }`}
+                    >
+                      {item.email_status === 'sent' && `إيميل التفعيل اتبعت ${stamp(item.email_sent_at)}`}
+                      {item.email_status === 'failed' && `إيميل التفعيل فشل: ${item.email_error || 'خطأ غير معروف'}`}
+                      {item.email_status === 'skipped_disabled' && 'إيميل التفعيل مقفول (الإرسال التلقائي مش مفعّل)'}
+                      {item.email_status === 'skipped_no_email' && 'العميل مالوش بريد مسجّل'}
+                      {item.email_status === 'skipped_no_details' && 'الطلب مالوش بيانات تفعيل'}
                     </div>
                   )}
                 </article>
