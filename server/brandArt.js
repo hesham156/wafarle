@@ -36,4 +36,18 @@ export function brandArtFor(productName) {
   return hit ? { key: hit.key, icon: hit.icon, og: hit.og } : null;
 }
 
+/**
+ * صورة مشاركة للمنتج حسب الـslug (من نفس الملف المشترك).
+ * مستقلة عن مطابقة الاسم: الاسم ممكن يتغيّر، والـslug هو هوية الرابط الثابتة.
+ * @param {string} slug
+ * @returns {string | null}
+ */
+const OG_BY_SLUG = raw.ogBySlug && typeof raw.ogBySlug === 'object' ? raw.ogBySlug : {};
+export function ogForSlug(slug) {
+  const key = String(slug || '').trim().toLowerCase();
+  if (!key) return null;
+  const hit = OG_BY_SLUG[key];
+  return typeof hit === 'string' && hit.startsWith('/og/') ? hit : null;
+}
+
 export const BRAND_KEYS = BRANDS.map((b) => b.key);
