@@ -23,6 +23,7 @@ import { saveFulfilmentMemory, loadFulfilmentMemory } from './fulfilmentMemory.j
 import { deliverActivationEmail } from './activationDelivery.js';
 import { HttpError } from './httpError.js';
 import { resolveCoupon, consumeCoupon } from './coupons.js';
+import { allocateDiscount } from './discountAllocation.js';
 
 // باقي الملفات بتستورد HttpError من هنا — نعيد تصديره من مكانه الجديد
 export { HttpError };
@@ -226,9 +227,21 @@ export async function fulfillCart(client, po, note) {
   // الكود بيتحسب استخدامه هنا — بعد ما الفلوس اتقبضت بالفعل، مش وقت فتح الشيك آوت،
   // عشان سلة متروكة ما تستهلكش من عدد مرات الكود.
   if (po.coupon_code) await consumeCoupon(client, po.coupon_code);
+  // الخصم بيتوزع على الوحدات قبل ما تتكتب البنود: مجموع بنود الفاتورة لازم
+  // يساوي المبلغ المدفوع بالظبط، وإلا العميل يشوف بنود أكبر من اللي دفع،
+  // وتقرير الأرباح (مجموع البنود) يزيد بقيمة الخصم، والاشتراك يتسجل بسعر ما اتدفعش.
+  const alloc = allocateDiscount(po.items, po.discount_sar);
+  const unitsByLine = new Map();
+  for (const unit of alloc.units) {
+    if (!unitsByLine.has(unit.lineIndex)) unitsByLine.set(unit.lineIndex, []);
+    unitsByLine.get(unit.lineIndex).push(unit);
+  }
   let firstSub = null;
-  for (const line of po.items) {
-    for (let i = 0; i < line.quantity; i++) {
+  const lines = Array.isArray(po.items) ? po.items : [];
+  for (let li = 0; li < lines.length; li += 1) {
+    const line = lines[li];
+    for (const unit of unitsByLine.get(li) || []) {
+      const paid = unit.amountCents / 100;
       // ربط الاشتراك بحساب شراء من نفس المنتج (لحساب تكلفته)، والمدير يقدر يغيّره لاحقاً
       const { rows: [{ end_date: endDate }] } = await client.query(
         'SELECT (CURRENT_DATE + make_interval(months => $1))::date::text AS end_date', [line.duration_months]);
@@ -236,11 +249,11 @@ export async function fulfillCart(client, po, note) {
       const { rows: [sub] } = await client.query(
         `INSERT INTO subscriptions (customer_id, pricing_tier_id, purchase_id, start_date, end_date, status, final_price)
          VALUES ($1, $2, $3, CURRENT_DATE, $4::date, 'active', $5) RETURNING id`,
-        [po.customer_id, line.pricing_tier_id, purchaseId, endDate, line.unit_price]);
+        [po.customer_id, line.pricing_tier_id, purchaseId, endDate, paid]);
       firstSub ??= sub.id;
       await client.query(
         'INSERT INTO invoice_items (invoice_id, subscription_id, amount, description) VALUES ($1, $2, $3, $4)',
-        [inv.id, sub.id, line.unit_price, `${line.product_name} - ${line.tier_name}`.trim()]);
+        [inv.id, sub.id, paid, `${line.product_name} - ${line.tier_name}`.trim()]);
     }
   }
   await client.query('UPDATE invoices SET subscription_id = $1 WHERE id = $2', [firstSub, inv.id]);

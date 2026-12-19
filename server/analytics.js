@@ -81,12 +81,23 @@ export function registerAnalyticsRoutes(app, requireAdmin) {
     );
 
     const { rows: topSellers } = await pool.query(
-      `SELECT it->>'product_name' AS product,
+      // قيمة المبيعات لكل منتج **بعد الخصم**: بنضرب قيمة البند في نسبة ما اتدفعش
+      // فعلاً من الطلب (الخصم بيتوزع نسبي على بنود الطلب). من غير كده الأكثر مبيعاً
+      // بيعرض سعر الكتالوج والعميل دافع أقل.
+      `WITH orders AS (
+         SELECT po.id, po.items, COALESCE(po.discount_sar, 0) AS disc,
+                COALESCE((SELECT SUM((x->>'unit_price')::numeric * COALESCE(NULLIF(x->>'quantity', '')::int, 1))
+                            FROM jsonb_array_elements(po.items) x), 0) AS gross
+           FROM payment_orders po
+          WHERE po.status = 'paid'
+            AND po.paid_at >= now() - ($1::int || ' days')::interval
+       )
+       SELECT it->>'product_name' AS product,
               COUNT(*)::int AS orders,
-              COALESCE(SUM((it->>'unit_price')::numeric * COALESCE(NULLIF(it->>'quantity', '')::int, 1)), 0)::numeric AS sar
-         FROM payment_orders po, jsonb_array_elements(po.items) it
-        WHERE po.status = 'paid'
-          AND po.paid_at >= now() - ($1::int || ' days')::interval
+              COALESCE(SUM((it->>'unit_price')::numeric
+                           * COALESCE(NULLIF(it->>'quantity', '')::int, 1)
+                           * CASE WHEN o.gross > 0 THEN GREATEST(0, o.gross - o.disc) / o.gross ELSE 1 END), 0)::numeric AS sar
+         FROM orders o, jsonb_array_elements(o.items) it
         GROUP BY 1
         ORDER BY sar DESC
         LIMIT 10`,
