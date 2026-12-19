@@ -150,8 +150,10 @@ export function registerQuickRoutes(app) {
       customer: customers[0],
       subscriptions: subs.map((s) => ({
         ...s,
-        // السعر المعروض هو نفس السعر المخزّن اللي التجديد بيستخدمه — مش سعر محسوب هنا
-        renew_price: Number(s.final_price || s.custom_price || s.tier_price || 0),
+        // سعر التجديد من سعر الكتالوج أو السعر المخصص اللي المدير حدده — مش من
+        // final_price، لأن final_price بقت تسجل اللي العميل دفعه فعلاً (بعد كود خصم).
+        // الخصم كان لمرة واحدة، فالتجديد ما يقترحش السعر المخصوم تاني.
+        renew_price: Number(s.custom_price || s.tier_price || s.final_price || 0),
         renew_months: Number(s.duration_months || 1),
       })),
     });
