@@ -25,7 +25,8 @@ import { rateLimit, accountKeyFrom } from './rateLimit.js';
 import { registerActivationRoutes } from './activation.js';
 import { registerAlertRoutes } from './alerts.js';
 import { registerBulkRoutes } from './bulk.js';
-import { registerSeoRoutes, createSpaHandler } from './seo.js';
+import { registerSeoRoutes, createSpaHandler, siteBase } from './seo.js';
+import { registerIndexNowRoutes, startIndexNowSweep } from './indexnow.js';
 import { registerRatesRoutes } from './rates.js';
 import { registerQuickRoutes } from './quick.js';
 import { registerCouponRoutes } from './coupons.js';
@@ -176,6 +177,8 @@ registerCustomerFileRoutes(app);
 // أسعار صرف للعرض في المتجر (ريال ← جنيه/دولار)
 registerRatesRoutes(app);
 registerSeoRoutes(app);
+// IndexNow: إبلاغ محركات البحث بالصفحات المتغيّرة (ملف المفتاح + ping من الإدارة)
+registerIndexNowRoutes(app);
 // حياك (7ayak): حالة الربط + رفع الكتالوج يدوياً (بيتخطى بهدوء لو مش مربوط)
 registerHayyakRoutes(app, requireAdmin);
 // قياس القمع من أول-طرف (زيارات → سلة → دفع)
@@ -288,6 +291,8 @@ async function start() {
   startAbandonedCartSweep();
   startOutreachSweep();
   startReviewSweep();
+  // IndexNow: يبعت الروابط اللي اتغيّرت بس، ويفحص كل INDEXNOW_SWEEP_HOURS ساعة
+  startIndexNowSweep(siteBase());
   app.listen(config.port, config.host, () => {
     console.log(`✅ الخادم يعمل على http://${config.host}:${config.port}`);
   });
