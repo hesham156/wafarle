@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, ExternalLink, RefreshCw, Wallet, XCircle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabase, apiRequest } from '../lib/supabase';
 import { navigate } from './Public/LandingPage';
 import { toast } from '../lib/toast';
 
@@ -71,6 +71,9 @@ const CAPTURE_LABEL: Record<string, string> = {
 };
 
 const TABS = [
+  // مدفوع ومفيش اشتراك نشط طالع منه: أخطر بند (العميل دفع ومش لاقي حاجة).
+  // الحالة «مدفوع» بس الفلتر الزيادة من قائمة «النهارده».
+  { id: 'paid_unactivated', label: 'مدفوع من غير تفعيل', statuses: ['paid'] },
   { id: 'needs_review', label: 'محتاج مراجعة', statuses: ['review', 'pending_review'] },
   { id: 'failed', label: 'فشل', statuses: ['failed', 'rejected'] },
   { id: 'paid', label: 'مدفوع', statuses: ['paid'] },
@@ -100,6 +103,8 @@ const Payments: React.FC = () => {
   });
   // البحث ممكن ييجي من الرابط (?q=) من البحث السريع Ctrl+K — برقم عملية PayPal مثلاً
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') || '');
+  // طلبات مدفوعة من غير اشتراك نشط — بتيجي من نفس استعلام شاشة «النهارده»
+  const [unactivated, setUnactivated] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,6 +118,13 @@ const Payments: React.FC = () => {
       .limit(500);
     if (err) setError(err.message || 'تعذر تحميل طلبات الدفع');
     else setOrders((data as PaymentOrder[]) || []);
+    try {
+      const today = await apiRequest<{ paid_not_activated?: { items?: { id: string }[] } }>('/admin/today');
+      setUnactivated(new Set((today?.paid_not_activated?.items || []).map((i) => i.id)));
+    } catch {
+      // الشاشة تشتغل عادي من غير العلامة دي لو الاستعلام فشل
+      setUnactivated(new Set());
+    }
     setLoading(false);
   }, []);
 
@@ -121,15 +133,16 @@ const Payments: React.FC = () => {
   }, [load]);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: orders.length, needs_review: 0, failed: 0, paid: 0, created: 0 };
+    const c: Record<string, number> = { all: orders.length, paid_unactivated: 0, needs_review: 0, failed: 0, paid: 0, created: 0 };
     for (const o of orders) {
       if (o.status === 'review' || o.status === 'pending_review') c.needs_review += 1;
       else if (o.status === 'failed' || o.status === 'rejected') c.failed += 1;
       else if (o.status === 'paid') c.paid += 1;
+      if (o.status === 'paid' && unactivated.has(o.id)) c.paid_unactivated += 1;
       else if (o.status === 'created') c.created += 1;
     }
     return c;
-  }, [orders]);
+  }, [orders, unactivated]);
 
   const paidTotal = useMemo(
     () => orders.filter((o) => o.status === 'paid').reduce((sum, o) => sum + Number(o.amount_sar || 0), 0),
@@ -141,12 +154,13 @@ const Payments: React.FC = () => {
     const term = search.trim().toLowerCase();
     return orders.filter((o) => {
       if (active && active.statuses && !active.statuses.includes(o.status as never)) return false;
+      if (tab === 'paid_unactivated' && !unactivated.has(o.id)) return false;
       if (!term) return true;
       return [o.customer?.name, o.customer?.email, o.customer?.phone, o.paypal_order_id, o.id]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(term));
     });
-  }, [orders, tab, search]);
+  }, [orders, tab, search, unactivated]);
 
   const openInvoice = (o: PaymentOrder) => {
     if (!o.invoice_id) {
@@ -255,7 +269,11 @@ const Payments: React.FC = () => {
             {!loading && shown.length === 0 && (
               <tr>
                 <td colSpan={8} className="px-3 py-10 text-center text-gray-500">
-                  {tab === 'needs_review' ? 'مفيش طلبات محتاجة مراجعة — تمام.' : 'مفيش طلبات في القسم ده.'}
+                  {tab === 'needs_review'
+                    ? 'مفيش طلبات محتاجة مراجعة — تمام.'
+                    : tab === 'paid_unactivated'
+                      ? 'مفيش طلب مدفوع من غير اشتراك — تمام.'
+                      : 'مفيش طلبات في القسم ده.'}
                 </td>
               </tr>
             )}
@@ -287,6 +305,9 @@ const Payments: React.FC = () => {
                       </span>
                       {o.status === 'paid' && o.paid_at && (
                         <p className="text-xs text-gray-500 mt-1">{dateTime(o.paid_at)}</p>
+                      )}
+                      {o.status === 'paid' && unactivated.has(o.id) && (
+                        <p className="text-[11px] text-red-600 mt-1">مفيش اشتراك نشط من الطلب ده</p>
                       )}
                     </td>
                     <td className="px-3 py-3 text-xs text-gray-600 max-w-[16rem]">
