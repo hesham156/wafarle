@@ -52,7 +52,7 @@ const CARDS: Card[] = [
     key: 'paid_not_activated',
     title: 'مدفوع من غير تفعيل',
     hint: 'العميل دفع ومفيش اشتراك نشط طالع من الطلب',
-    href: '/admin/payments?filter=paid',
+    href: '/admin/payments?filter=paid_unactivated',
     cta: 'افتح المدفوعات',
     tone: 'red',
     Icon: AlertTriangle,
