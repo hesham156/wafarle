@@ -130,9 +130,13 @@ const Funnel: React.FC = () => {
               <p className="text-[11px] text-gray-400 mt-1">مدفوع {money(ordersBy('paid')?.sar ?? 0)} · متروك {money((ordersBy('created')?.sar ?? 0) + (ordersBy('failed')?.sar ?? 0) + (ordersBy('rejected')?.sar ?? 0))}</p>
             </div>
             <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <p className="text-xs text-gray-500">تحويل الشيك أوت</p>
-              <p className="text-2xl font-bold tabular-nums mt-1">{pct(paidCount, starts)}</p>
-              <p className="text-[11px] text-gray-400 mt-1">{nf(starts)} بداية دفع → {nf(paidCount)} مدفوع · {nf(attempts)} محاولة دفع</p>
+              {/* مفيش نسبة تحويل هنا: بدايات الدفع بتيجي من التتبع، والطلبات المدفوعة
+                  من سجل الطلبات — مجموعتين مختلفتين، فأي نسبة بينهم (200% أو 20%)
+                  مش بتقيس تحويل حقيقي. بنعرض الرقمين جنب بعض والفرق يبان. */}
+              <p className="text-xs text-gray-500">بدايات الدفع → طلبات مدفوعة</p>
+              <p className="text-2xl font-bold tabular-nums mt-1">{nf(starts)} → {nf(paidCount)}</p>
+              <p className="text-[11px] text-gray-400 mt-1">{nf(attempts)} محاولة دفع</p>
+              <p className="text-[11px] text-gray-400 mt-1">الرقمين من مصدرين مختلفين (بدايات الدفع من التتبع، والمدفوع من سجل الطلبات) — مفيش نسبة بينهم</p>
             </div>
           </div>
 
