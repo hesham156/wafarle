@@ -6,12 +6,15 @@ import { loadMotion, type MotionBundle } from './loaders';
  * الحركة المرتبطة بالتمرير — لأي صفحة تمرر جذرها (الرئيسية وصفحة المنتج):
  *
  *   [data-parallax]       صورة تتحرك ببطء داخل إطارها (البانرات)            — سطح المكتب
- *   [data-zoom-card]      كارت يكبر من 92% وصورته تصغر من 118% مع الدخول      — سطح المكتب
+ *   [data-zoom-card]      كارت يكبر من 92% وصورته تصغر من 124% مع الدخول      — سطح المكتب
  *   [data-depth]          عنصر داخل كارت يتحرك بعمق مختلف عن الكارت          — سطح المكتب
  *   [data-hero-text]      نص البانر يعلو ويتلاشى عند النزول                    — سطح المكتب
  *   [data-steps]          خطوات «كيف يعمل»: الخط يُرسم مع التمرير وكل خطوة تضيء عند وصوله
  *                         ([data-steps-line] الخط، [data-step-dot] دائرة كل خطوة)
  *   [data-float]          عنصر يطفو مع التمرير بسرعة data-float (موجبة/سالبة)
+ *   [data-hero-layer]     طبقة في الهيرو تصعد بسرعة تساوي قيمتها (العمق)       — كل الأجهزة
+ *   [data-wall-col]       عمود في جدار الخدمات: الإشارة = الاتجاه، القيمة = السرعة
+ *   [data-deck-item]      كارت يثبت ويتغطى بالتالي: يصغر ويعتم، وطبقاته [data-deck-depth] تتحرك
  *   [data-split]          عنوان يظهر كلمة بعد كلمة (SplitWords)               — كل الأجهزة
  *
  * لا شيء منها يعمل قبل وصول GSAP، ولا مع «تقليل الحركة». المحتوى مقروء
@@ -48,7 +51,7 @@ function buildScrubbed({ gsap }: MotionBundle, root: HTMLElement): () => void {
       });
       tl.fromTo(card, { scale: 0.92 }, { scale: 1, ease: 'none' }, 0);
       const img = card.querySelector<HTMLElement>('[data-zoom-img]');
-      if (img) tl.fromTo(img, { scale: 1.18 }, { scale: 1, ease: 'none' }, 0);
+      if (img) tl.fromTo(img, { scale: 1.24 }, { scale: 1.08, ease: 'none' }, 0); // 1.08 = هامش data-parallax فلا تنكشف حافة الصورة
     });
 
     gsap.utils.toArray<HTMLElement>('[data-depth]', root).forEach((el) => {
@@ -67,14 +70,15 @@ function buildScrubbed({ gsap }: MotionBundle, root: HTMLElement): () => void {
     const heroText = root.querySelector<HTMLElement>('[data-hero-text]');
     if (heroText) {
       gsap.to(heroText, {
-        y: -56,
-        opacity: 0.2,
+        y: () => -window.innerHeight * 0.22,
+        opacity: 0,
         ease: 'none',
         scrollTrigger: {
           trigger: heroText.closest('[data-hero]') ?? heroText,
           start: 'top top',
-          end: 'bottom top',
-          scrub: 0.6,
+          end: '75% top',
+          scrub: true,
+          invalidateOnRefresh: true,
         },
       });
     }
@@ -114,18 +118,69 @@ function buildScrubbed({ gsap }: MotionBundle, root: HTMLElement): () => void {
     });
   });
 
-  // عناصر تطفو بسرعات مختلفة (أيقونات قسم «هل أنت مستعد») — كل الأجهزة، حركة خفيفة
-  gsap.utils.toArray<HTMLElement>('[data-float]', root).forEach((el) => {
-    const speed = Number(el.dataset.float) || 1;
-    gsap.fromTo(
-      el,
-      { y: 28 * speed },
-      {
-        y: -28 * speed,
-        ease: 'none',
-        scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 0.8 },
+  // كل الأجهزة. داخل matchMedia أيضاً حتى يلغيها revert عند إعادة البناء فلا تتراكم
+  mm.add('all', () => {
+    // الهيرو ثابت (sticky) والمحتوى يصعد فوقه: كل طبقة تصعد بسرعتها
+    const hero = root.querySelector<HTMLElement>('[data-hero]');
+    if (hero) {
+      gsap.utils.toArray<HTMLElement>('[data-hero-layer]', hero).forEach((layer) => {
+        const speed = Number(layer.dataset.heroLayer) || 0;
+        gsap.to(layer, {
+          y: () => -hero.offsetHeight * speed,
+          scale: layer.hasAttribute('data-hero-zoom') ? 1.12 : 1,
+          ease: 'none',
+          scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+        });
+      });
+    }
+
+    gsap.utils.toArray<HTMLElement>('[data-wall]', root).forEach((wall) => {
+      const plane = wall.querySelector<HTMLElement>('[data-wall-plane]');
+      if (!plane) return;
+      // يبدأ قبل وصول القسم وينتهي بعد مغادرته، فلا تقف الأعمدة فجأة عند التثبيت
+      const tl = gsap.timeline({
+        defaults: { ease: 'none', duration: 1 },
+        scrollTrigger: { trigger: wall, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+      });
+      gsap.utils.toArray<HTMLElement>('[data-wall-col]', plane).forEach((col) => {
+        const speed = Number(col.dataset.wallCol) || 1;
+        const travel = () => -Math.max(0, col.offsetHeight - plane.offsetHeight) * Math.abs(speed);
+        tl.fromTo(col, { y: speed > 0 ? 0 : travel }, { y: speed > 0 ? travel : 0 }, 0);
+      });
+      if (window.matchMedia(DESKTOP).matches) {
+        tl.fromTo(plane, { rotateY: 26, rotateZ: 7, scale: 1.16 }, { rotateY: 4, rotateZ: 1, scale: 1.02 }, 0);
       }
-    );
+    });
+
+    const items = gsap.utils.toArray<HTMLElement>('[data-deck-item]', root);
+    items.forEach((item, i) => {
+      gsap.utils.toArray<HTMLElement>('[data-deck-depth]', item).forEach((layer) => {
+        gsap.fromTo(
+          layer,
+          { y: Number(layer.dataset.deckDepth) || 60 },
+          { y: 0, ease: 'none', scrollTrigger: { trigger: item, start: 'top bottom', end: 'top 12%', scrub: true } }
+        );
+      });
+      const next = items[i + 1];
+      if (!next) return;
+      gsap
+        .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: next, start: 'top 85%', end: 'top 12%', scrub: true } })
+        .to(item.querySelector('[data-deck-card]'), { scale: 0.94 }, 0)
+        .to(item.querySelector('[data-deck-shade]'), { opacity: 0.6 }, 0);
+    });
+
+    gsap.utils.toArray<HTMLElement>('[data-float]', root).forEach((el) => {
+      const speed = Number(el.dataset.float) || 1;
+      gsap.fromTo(
+        el,
+        { y: 28 * speed },
+        {
+          y: -28 * speed,
+          ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 0.8 },
+        }
+      );
+    });
   });
 
   return () => mm.revert();

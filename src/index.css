@@ -441,3 +441,77 @@ html.has-lenis {
     transition: none;
   }
 }
+
+/* ============ الرئيسية: دمج البارالاكس مع التمرير الرأسي ============
+   التثبيت كله position: sticky فيبقى التمرير تمرير المتصفح نفسه (لا pin ولا قفز
+   على الجوال)، وGSAP يحرّك الطبقات الداخلية فقط (useScrollMotion). */
+:root { --screen-h: 100vh; }
+@supports (height: 100svh) {
+  :root { --screen-h: 100svh; }
+}
+
+.hero-stage {
+  --hero-h: max(var(--screen-h), 660px);
+  height: var(--hero-h);
+}
+/* عرض الصورة يتبع ارتفاع الشاشة فيظهر الرسم كاملاً، ولا يقل عن عرضها فلا تبان حافته */
+@media (min-width: 1024px) {
+  .hero-art {
+    width: max(calc(var(--screen-h) * 2.02), 110vw);
+  }
+}
+.hero-icon {
+  animation: hero-in 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) 0.3s both;
+}
+
+.wall-window {
+  height: 460px;
+  overflow: clip;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+}
+.wall-plane { height: 100%; }
+@media (min-width: 1024px) {
+  .wall-stage { height: var(--screen-h); min-height: 620px; }
+  .wall-window {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    /* لا يدخل تحت عمود النص (400px + الهامش) */
+    width: min(calc(50vw + 130px), calc(100vw - 460px));
+    height: auto;
+    perspective: 1400px;
+  }
+  .wall-plane { transform: rotateY(14deg) rotateZ(4deg) scale(1.08); }
+}
+
+.deck-card { height: 400px; }
+@media (min-width: 1024px) {
+  .deck-card { height: clamp(360px, calc(var(--screen-h) - 320px), 440px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* الهيرو يثبت، والمحتوى يصعد فوقه كستارة. الهامش السالب يلغي ارتفاع التثبيت،
+     فلا تزيد الصفحة بكسلاً واحداً */
+  .hero-track { height: calc(max(var(--screen-h), 660px) + var(--screen-h)); }
+  .hero-stage {
+    position: sticky;
+    top: calc(var(--screen-h) - var(--hero-h));
+  }
+  .hero-curtain { margin-top: calc(var(--screen-h) * -1); }
+
+  .deck-item {
+    position: sticky;
+    top: calc(72px + var(--i) * 8px);
+  }
+  .deck-card { transform-origin: center top; }
+
+  @media (min-width: 1024px) {
+    .deck-item { top: calc(100px + var(--i) * 14px); }
+    .wall-track { height: calc(max(var(--screen-h), 620px) * 2); }
+    .wall-stage { position: sticky; top: 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-icon { animation: none !important; }
+}

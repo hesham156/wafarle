@@ -401,11 +401,11 @@ export function createHeroScene(canvas: HTMLCanvasElement): HeroSceneHandle | nu
     const halfW = halfH * camera.aspect;
     const pxToWorld = (2 * halfH) / height;
 
-    // الكرة فوق عمود النص (يمين المحتوى في RTL)، والرسم الأصلي على الشمال يبقى ظاهراً
+    // الكرة خلف العنوان نفسه (يمين المحتوى في RTL)، والرسم الأصلي على الشمال يبقى ظاهراً
     const contentRight = Math.min(width, (width + 1200) / 2) - 32;
-    const radiusPx = Math.min(145, height * 0.15, width * 0.11);
-    const cx = contentRight - radiusPx * 1.65;
-    const cy = Math.min(height * 0.3, 300);
+    const radiusPx = Math.min(270, height * 0.28, width * 0.17);
+    const cx = contentRight - radiusPx * 1.1;
+    const cy = height * 0.46;
     base.x = (cx / width) * 2 * halfW - halfW;
     base.y = halfH - cy * pxToWorld;
     base.scale = radiusPx * pxToWorld;
@@ -467,7 +467,8 @@ export function createHeroScene(canvas: HTMLCanvasElement): HeroSceneHandle | nu
 
       globeUniforms.uScatter.value = smoothstep(0.12, 1, progress) * 2.2;
       const fade = 1 - smoothstep(0.35, 1, progress);
-      globeUniforms.uOpacity.value = 0.35 + fade * 0.65;
+      // خلف النص: أهدأ من كرة مستقلة حتى يبقى العنوان أوضح شيء
+      globeUniforms.uOpacity.value = 0.2 + fade * 0.4;
       ringOpacity.value = fade;
       coreUniforms.uOpacity.value = fade * Math.min(introTime / 1.2, 1);
       auroraUniforms.uFade.value = 0.6 + fade * 0.4;
