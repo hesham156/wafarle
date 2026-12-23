@@ -16,7 +16,7 @@ type Alert = {
 };
 type Settings = {
   enabled: boolean; channel: 'email' | 'whatsapp'; whatsapp_to: string; whatsapp_phone_id: string;
-  email_to: string; notify_needs_review: boolean; notify_overdue: boolean;
+  email_to: string; notify_needs_review: boolean; notify_overdue: boolean; notify_paid?: boolean;
 };
 type Data = { alerts: Alert[]; unread: number; settings: Settings; channels: { email: boolean; whatsapp: boolean } };
 
@@ -27,7 +27,7 @@ const DELIVERY: Record<string, { label: string; cls: string }> = {
   skipped: { label: 'متوقف', cls: 'bg-gray-100 text-gray-700' },
   pending: { label: 'لسه', cls: 'bg-gray-100 text-gray-700' },
 };
-const KIND: Record<string, string> = { payment_review: 'دفعة للمراجعة', invoice_overdue: 'فاتورة متأخرة' };
+const KIND: Record<string, string> = { payment_review: 'دفعة للمراجعة', invoice_overdue: 'فاتورة متأخرة', paid_order: 'طلب مدفوع', gateway_down: 'بوابة الدفع' };
 const when = (v: string) => (v ? new Date(v).toLocaleString('ar-EG-u-ca-gregory-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 const AdminAlerts: React.FC = () => {
@@ -168,6 +168,10 @@ const AdminAlerts: React.FC = () => {
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={settings.notify_overdue} onChange={(e) => setSettings({ ...settings, notify_overdue: e.target.checked })} className="w-4 h-4" />
             فاتورة متأخرة
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={settings.notify_paid !== false} onChange={(e) => setSettings({ ...settings, notify_paid: e.target.checked })} className="w-4 h-4" />
+            طلب مدفوع جديد (محتاج تفعيل)
           </label>
         </div>
         <div className="flex items-center gap-2">

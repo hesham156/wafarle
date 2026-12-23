@@ -15,7 +15,7 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { ownCustomer } from './policies.js';
 import { pickPurchaseFor } from './accounting.js';
-import { alertPaymentReview, alertGatewayFailure } from './alerts.js';
+import { alertPaymentReview, alertGatewayFailure, alertPaidOrder } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
 import { notifyOrderPaid } from './hayyak.js';
 import { normalizeActivationFields, validateFulfilment, fulfilmentSummary } from './orderFields.js';
@@ -391,6 +391,13 @@ export async function capturePayment(paypalOrderId) {
       [capture.id, invoiceId, po.id]);
     await client.query('COMMIT');
     await finishCaptureAttempt(po.id, 'captured', null);
+    // تنبيه المدير: في عميل دفع ومستني تفعيل. مش بنستناه وبنلتقط أي فشل جواه.
+    alertPaidOrder(po.id, {
+      amountSar: po.amount_sar,
+      customerName: po.customer_name || null,
+      method: po.method,
+      itemsLabel: (Array.isArray(po.items) ? po.items : []).map((i) => i.product_name).filter(Boolean).join('، '),
+    }).catch(() => {});
     // حياك (اختياري): حدث طلب مدفوع. مش بنستناه — الدفع مايتأثرش لو حياك مش مربوط أو واقع.
     notifyOrderPaid(po.id).catch(() => {});
     // تسليم بيانات التفعيل على الإيميل (مقفول افتراضياً). مش بنستناه، وأي فشل
