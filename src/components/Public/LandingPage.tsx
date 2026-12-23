@@ -10,7 +10,11 @@ import ReviewsStrip from './landing/ReviewsStrip';
 import Reveal from './landing/Reveal';
 import HeroCanvas from './landing/HeroCanvas';
 import SplitWords from './landing/SplitWords';
-import BrandMarquee from './landing/BrandMarquee';
+import MintButton from './landing/MintButton';
+import HeroIcons from './landing/HeroIcons';
+import ServiceWall from './landing/ServiceWall';
+import ServiceDeck from './landing/ServiceDeck';
+import { revealFocused } from '../../motion/revealFocused';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt, HERO_SRCSET, HERO_SIZES } from './landing/content';
 import SiteFooter from './SiteFooter';
 import { toast } from '../../lib/toast';
@@ -41,34 +45,6 @@ const HERO_MASK: React.CSSProperties = {
   // التلاشي لازم يوصل لشفاف تماماً عند آخر الصورة عشان ميبقاش فيه خط قطع
   WebkitMaskImage: 'linear-gradient(to bottom, #000 62%, rgba(0,0,0,0.55) 86%, transparent 100%)',
   maskImage: 'linear-gradient(to bottom, #000 62%, rgba(0,0,0,0.55) 86%, transparent 100%)',
-};
-
-/** زر نعناعي بسهم (نمط التصميم) */
-type MintButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
-  size?: 'xs' | 'sm' | 'md' | 'lg';
-  /** يحوّل الزر إلى رابط <a> حقيقي (لروابط المنتجات التي يجب أن يتتبعها محرك البحث) */
-  href?: string;
-  onClick?: React.MouseEventHandler<HTMLElement>;
-};
-
-const MintButton: React.FC<MintButtonProps> = ({
-  size = 'md', className = '', children, href, onClick, ...rest
-}) => {
-  const sizes = {
-    xs: 'px-3 py-1 text-[10px] rounded-lg gap-1.5 lg:px-6 lg:py-2.5 lg:text-base lg:rounded-xl lg:gap-3',
-    sm: 'px-4 py-2 text-[13px] rounded-[10px] gap-2',
-    md: 'px-6 py-2.5 text-base rounded-xl gap-3',
-    lg: 'px-8 sm:px-10 py-3 text-lg sm:text-[22px] rounded-[17px] gap-4',
-  };
-  const cls = `inline-flex items-center justify-center bg-mint text-navy font-display transition-all duration-300 hover:bg-mint-500 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_-12px_rgba(56,223,174,0.75)] active:translate-y-0 active:shadow-none focus-visible:ring-offset-navy ${sizes[size]} ${className}`;
-  const inner = (
-    <>
-      {children}
-      <img src={size === 'sm' ? IMAGES.arrowDarkSm : IMAGES.arrowDark} alt="" aria-hidden="true" className={`rotate-180 ${size === 'sm' ? 'w-3.5' : 'w-5'}`} />
-    </>
-  );
-  if (href) return <a href={href} onClick={onClick} className={cls}>{inner}</a>;
-  return <button {...rest} onClick={onClick} className={cls}>{inner}</button>;
 };
 
 /** عنوان قسم: سطر نعناعي صغير + عنوان + وصف */
@@ -114,7 +90,7 @@ const Banner: React.FC<{
             aria-hidden="true"
             loading="lazy"
             decoding="async"
-            data-parallax="6"
+            data-parallax="8"
             data-zoom-img
             className="absolute inset-0 h-full w-full object-cover"
           />
@@ -137,7 +113,7 @@ const Banner: React.FC<{
             aria-hidden="true"
             loading="lazy"
             decoding="async"
-            data-parallax="6"
+            data-parallax="8"
             data-zoom-img
             className="order-2 block w-full h-auto lg:absolute lg:inset-0 lg:h-full lg:w-full lg:object-cover"
           />
@@ -155,7 +131,7 @@ const Banner: React.FC<{
             aria-hidden="true"
             loading="lazy"
             decoding="async"
-            data-parallax="6"
+            data-parallax="8"
             data-zoom-img
             className="block w-full h-auto lg:absolute lg:inset-0 lg:w-full lg:h-full lg:object-cover"
           />
@@ -403,6 +379,11 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
       .sort((a, b) => rank(a.art.key) - rank(b.art.key))
       .slice(0, 6);
   }, [products]);
+  // أيقونات الهيرو الطافية: خدمة معروضة للبيع واحدة لكل علامة
+  const heroArts = useMemo(() => {
+    const byKey = new Map(products.flatMap((p) => { const art = serviceArt(p.name); return art ? [[art.key, art] as const] : []; }));
+    return [...byKey.values()];
+  }, [products]);
   // بانر العرض: نفس منتج المتجر ونفس باقته، فلا يُعلن عن سعر غير قابل للشراء.
   // يظهر فقط لو المنتج متاح (أو بلا حد للمقاعد) وله باقة 3 شهور مفعّلة.
   const offer = useMemo(() => {
@@ -469,7 +450,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   );
 
   return (
-    <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-hidden display-headings" dir="rtl">
+    // clip وليس hidden: hidden يجعل الجذر حاوية تمرير فيبطل position: sticky بداخله
+    <div ref={pageRef} className="relative min-h-screen bg-navy text-white overflow-x-clip display-headings" dir="rtl">
       {/* ===== الشريط العلوي ===== */}
       {/* ثابت أعلى الشاشة: البحث والقائمة متاحان من أي مكان في الصفحة (كان يختفي مع أول تمرير) */}
       <header
@@ -612,18 +594,22 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
 
       <main>
         {/* ===== البانر الرئيسي ===== */}
-        <section data-hero className="relative lg:min-h-[1000px] pt-24 lg:pt-0 overflow-hidden">
-          <img
-            src={IMAGES.heroBg}
-            srcSet={HERO_SRCSET}
-            sizes={HERO_SIZES}
-            alt=""
-            aria-hidden="true"
-            decoding="async"
-            fetchPriority="high"
-            className="lg:absolute lg:top-[90px] lg:left-1/2 lg:-translate-x-[46%] lg:w-[2290px] lg:max-w-none w-full aspect-[2290/1040] object-cover object-left lg:rounded-[55px]"
-            style={HERO_MASK}
-          />
+        {/* الهيرو ثابت مكانه، وكل ما بعده (hero-curtain) يصعد فوقه، وطبقاته تتحرك بسرعات مختلفة */}
+        <div className="hero-track" onFocus={(e) => revealFocused(e, e.currentTarget, 0)}>
+        <section data-hero className="hero-stage relative overflow-hidden">
+          <div data-hero-layer="0.12" data-hero-zoom className="absolute inset-0">
+            <img
+              src={IMAGES.heroBg}
+              srcSet={HERO_SRCSET}
+              sizes={HERO_SIZES}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              fetchPriority="high"
+              className="hero-art absolute top-[72px] h-[46%] w-full object-cover object-[5%_50%] lg:top-[8%] lg:left-1/2 lg:h-auto lg:max-w-none lg:-translate-x-[46%] lg:aspect-[2290/1040]"
+              style={HERO_MASK}
+            />
+          </div>
           {/* هالات الضوء: نسخة CSS خفيفة تعمل على كل جهاز، وفوقها نسخة Three.js
               تتبع المؤشر على الأجهزة المكتبية القادرة (تُحمَّل بعد أول رسم) */}
           <div aria-hidden="true" className="hero-aurora pointer-events-none absolute inset-0 z-0 overflow-hidden">
@@ -633,9 +619,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <HeroCanvas className="pointer-events-none absolute inset-0 z-0 h-full w-full mix-blend-screen" />
           {/* على الشاشات الكبيرة الصورة بتتقص عند آخر القسم، فالتدرج ده بيخلي آخر صف لون الصفحة نفسه ومفيش خط */}
           <div aria-hidden="true" className="hidden lg:block pointer-events-none absolute inset-x-0 bottom-0 h-[240px] bg-gradient-to-t from-navy via-navy/85 to-transparent" />
-          <div data-hero-text className="relative z-[1] mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 lg:pt-[440px] pb-14 lg:pb-0 -mt-8 lg:mt-0">
+          <HeroIcons arts={heroArts} />
+          <div data-hero-text className="relative z-[3] mx-auto flex h-full w-full max-w-[1200px] flex-col justify-end px-4 pb-[6%] sm:px-6 lg:justify-center lg:px-8 lg:pb-0 lg:pt-[90px]">
             <div className="hero-in text-center lg:text-right lg:max-w-[701px] lg:mr-0 lg:ml-auto">
-              <h1 className="text-[clamp(1.5rem,7.2vw,4.8rem)] leading-[1.6] lg:leading-[1.65]">
+              <h1 className="text-[clamp(1.5rem,8.6vw,3.4rem)] lg:text-[clamp(2.6rem,min(5.4vw,8.4vh),4.8rem)] leading-[1.6]">
                 <span className="block">مرحبـــا فـــي عالــــم</span>
                 <span className="relative inline-block mt-1">
                   <span aria-hidden="true" className="absolute inset-x-0 bottom-[0.08em] h-[0.36em] bg-mint-600/90 rounded-sm -z-0" />
@@ -657,7 +644,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             </div>
           </div>
         </section>
+        </div>
 
+        <div className="hero-curtain relative z-10 rounded-t-[32px] lg:rounded-t-[64px] border-t border-white/10 bg-navy shadow-[0_-40px_80px_-30px_rgba(0,8,26,0.9)]">
         {/* ===== بانر العرض (من بيانات المتجر) ===== */}
         {/* أثناء التحميل: مكان محجوز بنفس ارتفاع البانر حتى لا يدفع ما تحته عند ظهوره (CLS) */}
         {loading ? (
@@ -666,13 +655,20 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <OfferBanner product={offer.product} tier={offer.tier} onOrder={subscribe} onDetails={(prod) => navigate(productHref(prod))} />
         )}
 
-        {/* ===== شريط شعارات الخدمات المتاحة (يتسارع مع التمرير) ===== */}
-        {!loading && <BrandMarquee products={products} onOpen={(prod) => navigate(productHref(prod))} />}
+        {/* ===== جدار الخدمات: أعمدة رأسية تتحرك عكس بعضها ===== */}
+        {!loadError && (
+          <ServiceWall
+            products={products}
+            loading={loading}
+            onOpen={(prod) => navigate(productHref(prod))}
+            onBrowse={() => scrollToId('plans')}
+          />
+        )}
 
         {/* ===== كل ما تحتاجه، بثقة تامة ===== */}
         <section className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-16 lg:py-28">
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,680px)] gap-10 lg:gap-12 items-center">
-            <Reveal className="text-center lg:text-right lg:max-w-[480px]">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,680px)] gap-10 lg:gap-12 items-start">
+            <Reveal className="text-center lg:text-right lg:max-w-[480px] lg:sticky lg:top-[22vh]">
               <h2 className="text-[clamp(1.5rem,5.6vw,3.5rem)] leading-[1.5]">
                 <SplitWords text="كـــل مـــا تحتاجـــه،" className="block" />
                 <SplitWords text="بثقــة تامـــة" className="block text-mint" />
@@ -688,15 +684,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                 <span aria-hidden="true" className="text-mint text-2xl leading-none">←</span>
               </button>
             </Reveal>
-            <div className="grid sm:grid-cols-2 gap-4 lg:gap-[18px] lg:w-full">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-4 lg:gap-6 lg:w-full">
               {FEATURES.map((f, i) => (
                 <Reveal key={f.title} delay={i * 90}>
-                  <div className="hover-lift relative overflow-hidden rounded-[25px] bg-navy-800 border border-white/10 p-6 lg:p-7 min-h-[180px] lg:min-h-[208px] flex items-start gap-4 hover:border-mint/30 hover:bg-navy-700/70 hover:shadow-[0_22px_50px_-26px_rgba(56,223,174,0.45)]">
+                  <div className="hover-lift relative overflow-hidden rounded-[25px] bg-navy-800 border border-white/10 p-6 lg:p-7 min-h-[180px] lg:min-h-[190px] flex items-start lg:items-center gap-4 hover:border-mint/30 hover:bg-navy-700/70 hover:shadow-[0_22px_50px_-26px_rgba(56,223,174,0.45)]">
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-lg lg:text-xl text-white">{f.title}</h3>
-                      <p className="mt-2 text-[13.5px] lg:text-sm leading-[1.9] text-white/70 font-sans">{f.text}</p>
+                      <h3 className="text-lg lg:text-[26px] text-white">{f.title}</h3>
+                      <p className="mt-2 text-[13.5px] lg:text-base leading-[1.9] text-white/70 font-sans">{f.text}</p>
                     </div>
-                    <div className="relative w-[72px] h-[72px] lg:w-[82px] lg:h-[82px] shrink-0 mt-1">
+                    <div data-depth="16" className="relative w-[72px] h-[72px] lg:w-[104px] lg:h-[104px] shrink-0 mt-1">
                       <img src={IMAGES.featureGlow} alt="" aria-hidden="true" className="absolute top-1/2 left-1/2 w-[191px] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
                       <img src={f.icon} alt="" aria-hidden="true" loading="lazy" className="relative w-full h-full object-contain p-2" />
                     </div>
@@ -721,27 +717,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
           <Reveal className="lg:pr-[3%]">
             <SectionTitle align="start" kicker="الاشتراكات المتوفرة" title="اختار الاشتراك اللي يناسبك" sub={featuredSub} />
           </Reveal>
-          <div className="mt-10 grid md:grid-cols-2 gap-5 lg:gap-6">
-            {featured.map((f, i) => (
-              <Reveal key={f.product.id} delay={i * 80} zoom>
-              {/* الارتفاع ثابت على كل المقاسات حتى يتحسب ارتفاع عمود الصورة صح على الموبايل */}
-              <article className="hover-lift group relative overflow-hidden rounded-[18px] border border-white/60 bg-navy-800 shadow-[inset_4px_4px_4px_0_rgba(255,255,255,0.13)] h-[236px] sm:h-[260px] lg:h-[337px] flex items-center hover:border-mint/70 hover:shadow-[0_26px_60px_-28px_rgba(56,223,174,0.55)]">
-                <div className="relative flex-1 min-w-0 p-5 sm:p-6 lg:pr-12 text-right z-10">
-                  <h3 className="text-[22px] sm:text-2xl lg:text-[32px] leading-tight">{f.art.title}</h3>
-                  <p className="mt-3 text-[#8f8f96] text-sm lg:text-base leading-[1.35] max-w-[330px] font-sans">{f.art.text}</p>
-                  <MintButton size="sm" className="mt-4 sm:mt-5 lg:mt-7 w-[171px]" href={productHref(f.product)} onClick={(e) => { e.preventDefault(); navigate(productHref(f.product)); }}>عرض الاشتراك</MintButton>
-                </div>
-                <div data-depth="22" className="relative w-[38%] sm:w-[40%] lg:w-[300px] self-stretch shrink-0" aria-hidden="true">
-                  <img src={IMAGES.featuredGlow} alt="" className="absolute top-1/2 left-1/2 w-[220%] lg:w-[260%] max-w-none -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
-                  {f.art.bg && (
-                    <img src={f.art.bg} alt="" loading="lazy" className="absolute top-[8%] left-[45%] w-[95%] opacity-20 rotate-[12deg]" />
-                  )}
-                  <img src={f.art.icon} alt="" loading="lazy" className="absolute top-1/2 left-1/2 w-[80%] lg:w-[250px] -translate-x-1/2 -translate-y-1/2 drop-shadow-2xl transition-transform duration-500 group-hover:scale-105" />
-                </div>
-              </article>
-              </Reveal>
-            ))}
-          </div>
+          <ServiceDeck items={featured} onOpen={(prod) => navigate(productHref(prod))} />
         </section>
         )}
 
@@ -955,6 +931,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             </button>
           </div>
         </section>
+        </div>
       </main>
 
       <SiteFooter />
