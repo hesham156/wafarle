@@ -531,12 +531,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               {...comboProps}
               placeholder="ابحث باسم الخدمة… نتفلكس، ببجي، netflix"
               className={`w-full h-full bg-transparent pr-6 pl-14 text-white placeholder:text-white/60 outline-none transition-[font-size] duration-300 ${scrolled ? 'text-lg' : 'text-[22px]'}`}
+              style={{ boxShadow: 'none' }}
               type="search"
               enterKeyHint="search"
               autoComplete="off"
             />
             <button type="submit" className="absolute left-2 w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5" aria-label="عرض نتائج البحث">
-              <img src={IMAGES.search} alt="" aria-hidden="true" className="w-5 h-5" />
+              <Search className="w-5 h-5" />
             </button>
             {suggestionsPanel('inset-x-0')}
           </form>
@@ -874,7 +875,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
                     </h3>
                     <div id={`faq-${i}`} className={`faq-answer ${open ? 'open' : ''}`} aria-hidden={!open}>
                       <div>
-                        <p className="px-5 lg:px-8 pb-6 -mt-2 text-white/70 text-base lg:text-lg leading-[1.9]">{f.a}</p>
+                        <p className="px-5 lg:px-8 pb-6 -mt-2 text-white/70 text-base lg:text-lg !leading-[1.9]">{f.a}</p>
                       </div>
                     </div>
                   </div>
