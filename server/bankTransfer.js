@@ -15,6 +15,7 @@
 import express from 'express';
 import { notifyOrderStatus } from './hayyak.js';
 import { pool } from './db.js';
+import { alertPaidOrder } from './alerts.js';
 import { config } from './config.js';
 import { requireAdmin } from './auth.js';
 import { rateLimit } from './rateLimit.js';
@@ -182,6 +183,12 @@ export function registerBankTransferRoutes(app) {
       await client.query(
         "UPDATE payment_orders SET status = 'paid', paid_at = now(), invoice_id = $1, updated_at = now() WHERE id = $2", [invoiceId, po.id]);
       await client.query('COMMIT');
+      // تنبيه المدير إن الطلب اتحوّل لمدفوع ومحتاج تفعيل (مش بنستناه)
+      alertPaidOrder(po.id, {
+        amountSar: po.amount_sar,
+        method: 'bank_transfer',
+        itemsLabel: (Array.isArray(po.items) ? po.items : []).map((i) => i.product_name).filter(Boolean).join('، '),
+      }).catch(() => {});
       notifyOrderStatus(po.id, 'paid').catch(() => {});
       // بيانات التفعيل على الإيميل (مقفول افتراضياً) — فشلها بيتسجل ومش بيمنع الموافقة
       deliverActivationEmail(po.id).catch((e) => console.error('activation email:', e.message));

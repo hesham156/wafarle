@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   notify_needs_review: true,
   notify_overdue: true,
   notify_gateway: true,
+  notify_paid: true,        // طلب اتدفع فعلاً → محتاج تفعيل منك
 };
 
 async function loadSettings() {
@@ -184,6 +185,44 @@ export async function alertPaymentReview(orderId, { amountSar, customerName, rea
   }
 }
 
+/**
+ * تنبيه فوري عند طلب مدفوع فعلاً — يعني في عميل مستني تفعيل.
+ *
+ * ليه: الدفع بيتم في أي وقت، والمدير ما بيفتحش اللوحة كل شوية. من غير التنبيه
+ * ده، العميل بيدفع ومستني، والمدير بيعرف لما يفتح «النهارده» بالصدفة. إرسال
+ * بيانات التفعيل على الإيميل مقفول افتراضياً، فالطلب بيقف على المدير.
+ *
+ * بيتنده بعد الـCOMMIT في مساري الدفع (PayPal والتحويل البنكي)، وبيلقط أي خطأ
+ * جوه نفسه عشان ما يعطّلش الدفع أبداً. التكرار ممنوع بقيد (kind, ref_id).
+ */
+export async function alertPaidOrder(orderId, { amountSar, customerName, method, itemsLabel } = {}) {
+  try {
+    const settings = await loadSettings();
+    if (!settings.enabled || !settings.notify_paid) return null;
+    const how = method === 'bank_transfer' ? 'تحويل بنكي' : 'PayPal';
+    // اسم العميل مش على صف الطلب؛ بنجيبه هنا عشان التنبيه يبقى مفهوم من غير فتح اللوحة
+    let who = customerName;
+    if (!who) {
+      const { rows: [c] } = await pool.query(
+        `SELECT c.name FROM payment_orders po LEFT JOIN customers c ON c.id = po.customer_id WHERE po.id = $1`,
+        [orderId]);
+      who = c?.name || '';
+    }
+    return await recordAndDeliver({
+      kind: 'paid_order',
+      refId: orderId,
+      title: 'طلب مدفوع — محتاج تفعيل',
+      body: `${who || 'عميل'} — ${Number(amountSar || 0).toFixed(2)} ريال · ${how}`
+        + (itemsLabel ? ` · ${itemsLabel}` : ''),
+      link: '/admin/quick',
+      amountSar,
+    });
+  } catch (e) {
+    console.error('alert on paid order failed:', e.message);
+    return null;
+  }
+}
+
 export function registerAlertRoutes(app) {
   app.get('/api/admin/alerts', requireAdmin, wrap(async (_req, res) => {
     const [alerts, settings] = await Promise.all([
@@ -220,6 +259,36 @@ export function registerAlertRoutes(app) {
       }
     }
 
+    if (settings.notify_paid) {
+      // شبكة أمان: طلبات مدفوعة من آخر 24 ساعة ومالهاش اشتراك نشط — لو التنبيه
+      // الفوري ضاع (إعادة تشغيل، أو دفع حصل قبل ما القناة تتظبط).
+      const { rows } = await pool.query(
+        `SELECT po.id, po.amount_sar, po.method, po.paid_at,
+                c.name AS customer_name,
+                (SELECT string_agg(DISTINCT it->>'product_name', '، ')
+                   FROM jsonb_array_elements(po.items) it) AS items_label
+           FROM payment_orders po LEFT JOIN customers c ON c.id = po.customer_id
+          WHERE po.status = 'paid'
+            AND po.paid_at > now() - interval '24 hours'
+            AND (po.invoice_id IS NULL OR NOT EXISTS (
+                  SELECT 1 FROM invoice_items ii
+                    JOIN subscriptions s ON s.id = ii.subscription_id
+                   WHERE ii.invoice_id = po.invoice_id AND s.status = 'active'))`);
+      for (const row of rows) {
+        const alert = await recordAndDeliver({
+          kind: 'paid_order',
+          refId: row.id,
+          title: 'طلب مدفوع — محتاج تفعيل',
+          body: `${row.customer_name || 'عميل'} — ${Number(row.amount_sar || 0).toFixed(2)} ريال`
+            + ` · ${row.method === 'bank_transfer' ? 'تحويل بنكي' : 'PayPal'}`
+            + (row.items_label ? ` · ${row.items_label}` : ''),
+          link: '/admin/quick',
+          amountSar: row.amount_sar,
+        });
+        if (alert) created.push(alert);
+      }
+    }
+
     if (settings.notify_overdue) {
       const { rows } = await pool.query(
         `SELECT i.id, COALESCE(i.total_amount, i.amount) AS amount, i.due_date, c.name AS customer_name
@@ -249,7 +318,7 @@ export function registerAlertRoutes(app) {
 
   app.put('/api/admin/alerts/settings', requireAdmin, wrap(async (req, res) => {
     const patch = {};
-    for (const k of ['enabled', 'notify_needs_review', 'notify_overdue', 'notify_gateway']) {
+    for (const k of ['enabled', 'notify_needs_review', 'notify_overdue', 'notify_gateway', 'notify_paid']) {
       if (typeof req.body?.[k] === 'boolean') patch[k] = req.body[k];
     }
     for (const k of ['channel', 'whatsapp_to', 'whatsapp_phone_id', 'email_to']) {
