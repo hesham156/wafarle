@@ -25,7 +25,7 @@ import {
 } from './seoText.js';
 
 // نفس الدوال متصدّرة من هنا للتوافق مع أي كود قديم بيستوردها
-export { productVerb, productTitle };
+export { productVerb, productTitle, render as renderPage };
 
 const SITE = {
   name: 'وفرلي',
@@ -77,9 +77,15 @@ export function siteBase(req) {
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** JSON داخل <script> لا يجوز أن يحتوي على </script> */
-const jsonLdScript = (data) =>
-  `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+/**
+ * JSON داخل <script> لا يجوز أن يحتوي على </script>.
+ * nonce: CSP في وضع enforce بيمنع أي سكربت مضمّن بلا nonce مطابق للترويسة،
+ * والبيانات المنظمة سكربت مضمّن — من غيره تختفي من الصفحة بصمت.
+ */
+const jsonLdScript = (data, nonce) => {
+  const attr = nonce ? ` nonce="${esc(nonce)}"` : '';
+  return `<script type="application/ld+json"${attr}>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+};
 
 const money = (n) => {
   const v = Number(n || 0);
@@ -193,7 +199,7 @@ const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;
 
 // ------------------------------------------------------------------ بناء وسوم الصفحة
 
-function headTags(page, base) {
+function headTags(page, base, nonce) {
   const canonical = page.canonical || `${base}${page.path === '/' ? '/' : page.path}`;
   // صفحة المنتج بتحط صورتها (صورة الخدمة PNG)؛ أي صفحة تانية بتاخد غلاف الموقع
   const image = `${base}${page.ogImage || SITE.ogImage}`;
@@ -221,7 +227,7 @@ function headTags(page, base) {
     tags.push(`<meta property="product:price:amount" content="${esc(money(page.price))}" />`);
     tags.push('<meta property="product:price:currency" content="SAR" />');
   }
-  for (const block of page.jsonLd || []) tags.push(jsonLdScript(block));
+  for (const block of page.jsonLd || []) tags.push(jsonLdScript(block, nonce));
   if (page.preloadHero) tags.unshift(HERO_PRELOAD);
   return tags.join('\n    ');
 }
@@ -239,10 +245,10 @@ const HERO_PRELOAD =
   ' imagesizes="(min-width: 1024px) 2290px, 100vw" />';
 
 /** يستبدل عنوان الصفحة ووصفها وموضع الحقن في قالب index.html */
-function render(template, page, base) {
+function render(template, page, base, nonce) {
   const titleTag = `<title>${esc(page.title)}</title>`;
   const descTag = `<meta name="description" content="${esc(page.description)}" />`;
-  const tags = headTags(page, base);
+  const tags = headTags(page, base, nonce);
   let html = template
     .replace(/<title>[\s\S]*?<\/title>/, titleTag)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, descTag);
@@ -557,7 +563,8 @@ export function createSpaHandler(distDir) {
       res.setHeader('Cache-Control', 'no-cache');
       const base = siteBase(req);
       const html = getTemplate();
-      const send = (status, page) => res.status(status).type('html').send(render(html, { path: raw, ...page }, base));
+      const send = (status, page) =>
+        res.status(status).type('html').send(render(html, { path: raw, ...page }, base, res.locals.cspNonce));
 
       const productMatch = raw.match(PRODUCT_ROUTE);
       if (productMatch) {
