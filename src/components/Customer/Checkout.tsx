@@ -404,6 +404,11 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
     if (!receiptFile) { setError('أرفق صورة إيصال التحويل أولاً'); return; }
     const missing = firstMissingField(cart, fieldsByTier, fulfilment);
     if (missing) { setError(missing); return; }
+    // محاولة دفع — التحويل البنكي كمان، مش PayPal بس. قبل كده الرقم كان بيحسب
+    // ضغطات PayPal بس، فأي طلب بييجي بإيصال تحويل (زي الطلب اللي وقف) كان
+    // بيظهر كأنه «ولا حد حاول يدفع». التسجيل هنا زي زرار PayPal بالظبط:
+    // بعد ما الزائر كمّل بياناته وجهّز الإيصال، وقبل ما نعرف النتيجة.
+    trackFunnel('payment_attempt');
     setProcessing(true);
     setError(null);
     try {
