@@ -20,7 +20,8 @@ import { logError } from '../../lib/log';
 interface CustomerSubscription {
   id: string;
   start_date: string;
-  end_date: string;
+  /** null = شحن لمرة واحدة (مفيش فترة اشتراك) */
+  end_date: string | null;
   status: string;
   final_price: number;
   discount_percentage: number;
@@ -312,8 +313,9 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {subscriptions.map((subscription) => {
-            const daysLeft = getDaysLeft(subscription.end_date);
-            const isExpiringSoon = subscription.status === 'active' && daysLeft <= 30;
+            // الشحن لمرة واحدة مالوش تاريخ انتهاء، فمفيش أيام متبقية نحسبها
+            const daysLeft = subscription.end_date ? getDaysLeft(subscription.end_date) : null;
+            const isExpiringSoon = subscription.status === 'active' && daysLeft !== null && daysLeft <= 30;
             
             return (
               <div 
@@ -354,13 +356,15 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                       <span className="font-medium">{new Date(subscription.start_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-white/70">تاريخ الانتهاء:</span>
-                      <span className="font-medium">{new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}</span>
+                      <span className="text-white/70">{subscription.end_date ? 'تاريخ الانتهاء:' : 'النوع:'}</span>
+                      <span className="font-medium">{subscription.end_date
+                        ? new Date(subscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')
+                        : 'شحن لمرة واحدة'}</span>
                     </div>
-                    {subscription.status === 'active' && (
+                    {subscription.status === 'active' && daysLeft !== null && (
                       <div className="flex items-center justify-between">
                         <span className="text-white/70">الأيام المتبقية:</span>
-                        <span className={`font-bold ${daysLeft <= 7 ? 'text-red-400' : daysLeft <= 30 ? 'text-amber-300' : 'text-mint'}`}>
+                        <span className={`font-bold ${daysLeft !== null && daysLeft <= 7 ? 'text-red-400' : daysLeft !== null && daysLeft <= 30 ? 'text-amber-300' : 'text-mint'}`}>
                           {daysLeft} يوم
                         </span>
                       </div>
@@ -445,14 +449,16 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
                     <span className="font-medium text-white">تاريخ الانتهاء</span>
                   </div>
                   <p className="text-lg text-mint">
-                    {new Date(selectedSubscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                    })}
+                    {selectedSubscription.end_date
+                      ? new Date(selectedSubscription.end_date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })
+                      : 'شحن لمرة واحدة — مفيش تاريخ انتهاء'}
                   </p>
-                  {selectedSubscription.status === 'active' && (
+                  {selectedSubscription.status === 'active' && selectedSubscription.end_date && (
                     <p className="text-sm text-mint mt-1">
                       {getDaysLeft(selectedSubscription.end_date)} يوم متبقي
                     </p>

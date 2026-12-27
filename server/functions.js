@@ -146,7 +146,9 @@ async function sendExpiryNotifications(_req, res) {
     LEFT JOIN customers c ON c.id = s.customer_id
     LEFT JOIN pricing_tiers pt ON pt.id = s.pricing_tier_id
     LEFT JOIN products p ON p.id = pt.product_id
-    WHERE s.status = 'active' AND s.end_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 5`);
+    WHERE s.status = 'active' AND s.end_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 5
+      -- باقات الشحن (مدة = صفر) مش اشتراكات بتخلص
+      AND COALESCE(pt.duration_months, 0) > 0`);
 
   if (!rows.length) return res.json({ success: true, message: 'لا توجد اشتراكات تحتاج تنبيهات', sent: 0 });
 

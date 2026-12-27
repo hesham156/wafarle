@@ -57,6 +57,9 @@ export function registerTodayRoutes(app) {
           LEFT JOIN products pr ON pr.id = t.product_id
          WHERE s.status = 'active'
            AND s.end_date BETWEEN CURRENT_DATE AND CURRENT_DATE + 7
+           -- باقات الشحن (مدة = صفر) مش اشتراكات بتخلص: صفوف قديمة ليها end_date
+           -- = يوم الشراء ما تتحسبش هنا
+           AND COALESCE(t.duration_months, 0) > 0
          ORDER BY s.end_date ASC
          LIMIT 20`),
 

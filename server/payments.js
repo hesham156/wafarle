@@ -15,6 +15,7 @@ import { pool } from './db.js';
 import { config } from './config.js';
 import { ownCustomer } from './policies.js';
 import { pickPurchaseFor } from './accounting.js';
+import { endDateMonths } from './subscriptionTerm.js';
 import { alertPaymentReview, alertGatewayFailure } from './alerts.js';
 import { createOrder, captureOrder, extractCapture, approvalUrl, PayPalError, paypalConfigured } from './paypal.js';
 import { notifyOrderPaid } from './hayyak.js';
@@ -242,10 +243,14 @@ export async function fulfillCart(client, po, note) {
     const line = lines[li];
     for (const unit of unitsByLine.get(li) || []) {
       const paid = unit.amountCents / 100;
-      // ربط الاشتراك بحساب شراء من نفس المنتج (لحساب تكلفته)، والمدير يقدر يغيّره لاحقاً
-      const { rows: [{ end_date: endDate }] } = await client.query(
-        'SELECT (CURRENT_DATE + make_interval(months => $1))::date::text AS end_date', [line.duration_months]);
-      const purchaseId = await pickPurchaseFor(client, line.pricing_tier_id, endDate);
+      // باقة الشحن (مدة = صفر) ملهاش فترة اشتراك: مفيش تاريخ انتهاء، فمايتحولش
+      // لاشتراك بينتهي يوم الشراء ولا يدخل طابور التجديد ولا «تنتهي قريباً».
+      const months = endDateMonths(line.duration_months);
+      // تاريخ مطابقة حساب الشراء يفضل يوم الشراء للشحن، عشان التكلفة تتوزع زي الأول
+      const { rows: [{ end_date: matchDate }] } = await client.query(
+        'SELECT (CURRENT_DATE + make_interval(months => $1))::date::text AS end_date', [months ?? 0]);
+      const endDate = months === null ? null : matchDate;
+      const purchaseId = await pickPurchaseFor(client, line.pricing_tier_id, matchDate);
       const { rows: [sub] } = await client.query(
         `INSERT INTO subscriptions (customer_id, pricing_tier_id, purchase_id, start_date, end_date, status, final_price)
          VALUES ($1, $2, $3, CURRENT_DATE, $4::date, 'active', $5) RETURNING id`,

@@ -72,9 +72,12 @@ export async function buildRenewalQueue(db = pool, days = REMINDER_DAYS) {
             CASE WHEN COALESCE(NULLIF(btrim(c.phone), ''), '') <> '' THEN 'whatsapp' ELSE 'email' END
        FROM subscriptions s
        JOIN customers c ON c.id = s.customer_id
+       JOIN pricing_tiers pt ON pt.id = s.pricing_tier_id
       WHERE s.status = 'active'
         AND s.end_date IS NOT NULL
         AND s.end_date BETWEEN CURRENT_DATE AND CURRENT_DATE + ($1::int)
+        -- باقات الشحن (مدة = صفر) مش اشتراكات بتتجدد، فمالهاش تنبيه تجديد
+        AND COALESCE(pt.duration_months, 0) > 0
      ON CONFLICT (subscription_id, kind, due_date, channel) DO NOTHING`,
     [days],
   );
