@@ -952,19 +952,11 @@ const PurchasesSales: React.FC = () => {
                       const monthlyCost = seatCostPerMonth(selectedPurchase);
                       const suggestedPrice = Number(selectedPurchase.sale_price_per_user) ||
                         Math.round(monthlyCost * 100) / 100;
-                      const profitPerUser = suggestedPrice - monthlyCost;
-                      const profitMargin = suggestedPrice > 0 ? (profitPerUser / suggestedPrice) * 100 : 0;
-                      
                       setSaleFormData(prev => ({ 
                         ...prev, 
                         purchase_id: e.target.value,
                         sale_price: suggestedPrice
                       }));
-                      
-                      // عرض معلومات الربح المقترح
-                      if (profitPerUser >= 0) {
-                        console.log(`سعر البيع المقترح: ${suggestedPrice} ريال، الربح لكل مستخدم: ${profitPerUser.toFixed(2)} ريال، نسبة الربح: ${profitMargin.toFixed(1)}%`);
-                      }
                     } else {
                       setSaleFormData(prev => ({ 
                         ...prev, 

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { logError } from './log';
 
 // أنواع البيانات للاستجابة
 export interface ApiResponse<T> {
@@ -42,7 +43,7 @@ export class ApiService {
         data
       };
     } catch (error) {
-      console.error('API Error:', error);
+      logError('API Error:', error);
       return {
         success: false,
         error: 'حدث خطأ في الخادم',

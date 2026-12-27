@@ -3,6 +3,7 @@ import { Calendar, Package, User, CheckCircle, AlertCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from '../../lib/toast';
+import { logError } from '../../lib/log';
 
 interface PricingTier {
   id: string;
@@ -115,7 +116,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
             .single();
 
           if (error) {
-            console.error('Error creating customer:', error);
+            logError('Error creating customer:', error);
           } else {
             customerData = createdCustomer;
           }
@@ -123,7 +124,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
 
         setCustomer(customerData);
       } catch (error) {
-        console.error('Error loading customer:', error);
+        logError('Error loading customer:', error);
       } finally {
         setLoadingCustomer(false);
       }
@@ -148,19 +149,19 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
         ]);
 
         if (productsResult.error) {
-          console.error('Error loading products:', productsResult.error);
+          logError('Error loading products:', productsResult.error);
         } else {
           setProducts(productsResult.data || []);
         }
 
         if (tiersResult.error) {
-          console.error('Error loading pricing tiers:', tiersResult.error);
+          logError('Error loading pricing tiers:', tiersResult.error);
         } else {
           // الباقات الموقوفة لا تُعرض للعميل
           setPricingTiers((tiersResult.data || []).filter((t: any) => t.is_active !== false));
         }
       } catch (error) {
-        console.error('Error loading data:', error);
+        logError('Error loading data:', error);
       } finally {
         setLoading(false);
       }
@@ -185,7 +186,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
       ]);
 
       if (error) {
-        console.error('Error submitting request:', error);
+        logError('Error submitting request:', error);
         toast.auto('حدث خطأ في إرسال الطلب. يرجى المحاولة مرة أخرى.');
       } else {
         setSuccess(true);
@@ -194,7 +195,7 @@ export default function SubscriptionRequest({ onPageChange }: SubscriptionReques
         }, 2000);
       }
     } catch (error) {
-      console.error('Error:', error);
+      logError('Error:', error);
       toast.auto('حدث خطأ في إرسال الطلب. يرجى المحاولة مرة أخرى.');
     } finally {
       setSubmitting(false);

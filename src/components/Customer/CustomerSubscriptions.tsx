@@ -15,6 +15,7 @@ import { supabase } from '../../lib/supabase';
 import { hasContact } from '../../lib/contact';
 import SupportContact from '../ui/SupportContact';
 import { useAuth } from '../../contexts/AuthContext';
+import { logError } from '../../lib/log';
 
 interface CustomerSubscription {
   id: string;
@@ -148,7 +149,7 @@ const CustomerSubscriptions: React.FC<CustomerSubscriptionsProps> = ({ onPageCha
       if (error) throw error;
       setSubscriptions(data || []);
     } catch (err) {
-      console.error('Error fetching subscriptions:', err);
+      logError('Error fetching subscriptions:', err);
       setError('حدث خطأ في تحميل الاشتراكات');
     } finally {
       setLoading(false);

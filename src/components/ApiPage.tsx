@@ -16,6 +16,7 @@ import {
   Play
 } from 'lucide-react';
 import ApiService from '../lib/api';
+import { logError } from '../lib/log';
 
 const ApiPage: React.FC = () => {
   const [copiedEndpoint, setCopiedEndpoint] = useState<string | null>(null);
@@ -102,7 +103,7 @@ const ApiPage: React.FC = () => {
       setCopiedEndpoint(endpoint);
       setTimeout(() => setCopiedEndpoint(null), 2000);
     } catch (err) {
-      console.error('فشل في نسخ النص:', err);
+      logError('فشل في نسخ النص:', err);
     }
   };
 

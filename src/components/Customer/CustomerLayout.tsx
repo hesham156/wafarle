@@ -18,6 +18,7 @@ import { useCart } from '../../hooks/useCart';
 import { hasContact } from '../../lib/contact';
 import SupportContact from '../ui/SupportContact';
 import { supabase } from '../../lib/supabase';
+import { logError } from '../../lib/log';
 
 interface CustomerLayoutProps {
   children: React.ReactNode;
@@ -100,7 +101,7 @@ const CustomerLayout: React.FC<CustomerLayoutProps> = ({ children, currentPage, 
           setCustomerName(customer.name);
         }
       } catch (error) {
-        console.error('Error fetching customer name:', error);
+        logError('Error fetching customer name:', error);
       } finally {
         setLoadingCustomer(false);
       }

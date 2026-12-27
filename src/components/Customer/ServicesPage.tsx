@@ -47,6 +47,7 @@ import { CurrencyConverter } from '../Public/CurrencyControls';
 import BrandMark from '../Public/BrandMark';
 import { brandLogo } from '../../lib/brandLogos';
 import { CATALOG_SECTIONS, SECTION_BY_SLUG } from '../../lib/catalogSections';
+import { logError } from '../../lib/log';
 
 interface Product {
   id: string;
@@ -154,7 +155,7 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         pricing_tiers: (p.pricing_tiers || []).filter((t: any) => t.is_active !== false)
       })));
     } catch (err) {
-      console.error('Error fetching products:', err);
+      logError('Error fetching products:', err);
       setError('حدث خطأ في تحميل الخدمات');
     } finally {
       setLoading(false);

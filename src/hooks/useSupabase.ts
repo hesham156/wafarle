@@ -3,6 +3,7 @@ import { supabase, apiRequest } from '../lib/supabase';
 import { Customer, Product, PricingTier, Subscription, Invoice, Purchase, Sale } from '../types';
 import { SubscriptionRequest } from '../types';
 import { normalizePhone, PHONE_FORMATS } from '../utils/validation';
+import { logError } from '../lib/log';
 
 // Hook للعملاء
 export const useCustomers = (includeArchived = false) => {
@@ -874,11 +875,10 @@ export const useSales = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      console.log('Sales data loaded:', data?.length || 0, 'sales');
       setSales(data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'حدث خطأ في تحميل المبيعات');
-      console.error('Error loading sales:', err);
+      logError('Error loading sales:', err);
     } finally {
       setLoading(false);
     }

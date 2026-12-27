@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { logError } from '../lib/log';
 
 interface Props {
   children: ReactNode;
@@ -28,7 +29,7 @@ class ErrorBoundary extends Component<Props, State> {
     });
 
     // تسجيل الخطأ
-    console.error('Error Boundary caught an error:', error, errorInfo);
+    logError('خطأ غير متوقع في الواجهة', error);
     
     // في بيئة الإنتاج، يجب إرسال الخطأ إلى خدمة monitoring
   }

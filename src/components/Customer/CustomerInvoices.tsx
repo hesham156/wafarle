@@ -18,6 +18,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { generatePaymentMessage, createInvoiceOrder, capturePayPalOrder, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
 import { toast } from '../../lib/toast';
+import { logError } from '../../lib/log';
 
 interface CustomerInvoice {
   id: string;
@@ -150,7 +151,7 @@ const CustomerInvoices: React.FC = () => {
       if (error) throw error;
       setInvoices(data || []);
     } catch (err) {
-      console.error('Error fetching invoices:', err);
+      logError('Error fetching invoices:', err);
       setError('حدث خطأ في تحميل الفواتير');
     } finally {
       setLoading(false);
@@ -236,7 +237,7 @@ const CustomerInvoices: React.FC = () => {
       
       toast.auto('✅ تم إنشاء رابط الدفع ونسخ الرسالة إلى الحافظة!\n\nيمكنك الآن لصقها في الواتساب أو أي تطبيق آخر.');
     } catch (error) {
-      console.error('Error generating payment link:', error);
+      logError('Error generating payment link:', error);
       toast.auto('❌ حدث خطأ في إنشاء رابط الدفع. يرجى المحاولة مرة أخرى.');
     } finally {
       setGeneratingPayment(null);
@@ -270,7 +271,7 @@ const CustomerInvoices: React.FC = () => {
       setPayingInvoice(null);
       toast.auto('✅ تم الدفع بنجاح! شكراً لك');
     } catch (error) {
-      console.error('Error updating payment:', error);
+      logError('Error updating payment:', error);
       toast.auto('❌ حدث خطأ في تحديث حالة الدفع');
     }
   };
@@ -704,12 +705,12 @@ const CustomerInvoices: React.FC = () => {
                     const result = await capturePayPalOrder(data.orderID);
                     await handlePaymentSuccess(result, payingInvoice);
                   } catch (error) {
-                    console.error('Payment error:', error);
+                    logError('Payment error:', error);
                     toast.auto(`❌ ${error instanceof Error ? error.message : 'حدث خطأ في معالجة الدفع'}`);
                   }
                 }}
                 onError={(error) => {
-                  console.error('PayPal error:', error);
+                  logError('PayPal error:', error);
                   toast.auto('❌ حدث خطأ في نظام الدفع');
                 }}
                 onCancel={() => {

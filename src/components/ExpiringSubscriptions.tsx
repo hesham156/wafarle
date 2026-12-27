@@ -18,6 +18,7 @@ import {
 import { useSubscriptions, useInvoices } from '../hooks/useSupabase';
 import { Subscription } from '../types';
 import { toast } from '../lib/toast';
+import { logError } from '../lib/log';
 
 const ExpiringSubscriptions: React.FC = () => {
   const { subscriptions, loading, error } = useSubscriptions();
@@ -113,7 +114,7 @@ const ExpiringSubscriptions: React.FC = () => {
         }]
       });
     } catch (error) {
-      console.error('Error renewing subscription:', error);
+      logError('Error renewing subscription:', error);
     } finally {
       setRenewingIds(prev => {
         const newSet = new Set(prev);

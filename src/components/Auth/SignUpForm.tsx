@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, UserPlus, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { logError } from '../../lib/log';
 
 interface SignUpFormProps {
   onToggleMode: () => void;
@@ -98,7 +99,7 @@ const SignUpForm: React.FC<SignUpFormProps> = ({ onToggleMode }) => {
       }
       setSuccess(true);
     } catch (err) {
-      console.error('Error verifying code:', err);
+      logError('Error verifying code:', err);
       setError('تعذر التحقق من الرمز');
     } finally {
       setLoading(false);
