@@ -4,8 +4,11 @@
  * قاعدتان مهمتان:
  * 1) مفيش تقييم بيظهر على المتجر غير بعد موافقة صريحة من الإدارة (status = 'approved').
  *    أي تقييم جديد بيتسجل 'pending' افتراضياً.
- * 2) طلب التقييم بيدخل نفس طابور `customer_outreach` بنوع 'review_request'، فالـ UNIQUE
- *    الموجود يمنع طلبين لنفس الاشتراك، ومفيش إرسال تلقائي: الإرسال يدوي/بعد موافقة.
+ * 2) طلب التقييم بيدخل نفس طابور `customer_outreach` بنوع 'review_request'. الـ UNIQUE
+ *    لوحده مش كفاية: مفتاحه فيه due_date، وdue_date = تاريخ النهارده، فكان بيسمح
+ *    بصف جديد كل يوم لنفس الاشتراك. الضمانة دلوقتي شرط NOT EXISTS على
+ *    customer_outreach نفسها — طلب واحد لكل اشتراك للأبد.
+ *    ومفيش إرسال تلقائي: الإرسال يدوي/بعد موافقة.
  *
  * «بعد التوصيل» هنا = بعد ما الاشتراك بدأ بـ N يوم (7 افتراضياً) — لأن التسليم في
  * المتجر رقمي (بيانات الحساب بتتسلم وقت بداية الاشتراك). المدة قابلة للضبط من
@@ -47,6 +50,15 @@ export async function buildReviewRequestQueue(db = pool, days = REVIEW_REQUEST_D
         AND s.start_date <= CURRENT_DATE - ($1::int)
         AND NOT EXISTS (
           SELECT 1 FROM reviews r WHERE r.subscription_id = s.id
+        )
+        -- طلب واحد لكل اشتراك للأبد. قبل كده الشرط الوحيد كان «مفيش تقييم»،
+        -- والفرادة على (subscription_id, kind, due_date, channel) وdue_date =
+        -- تاريخ النهارده، فكل يوم كان بيتضاف صف جديد لنفس الاشتراك: ٣ صفوف كل
+        -- يوم تفضل «في الانتظار» للأبد، ولو المدير بعت الطابور العميل هيستلم
+        -- طلب تقييم كل يوم.
+        AND NOT EXISTS (
+          SELECT 1 FROM customer_outreach o
+           WHERE o.subscription_id = s.id AND o.kind = 'review_request'
         )
      ON CONFLICT (subscription_id, kind, due_date, channel) DO NOTHING`,
     [days],
