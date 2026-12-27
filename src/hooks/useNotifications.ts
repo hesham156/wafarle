@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Notification, NotificationSettings, NotificationTemplate } from '../types';
+import { logError } from '../lib/log';
 
 export const useNotifications = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -22,7 +23,7 @@ export const useNotifications = () => {
         .limit(50);
 
       if (error) {
-        console.error('Supabase error:', error);
+        logError('Supabase error:', error);
         if (error.code === 'PGRST116') {
           // جدول غير موجود - إدراج بيانات تجريبية
           const mockNotifications = [
@@ -67,7 +68,7 @@ export const useNotifications = () => {
       setNotifications(data || []);
       setUnreadCount(data?.filter(n => !n.is_read).length || 0);
     } catch (err) {
-      console.error('Error fetching notifications:', err);
+      logError('Error fetching notifications:', err);
       let errorMessage = 'حدث خطأ في تحميل الإشعارات';
       
       if (err instanceof Error) {
@@ -109,7 +110,8 @@ export const useNotifications = () => {
 
   // تحديث حالة القراءة
   const markAsRead = async (id: string) => {
-    try {
+    try {
+
 
       const { error } = await supabase
         .from('notifications')
@@ -117,7 +119,7 @@ export const useNotifications = () => {
         .eq('id', id);
 
       if (error) {
-        console.error('Supabase error in markAsRead:', error);
+        logError('Supabase error in markAsRead:', error);
         // في حالة الخطأ، نقوم بالتحديث محلياً فقط
       }
 
@@ -126,7 +128,7 @@ export const useNotifications = () => {
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (err) {
-      console.error('خطأ في تحديث حالة القراءة:', err);
+      logError('خطأ في تحديث حالة القراءة:', err);
       // في حالة الخطأ، نقوم بالتحديث محلياً فقط
       setNotifications(prev => 
         prev.map(n => n.id === id ? { ...n, is_read: true } : n)
@@ -137,7 +139,8 @@ export const useNotifications = () => {
 
   // تحديث جميع الإشعارات كمقروءة
   const markAllAsRead = async () => {
-    try {
+    try {
+
 
       const { error } = await supabase
         .from('notifications')
@@ -145,7 +148,7 @@ export const useNotifications = () => {
         .eq('is_read', false);
 
       if (error) {
-        console.error('Supabase error in markAllAsRead:', error);
+        logError('Supabase error in markAllAsRead:', error);
         // في حالة الخطأ، نقوم بالتحديث محلياً فقط
       }
 
@@ -154,7 +157,7 @@ export const useNotifications = () => {
       );
       setUnreadCount(0);
     } catch (err) {
-      console.error('خطأ في تحديث جميع الإشعارات:', err);
+      logError('خطأ في تحديث جميع الإشعارات:', err);
       // في حالة الخطأ، نقوم بالتحديث محلياً فقط
       setNotifications(prev => 
         prev.map(n => ({ ...n, is_read: true }))
@@ -165,7 +168,8 @@ export const useNotifications = () => {
 
   // حذف إشعار
   const deleteNotification = async (id: string) => {
-    try {
+    try {
+
 
       const { error } = await supabase
         .from('notifications')
@@ -173,7 +177,7 @@ export const useNotifications = () => {
         .eq('id', id);
 
       if (error) {
-        console.error('Supabase error in deleteNotification:', error);
+        logError('Supabase error in deleteNotification:', error);
         // في حالة الخطأ، نقوم بالحذف محلياً فقط
       }
 
@@ -184,7 +188,7 @@ export const useNotifications = () => {
 
       setNotifications(prev => prev.filter(n => n.id !== id));
     } catch (err) {
-      console.error('خطأ في حذف الإشعار:', err);
+      logError('خطأ في حذف الإشعار:', err);
       // في حالة الخطأ، نقوم بالحذف محلياً فقط
       const deletedNotification = notifications.find(n => n.id === id);
       if (deletedNotification && !deletedNotification.is_read) {
@@ -196,7 +200,8 @@ export const useNotifications = () => {
 
   // إنشاء إشعار جديد
   const createNotification = async (notification: Omit<Notification, 'id' | 'created_at' | 'updated_at'>) => {
-    try {
+    try {
+
 
       const { data, error } = await supabase
         .from('notifications')
@@ -205,7 +210,7 @@ export const useNotifications = () => {
         .single();
 
       if (error) {
-        console.error('Supabase error in createNotification:', error);
+        logError('Supabase error in createNotification:', error);
         // في حالة الخطأ، نقوم بإنشاء الإشعار محلياً فقط
         const mockNotification: Notification = {
           id: Date.now().toString(),
@@ -229,7 +234,7 @@ export const useNotifications = () => {
 
       return { success: true, data };
     } catch (err) {
-      console.error('Error in createNotification:', err);
+      logError('Error in createNotification:', err);
       const message = err instanceof Error ? err.message : 'حدث خطأ في إنشاء الإشعار';
       setError(message);
       
@@ -289,7 +294,8 @@ export const useNotifications = () => {
 
   // إنشاء إشعارات تلقائية
   const createAutomaticNotifications = async () => {
-    try {
+    try {
+
 
       // إشعارات الفواتير المتأخرة
       const { data: overdueInvoices, error: invoiceError } = await supabase
@@ -299,7 +305,7 @@ export const useNotifications = () => {
         .lt('due_date', new Date().toISOString().split('T')[0]);
 
       if (invoiceError) {
-        console.error('Error fetching overdue invoices:', invoiceError);
+        logError('Error fetching overdue invoices:', invoiceError);
       } else if (overdueInvoices && overdueInvoices.length > 0) {
         for (const invoice of overdueInvoices) {
           await createNotification({
@@ -327,7 +333,7 @@ export const useNotifications = () => {
         .lt('end_date', thirtyDaysFromNow.toISOString().split('T')[0]);
 
       if (subscriptionError) {
-        console.error('Error fetching expiring subscriptions:', subscriptionError);
+        logError('Error fetching expiring subscriptions:', subscriptionError);
       } else if (expiringSubscriptions && expiringSubscriptions.length > 0) {
         for (const subscription of expiringSubscriptions) {
           const daysUntilExpiry = Math.ceil(
@@ -348,7 +354,7 @@ export const useNotifications = () => {
         }
       }
     } catch (err) {
-      console.error('خطأ في إنشاء الإشعارات التلقائية:', err);
+      logError('خطأ في إنشاء الإشعارات التلقائية:', err);
     }
   };
 

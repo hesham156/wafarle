@@ -24,5 +24,17 @@ export default tseslint.config(
         { allowConstantExport: true },
       ],
     },
+  },
+  // ممنوع أي console في كود الواجهة: كل كائن بيتطبع (مشتريات، فواتير، عملاء،
+  // إيميلات، تليفونات) بيتسرب لأي حد يفتح الـDevTools أو أي لقطة شاشة.
+  // المسموح هو src/lib/log.ts بس، وبيطبع اسم العملية ورسالة الخطأ من غير بيانات.
+  // سكربتات البناء والخادم بره النطاق ده (بيسجّلوا على السيرفر مش في المتصفح).
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: { 'no-console': 'error' },
+  },
+  {
+    files: ['src/lib/log.ts'],
+    rules: { 'no-console': 'off' },
   }
 );

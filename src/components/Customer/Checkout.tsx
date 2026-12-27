@@ -24,6 +24,7 @@ import { getBankInfo, submitBankTransfer, fileToBase64, prepareReceipt, type Ban
 import { firstMissingField, toFulfilmentPayload, knownFields, prefillFulfilment } from '../../lib/orderFields';
 import { createCheckoutOrder, capturePayPalOrder, quoteCart, getFulfilmentMemory, convertSARToUSD, type CaptureResult } from '../../lib/paypal';
 import Ltr from '../ui/Ltr';
+import { logError } from '../../lib/log';
 
 interface CartItem {
   product_id: string;
@@ -114,7 +115,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           quoteCart(cartData.map(i => ({ pricing_tier_id: i.pricing_tier_id, quantity: i.quantity }))),
           // فشل الذاكرة ما يمنعش الشراء — بس بنسجله، والخانات تفضل فاضية
           getFulfilmentMemory().catch((err) => {
-            console.error('fulfilment memory: تعذّر تحميل بيانات التفعيل المحفوظة', err);
+            logError('fulfilment memory: تعذّر تحميل بيانات التفعيل المحفوظة', err);
             return { products: {} as Record<string, Record<string, string>> };
           }),
         ]);
@@ -215,7 +216,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
           .single();
         
         if (createError) {
-          console.error('Error creating customer:', createError);
+          logError('Error creating customer:', createError);
         } else {
           setCustomerInfo(newCustomer);
           setCustomerForm({
@@ -227,7 +228,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
         }
       }
     } catch (err) {
-      console.error('Error fetching customer info:', err);
+      logError('Error fetching customer info:', err);
     }
   };
 
@@ -338,7 +339,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
 
       setStep('payment');
     } catch (err) {
-      console.error('Error saving customer info:', err);
+      logError('Error saving customer info:', err);
       setError('حدث خطأ في حفظ البيانات');
     } finally {
       setProcessing(false);
@@ -377,7 +378,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
       onPageChange('payment-success');
       
     } catch (error) {
-      console.error('Error processing successful payment:', error);
+      logError('Error processing successful payment:', error);
       setError('حدث خطأ في معالجة الدفع. يرجى التواصل مع الدعم الفني.');
     } finally {
       setProcessing(false);
@@ -424,7 +425,7 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
   };
 
   const handlePaymentError = (error: any) => {
-    console.error('Payment failed:', error);
+    logError('Payment failed:', error);
     const serverMessage = error instanceof Error && /[؀-ۿ]/.test(error.message) ? error.message : null;
     const message = serverMessage || 'فشل في عملية الدفع. يرجى المحاولة مرة أخرى.';
     // الخادم بيرفض الشراء لو الحساب مش حساب عميل — بنقول له يعمل إيه بدل ما يدور
@@ -917,14 +918,14 @@ const Checkout: React.FC<CheckoutProps> = ({ onPageChange }) => {
                     const result = await capturePayPalOrder(data.orderID);
                     await handlePaymentSuccess(result, data.orderID);
                   } catch (error) {
-                    console.error('Error in onApprove:', error);
+                    logError('Error in onApprove:', error);
                     handlePaymentError(error);
                   } finally {
                     setProcessing(false);
                   }
                 }}
                 onError={(error) => {
-                  console.error('PayPal error:', error);
+                  logError('PayPal error:', error);
                   handlePaymentError(error);
                 }}
                 onCancel={() => {

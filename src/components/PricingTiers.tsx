@@ -14,6 +14,7 @@ import { useProducts } from '../hooks/useSupabase';
 import { PricingTier } from '../types';
 import { supabase } from '../lib/supabase';
 import { toast, confirmDialog } from '../lib/toast';
+import { logError } from '../lib/log';
 
 type Row = PricingTier & { product_name: string };
 
@@ -132,7 +133,7 @@ const PricingTiers: React.FC = () => {
       setShowModal(false);
       setEditing(null);
     } catch (e) {
-      console.error('Error saving pricing tier:', e);
+      logError('Error saving pricing tier:', e);
       toast.error('حدث خطأ في حفظ الباقة');
     } finally {
       setSaving(false);
@@ -158,7 +159,7 @@ const PricingTiers: React.FC = () => {
       await refetch();
       toast.success(wasActive ? 'تم إيقاف الباقة' : 'تم تفعيل الباقة');
     } catch (e) {
-      console.error('Error toggling pricing tier:', e);
+      logError('Error toggling pricing tier:', e);
       toast.error('تعذّر تغيير حالة الباقة');
     } finally {
       setBusyId(null);

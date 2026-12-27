@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Calendar, BarChart3 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { logError } from '../lib/log';
 
 interface DailyData {
   date: string;
@@ -196,7 +197,7 @@ const DailySalesCosts: React.FC = () => {
         percentage,
       });
     } catch (err) {
-      console.error('Error in fetchDailyData:', err);
+      logError('Error in fetchDailyData:', err);
       const errorMessage = err instanceof Error ? err.message : 'حدث خطأ أثناء جلب البيانات';
       setError(errorMessage);
     } finally {

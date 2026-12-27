@@ -6,6 +6,7 @@ import { Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
 import { addMonths, toISODate } from '../lib/dates';
 import { ltr } from '../lib/contact';
+import { logError } from '../lib/log';
 
 const Subscriptions: React.FC = () => {
   const { subscriptions, loading, error, updateSubscription, deleteSubscription, refetch: refetchSubscriptions } = useSubscriptions();
@@ -144,7 +145,7 @@ const Subscriptions: React.FC = () => {
         if (error) throw error;
         pricingTierId = newTier.id;
       } catch (error) {
-        console.error('Error creating pricing tier:', error);
+        logError('Error creating pricing tier:', error);
         toast.auto('حدث خطأ في إنشاء خطة التسعير');
         return;
       }

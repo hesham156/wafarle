@@ -12,6 +12,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { trackEvent } from '../../lib/analytics';
+import { logError } from '../../lib/log';
 
 interface PaymentSuccessProps {
   onPageChange: (page: string) => void;
@@ -51,7 +52,7 @@ const PaymentSuccess: React.FC<PaymentSuccessProps> = ({ onPageChange }) => {
       localStorage.removeItem('completed_order');
       
     } catch (err) {
-      console.error('Error loading order details:', err);
+      logError('Error loading order details:', err);
       setError('حدث خطأ في تحميل تفاصيل الطلب');
     } finally {
       setLoading(false);

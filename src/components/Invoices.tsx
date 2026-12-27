@@ -6,6 +6,7 @@ import { apiRequest } from '../lib/supabase';
 import { contactTextLines, invoiceContactLine } from '../lib/contact';
 import { Invoice, Subscription } from '../types';
 import { toast, confirmDialog } from '../lib/toast';
+import { logError } from '../lib/log';
 
 const Invoices: React.FC = () => {
   const { invoices, loading, error, addInvoice, updateInvoice, deleteInvoice, refetch: refetchInvoices } = useInvoices();
@@ -231,7 +232,6 @@ const Invoices: React.FC = () => {
       const invoiceNumber = invoice.id.slice(-8);
       const amount = Number(invoice.total_amount || invoice.amount);
       
-      console.log('Generating payment link for invoice:', invoiceNumber, 'Amount:', amount);
       
       const message = await generatePaymentMessage(
         customerName,
@@ -242,10 +242,9 @@ const Invoices: React.FC = () => {
 
       await navigator.clipboard.writeText(message);
       setCopiedInvoiceId(invoice.id);
-      console.log('Payment message copied to clipboard');
       setTimeout(() => setCopiedInvoiceId(null), 2000);
     } catch (err) {
-      console.error('Error generating payment link:', err);
+      logError('Error generating payment link:', err);
       
       // في حالة الخطأ، أنشئ رسالة بسيطة مع معلومات الدفع
       const customerName = invoice.customer?.name || 'العميل';

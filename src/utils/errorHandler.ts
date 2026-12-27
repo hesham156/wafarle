@@ -1,4 +1,5 @@
 import { toast } from '../lib/toast';
+import { logError } from '../lib/log';
 // معالج الأخطاء المركزي
 export interface AppError {
   code: string;
@@ -51,7 +52,7 @@ export const handleNetworkError = (error: any): AppError => {
 
 export const logError = (error: AppError): void => {
   // في بيئة الإنتاج، يجب إرسال الأخطاء إلى خدمة monitoring
-  console.error('Application Error:', error);
+  logError('Application Error:', error);
   
   // يمكن إضافة إرسال إلى خدمات مثل Sentry أو LogRocket
 };

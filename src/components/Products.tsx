@@ -87,9 +87,6 @@ const Products: React.FC = () => {
     purchase.status === 'active' && (!purchase.product_id || purchase.product_id === null)
   );
 
-  console.log('Available purchases:', availablePurchases); // للتشخيص
-  console.log('All purchases:', purchases); // للتشخيص
-
   const filteredProducts = products
     .filter(product => {
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||

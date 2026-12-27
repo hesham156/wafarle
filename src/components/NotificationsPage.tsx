@@ -143,7 +143,6 @@ const NotificationsPage: React.FC = () => {
     
     if (notification.action_url) {
       // يمكن إضافة التنقل هنا
-      console.log('التنقل إلى:', notification.action_url);
     }
   };
 

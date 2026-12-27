@@ -16,6 +16,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useAuth, normalizePhone } from '../../contexts/AuthContext';
 import { listMyBankOrders, type MyBankOrder } from '../../lib/bankTransfer';
+import { logError } from '../../lib/log';
 
 interface CustomerStats {
   activeSubscriptions: number;
@@ -153,7 +154,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
           .single();
         
         if (createError) {
-          console.error('Error creating customer:', createError);
+          logError('Error creating customer:', createError);
           setError(`خطأ في إنشاء بيانات العميل: ${createError.message}`);
           return;
         }
@@ -219,7 +220,7 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onPageChange }) =
       setRecentInvoices(invoices?.slice(0, 5) || []);
 
     } catch (err) {
-      console.error('Error fetching customer data:', err);
+      logError('Error fetching customer data:', err);
       setError('حدث خطأ في تحميل البيانات');
     } finally {
       setLoading(false);

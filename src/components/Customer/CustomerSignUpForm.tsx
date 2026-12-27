@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { normalizePhone, PHONE_FORMATS } from '../../utils/validation';
 import { supabase } from '../../lib/supabase';
 import { navigate } from '../Public/LandingPage';
+import { logError } from '../../lib/log';
 
 interface CustomerSignUpFormProps {
   onToggleMode: () => void;
@@ -66,7 +67,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
         auth_user_id: authUserId,
       }]);
     if (customerError) {
-      console.error('Error creating customer record:', customerError);
+      logError('Error creating customer record:', customerError);
     }
   };
 
@@ -84,7 +85,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
       if (profileData) await createCustomerRecord(data?.user?.id, profileData);
       setSuccess(true);
     } catch (err) {
-      console.error('Error verifying code:', err);
+      logError('Error verifying code:', err);
       setError('تعذر التحقق من الرمز');
     } finally {
       setLoading(false);
@@ -191,7 +192,7 @@ const CustomerSignUpForm: React.FC<CustomerSignUpFormProps> = ({ onToggleMode })
       setSignedIn(true);
       setSuccess(true);
     } catch (err) {
-      console.error('Error in sign up:', err);
+      logError('Error in sign up:', err);
       setError('حدث خطأ في إنشاء الحساب');
     } finally {
       setLoading(false);

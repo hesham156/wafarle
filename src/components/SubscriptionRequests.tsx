@@ -21,6 +21,7 @@ import { toast } from '../lib/toast';
 import { supabase } from '../lib/supabase';
 import Ltr from './ui/Ltr';
 import BankTransferRequests from './BankTransferRequests';
+import { logError } from '../lib/log';
 
 const SubscriptionRequests: React.FC = () => {
   const { 
@@ -100,7 +101,7 @@ const SubscriptionRequests: React.FC = () => {
         toast.auto(result.error || 'حدث خطأ في قبول الطلب');
       }
     } catch (error) {
-      console.error('Error in handleApprove:', error);
+      logError('Error in handleApprove:', error);
       toast.auto('حدث خطأ في قبول الطلب. يرجى المحاولة مرة أخرى.');
     } finally {
       setProcessingId(null);
@@ -118,7 +119,7 @@ const SubscriptionRequests: React.FC = () => {
         toast.auto(result.error || 'حدث خطأ في رفض الطلب');
       }
     } catch (error) {
-      console.error('Error in handleReject:', error);
+      logError('Error in handleReject:', error);
       toast.auto('حدث خطأ في رفض الطلب. يرجى المحاولة مرة أخرى.');
     } finally {
       setProcessingId(null);
@@ -151,7 +152,7 @@ const SubscriptionRequests: React.FC = () => {
           .eq('purchase_id', selectedPurchase);
 
         if (updateError) {
-          console.error('Error updating access details:', updateError);
+          logError('Error updating access details:', updateError);
         }
 
         toast.auto('تم تفعيل الاشتراك وإصدار الفاتورة بنجاح!');
@@ -163,7 +164,7 @@ const SubscriptionRequests: React.FC = () => {
         toast.auto(result.error || 'حدث خطأ في التفعيل');
       }
     } catch (error) {
-      console.error('Error in handleConfirmActivation:', error);
+      logError('Error in handleConfirmActivation:', error);
       toast.auto('حدث خطأ في التفعيل. يرجى المحاولة مرة أخرى.');
     } finally {
       setProcessingId(null);

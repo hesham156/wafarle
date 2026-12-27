@@ -3,6 +3,7 @@ import { Phone, Lock, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
 import { useAuth, normalizePhone } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { navigate } from '../Public/LandingPage';
+import { logError } from '../../lib/log';
 
 interface CustomerLoginFormProps {
   onToggleMode: () => void;
@@ -115,7 +116,7 @@ const CustomerLoginForm: React.FC<CustomerLoginFormProps> = ({ onToggleMode }) =
         setNeedVerify(false);
       }
     } catch (err) {
-      console.error('Error verifying code:', err);
+      logError('Error verifying code:', err);
       setError('تعذر التحقق من الرمز');
     } finally {
       setLoading(false);

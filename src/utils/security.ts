@@ -1,3 +1,4 @@
+import { logError } from '../lib/log';
 // دوال الأمان والحماية
 export const sanitizeInput = (input: string): string => {
   return input
@@ -57,6 +58,8 @@ export const logSecurityEvent = (event: string, details: any = {}): void => {
     url: window.location.href
   };
   
-  // في بيئة الإنتاج، يجب إرسال هذا إلى خدمة logging آمنة
-  console.warn('Security Event:', logEntry);
+  // في بيئة الإنتاج، يجب إرسال هذا إلى خدمة logging آمنة.
+  // بنطبع اسم الحدث ووقته بس — التفاصيل ممكن يكون فيها بيانات المستخدم،
+  // وماينفعش تتطبع في console المتصفح.
+  logError(`حدث أمني: ${logEntry.event} (${logEntry.timestamp})`);
 };

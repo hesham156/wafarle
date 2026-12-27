@@ -21,6 +21,7 @@ import { supabase } from '../lib/supabase';
 import { toast, confirmDialog } from '../lib/toast';
 import Ltr from './ui/Ltr';
 import { contactTextLines } from '../lib/contact';
+import { logError } from '../lib/log';
 
 const CustomerAccounts: React.FC = () => {
   const { customers, loading: customersLoading, error: customersError } = useCustomers();
@@ -83,7 +84,7 @@ const CustomerAccounts: React.FC = () => {
       toast.auto('✅ تم إنشاء حساب العميل بنجاح!');
       
     } catch (error) {
-      console.error('Error creating customer account:', error);
+      logError('Error creating customer account:', error);
       toast.auto(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
     } finally {
       setProcessing(null);
@@ -115,7 +116,7 @@ const CustomerAccounts: React.FC = () => {
       setShowPassword(prev => ({ ...prev, [customer.id]: true }));
       toast.auto('✅ تم تعيين كلمة مرور جديدة — انسخها الآن، مش هتظهر تاني');
     } catch (error) {
-      console.error('Error resetting customer password:', error);
+      logError('Error resetting customer password:', error);
       toast.auto(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
     } finally {
       setProcessing(null);
@@ -156,7 +157,7 @@ ${contactTextLines()}
       await navigator.clipboard.writeText(loginDetails.trim());
       toast.auto('✅ تم نسخ بيانات تسجيل الدخول! يمكنك الآن إرسالها للعميل.');
     } catch (error) {
-      console.error('Error copying to clipboard:', error);
+      logError('Error copying to clipboard:', error);
       toast.auto('❌ فشل في نسخ البيانات. يرجى النسخ يدوياً:\n\n' + loginDetails);
     }
   };
@@ -209,7 +210,7 @@ ${contactTextLines()}
       toast.auto(`✅ تم إنشاء ${successCount} حساب بنجاح!\n${failureCount > 0 ? `❌ فشل في إنشاء ${failureCount} حساب` : ''}`);
 
     } catch (error) {
-      console.error('Error creating customer accounts:', error);
+      logError('Error creating customer accounts:', error);
       toast.auto(`❌ حدث خطأ: ${error instanceof Error ? error.message : 'خطأ غير معروف'}`);
     } finally {
       setProcessing(null);

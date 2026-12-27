@@ -1,3 +1,4 @@
+import { logError } from './log';
 /**
  * عميل قاعدة البيانات — بديل خفيف لـ supabase-js يتصل بخادم Express + PostgreSQL (server/).
  *
@@ -298,7 +299,7 @@ type AuthEvent = 'INITIAL_SESSION' | 'SIGNED_IN' | 'SIGNED_OUT' | 'USER_UPDATED'
 type AuthListener = (event: AuthEvent, session: Session | null) => void;
 const listeners = new Set<AuthListener>();
 const emit = (event: AuthEvent, session: Session | null) => listeners.forEach((l) => {
-  try { l(event, session); } catch (e) { console.error(e); }
+  try { l(event, session); } catch (e) { logError('مستمع تغيّر حالة الدخول', e); }
 });
 
 async function authCall(path: string, payload: any, method = 'POST') {

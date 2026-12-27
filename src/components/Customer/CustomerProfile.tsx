@@ -19,6 +19,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { hasContact } from '../../lib/contact';
 import SupportContact from '../ui/SupportContact';
 import Ltr from '../ui/Ltr';
+import { logError } from '../../lib/log';
 
 interface CustomerProfile {
   id: string;
@@ -152,7 +153,7 @@ const CustomerProfile: React.FC = () => {
           .single();
 
         if (createError) {
-          console.error('Error creating customer profile:', createError);
+          logError('Error creating customer profile:', createError);
           throw createError;
         }
         
@@ -171,7 +172,7 @@ const CustomerProfile: React.FC = () => {
         });
       }
     } catch (err) {
-      console.error('Error fetching profile:', err);
+      logError('Error fetching profile:', err);
       setError('حدث خطأ في تحميل البيانات');
     } finally {
       setLoading(false);
@@ -203,7 +204,7 @@ const CustomerProfile: React.FC = () => {
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
-      console.error('Error updating profile:', err);
+      logError('Error updating profile:', err);
       setError('حدث خطأ في حفظ البيانات');
     } finally {
       setSaving(false);
@@ -268,7 +269,7 @@ const CustomerProfile: React.FC = () => {
       
       setTimeout(() => setPasswordSuccess(false), 3000);
     } catch (err) {
-      console.error('Error changing password:', err);
+      logError('Error changing password:', err);
       setError('حدث خطأ في تغيير كلمة المرور');
     } finally {
       setChangingPassword(false);
