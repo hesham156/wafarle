@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Menu, X, ShoppingCart, LogIn, Search, Loader2, Package } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogIn, Search, Loader2, Package, User } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { cartActions, useCart } from '../../hooks/useCart';
 import Logo from './landing/Logo';
@@ -17,6 +17,7 @@ import ServiceDeck from './landing/ServiceDeck';
 import { revealFocused } from '../../motion/revealFocused';
 import { IMAGES, FEATURES, STEPS, FEATURED_ORDER, serviceArt, HERO_SRCSET, HERO_SIZES } from './landing/content';
 import SiteFooter from './SiteFooter';
+import { useAuth } from '../../contexts/AuthContext';
 import { toast } from '../../lib/toast';
 import { priceSummary, productHref, type Product, type Tier } from './landing/types';
 import { CurrencySwitcher } from './CurrencyControls';
@@ -155,6 +156,8 @@ interface LandingPageProps {
 }
 
 const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
+  // العميل المسجّل بيشوف نفس الرئيسية، فزرار الحساب لازم يوديه لوحة التحكم مش صفحة الدخول
+  const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -549,8 +552,13 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
             <button onClick={() => { setMobileSearch((v) => !v); setTimeout(() => searchRef.current?.focus(), 50); }} className="lg:hidden w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 flex items-center justify-center text-white" aria-label="بحث">
               <Search className="w-5 h-5" />
             </button>
-            <button onClick={() => navigate('/login')} className="w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint" aria-label="تسجيل الدخول" title="تسجيل الدخول">
-              <LogIn className="w-5 h-5" />
+            <button
+              onClick={() => navigate(user ? '/dashboard' : '/login')}
+              className="w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint"
+              aria-label={user ? 'لوحة التحكم' : 'تسجيل الدخول'}
+              title={user ? 'لوحة التحكم' : 'تسجيل الدخول'}
+            >
+              {user ? <User className="w-5 h-5" /> : <LogIn className="w-5 h-5" />}
             </button>
             <button
               onClick={() => navigate('/cart')}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { pageFromPath, pathForPage, HOME_PAGE } from './lib/routes';
 import { CurrencyProvider } from './contexts/CurrencyContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Notifier from './components/ui/Notifier';
@@ -23,7 +24,7 @@ import PageTransition from './motion/PageTransition';
 import { applySeo, HOME_TITLE, HOME_DESCRIPTION, SERVICES_TITLE, SERVICES_DESCRIPTION, NOT_FOUND_TITLE } from './lib/seo';
 
 // صفحات العميل التي تحتاج تسجيل دخول (لزائر يفتحها مباشرة → صفحة الدخول)
-const CUSTOMER_PAGES = new Set(['subscriptions', 'request-subscription', 'checkout', 'payment-success', 'invoices', 'profile']);
+const CUSTOMER_PAGES = new Set(['dashboard', 'subscriptions', 'request-subscription', 'checkout', 'payment-success', 'invoices', 'profile']);
 // صفحات المعلومات العامة: متاحة للزائر وللعميل المسجل، ومفهرسة في جوجل
 const LEGAL_PAGES = new Set(['privacy', 'terms', 'refund', 'contact']);
 import CustomerLayout from './components/Customer/CustomerLayout';
@@ -70,21 +71,14 @@ const AppContent: React.FC = () => {
     setIsAdmin(path.startsWith('/admin'));
     
     // تحديث الصفحة الحالية بناءً على URL
-    if (path.startsWith('/admin')) {
-      // /admin من غير مسار = شاشة «النهارده» (بديل لوحة المراقبة)
-      const adminPage = path.replace('/admin', '') || '/today';
-      setCurrentPage(adminPage.substring(1) || 'today');
-    } else {
-      setCurrentPage(path.substring(1) || 'dashboard');
-    }
+    setCurrentPage(pageFromPath(path));
   }, []);
 
   // دالة تغيير الصفحة مع تحديث URL
   const handlePageChange = (page: string) => {
     setCurrentPage(page);
     
-    const newPath = isAdmin ? `/admin/${page}` : `/${page}`;
-    window.history.pushState({}, '', page === 'dashboard' ? (isAdmin ? '/admin' : '/') : newPath);
+    window.history.pushState({}, '', pathForPage(page, isAdmin));
   };
 
   // التعامل مع تغيير URL مباشرة
@@ -94,12 +88,7 @@ const AppContent: React.FC = () => {
       const isAdminPath = path.startsWith('/admin');
       setIsAdmin(isAdminPath);
       
-      if (isAdminPath) {
-        const adminPage = path.replace('/admin', '') || '/today';
-        setCurrentPage(adminPage.substring(1) || 'today');
-      } else {
-        setCurrentPage(path.substring(1) || 'dashboard');
-      }
+      setCurrentPage(pageFromPath(path));
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -136,6 +125,7 @@ const AppContent: React.FC = () => {
       return;
     }
     const privatePages: Record<string, { title: string; description: string; robots: string }> = {
+      dashboard: { title: 'لوحة التحكم | وفرلي', description: 'اشتراكاتك وفواتيرك وحسابك في وفرلي.', robots: 'noindex,nofollow' },
       checkout: { title: 'إتمام الطلب | وفرلي', description: 'إتمام الطلب والدفع.', robots: 'noindex,nofollow' },
       'payment-success': { title: 'تم الدفع | وفرلي', description: 'تأكيد الدفع.', robots: 'noindex,nofollow' },
       subscriptions: { title: 'اشتراكاتي | وفرلي', description: 'اشتراكاتك الحالية وتواريخ تجديدها.', robots: 'noindex,nofollow' },
@@ -165,7 +155,7 @@ const AppContent: React.FC = () => {
     }
     // رابط منتج: صفحة الهبوط تضبط عنوانه بعد تحميل بيانات المنتج
     if (currentPage.startsWith('p/')) return;
-    if (currentPage === 'dashboard') {
+    if (currentPage === 'home') {
       applySeo({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: '/' });
       return;
     }
@@ -193,7 +183,7 @@ const AppContent: React.FC = () => {
       // sessionStorage غير متاح
     }
     setCurrentPage(target);
-    window.history.replaceState({}, '', target === 'dashboard' ? '/' : `/${target}`);
+    window.history.replaceState({}, '', `/${target}`);
   }, [user, userType, isAdmin, currentPage]);
 
   if (loading) {
@@ -235,7 +225,7 @@ const AppContent: React.FC = () => {
     if (currentPage === 'forgot-password') return page(<ForgotPasswordPage admin={isAdmin} />);
     if (isAdmin) return page(<AuthPage />);
     // زائر: الرئيسية والمتجر وروابط المنتجات متاحة بدون تسجيل
-    if (currentPage === 'dashboard') return publicPage(<LandingPage />);
+    if (currentPage === HOME_PAGE) return publicPage(<LandingPage />);
     // الزائر يتصفّح المتجر كاملاً ويضيف للسلة؛ الحساب مطلوب عند الدفع فقط
     if (currentPage === 'services' || currentPage === 'store') return publicPage(<GuestStorefront onPageChange={handlePageChange} />);
     if (currentPage.startsWith('p/')) return publicPage(<ProductPage slug={currentPage.slice(2)} />);
@@ -247,12 +237,21 @@ const AppContent: React.FC = () => {
     // عميل يحاول الوصول لصفحة الإدارة
     return page(<CustomerAuthPage />);
   } else if (!isAdmin && userType === 'admin') {
-    // مدير يحاول الوصول لصفحة العملاء
+    // المدير على صفحة عامة (الرئيسية/المتجر/المنتج): يشوفها زي الزائر بدل شاشة دخول.
+    // قبل كده كان بياخد شاشة تسجيل دخول وهو داخل أصلاً — وده اللي كان بيحصل على «/».
+    if (currentPage === HOME_PAGE) return publicPage(<LandingPage />);
+    if (currentPage === 'services' || currentPage === 'store') return publicPage(<GuestStorefront onPageChange={handlePageChange} />);
+    if (currentPage.startsWith('p/')) return publicPage(<ProductPage slug={currentPage.slice(2)} />);
+    // صفحة خاصة بالعميل → شاشة الدخول زي الأول (لوحة الإدارة ليها /admin)
     return page(<AuthPage />);
   } else if (userType === 'unknown') {
     // نوع مستخدم غير معروف
     return page(isAdmin ? <AuthPage /> : <CustomerAuthPage />);
   }
+  // الرئيسية للعميل المسجّل: نفس واجهة المتجر اللي بيشوفها الزائر — مش لوحة التحكم.
+  // اللوحة على /dashboard، والوصول ليها من زر الحساب في هيدر المتجر.
+  if (currentPage === HOME_PAGE) return publicPage(<LandingPage />);
+
   const renderCustomerPage = () => {
     switch (currentPage) {
       case 'dashboard':
@@ -289,7 +288,7 @@ const AppContent: React.FC = () => {
         // رابط منتج مشارَك → صفحة المنتج، لكن من غير هيدر/فوتر المتجر العام:
         // بوابة العميل عندها الاتنين بتوعها، وكانوا بيظهروا مرتين فوق بعض.
         if (currentPage.startsWith('p/')) return <ProductPage slug={currentPage.slice(2)} chrome={false} />;
-        return <NotFound onHome={() => handlePageChange('dashboard')} homeLabel="العودة للوحة التحكم" />;
+        return <NotFound onHome={() => handlePageChange('home')} homeLabel="العودة للرئيسية" />;
     }
   };
 
