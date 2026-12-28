@@ -828,7 +828,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
         <section className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-20 lg:pt-28" aria-label="العروض">
           {/* الرسم نفسه هو الكارت (خلفية + بوردر + علبة الهدية على اليمين)، والنص فوقه على الشمال */}
           <div data-zoom-card>
-          <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px] shadow-[0_30px_80px_-40px_rgba(31,216,166,0.55)]">
+          {/* بدون ظل: الصورة فيها هوامش شفافة حوالين الكارت (٣٣ يمين/شمال و١٠٨ تحت من
+              ٢١٧٢×٧٢٤)، فالظل كان بيرتسم على صندوق الصورة مش على حد الكارت — وده
+              اللي كان بيبان كإطار غامق حواليه. */}
+          <div className="hover-lift relative overflow-hidden rounded-[28px] lg:rounded-[40px]">
             <img src={IMAGES.bannerOffers} alt="" aria-hidden="true" loading="lazy" decoding="async" className="block w-full h-auto" />
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-3 text-center pr-[30%] lg:flex-row lg:items-center lg:justify-center lg:gap-8 lg:pr-[36%] lg:pl-[4%]">
               <div>
