@@ -170,6 +170,7 @@ const PUBLIC_PAGES = {
 
 /** صفحات لا تُفهرس: حساب ودخول ولوحة إدارة ودفع */
 const PRIVATE_PAGES = {
+  '/dashboard': { title: 'لوحة التحكم — وفرلي | اشتراكات رقمية', description: 'اشتراكاتك وفواتيرك وحسابك في وفرلي.', robots: 'noindex,nofollow' },
   '/login': { title: 'تسجيل الدخول — وفرلي | اشتراكات رقمية', description: 'ادخل إلى حسابك في وفرلي لمتابعة اشتراكاتك وفواتيرك.', robots: 'noindex,follow' },
   '/signup': { title: 'إنشاء حساب — وفرلي | اشتراكات رقمية', description: 'أنشئ حسابك في وفرلي وأكمل اشتراكك في دقائق.', robots: 'noindex,follow' },
   '/forgot-password': { title: 'استرداد كلمة المرور — وفرلي | اشتراكات رقمية', description: 'استرجع الدخول لحسابك في وفرلي بكود يصل إلى بريدك.', robots: 'noindex,follow' },
@@ -186,7 +187,7 @@ const NOT_FOUND = { title: 'الصفحة غير موجودة — وفرلي | ا
 
 const ROUTES = [
   /^\/$/,
-  /^\/(login|signup|forgot-password|services|store|subscriptions|request-subscription|checkout|payment-success|invoices|profile|cart|privacy|terms|refund|contact)$/,
+  /^\/(login|signup|forgot-password|services|store|dashboard|subscriptions|request-subscription|checkout|payment-success|invoices|profile|cart|privacy|terms|refund|contact)$/,
   /^\/admin(\/[\w-]*)?$/,
 ];
 const PRODUCT_ROUTE = /^\/p\/([^/]+)$/i;
