@@ -157,7 +157,9 @@ interface LandingPageProps {
 
 const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
   // العميل المسجّل بيشوف نفس الرئيسية، فزرار الحساب لازم يوديه لوحة التحكم مش صفحة الدخول
-  const { user } = useAuth();
+  const { user, userType } = useAuth();
+  // المدير مالوش لوحة عميل: زرار الحساب بيوديه لوحة الإدارة
+  const accountPath = userType === 'admin' ? '/admin' : '/dashboard';
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -553,7 +555,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ section, productId }) => {
               <Search className="w-5 h-5" />
             </button>
             <button
-              onClick={() => navigate(user ? '/dashboard' : '/login')}
+              onClick={() => navigate(user ? accountPath : '/login')}
               className="w-9 h-9 min-[380px]:w-11 min-[380px]:h-11 lg:w-12 lg:h-12 flex items-center justify-center text-white hover:text-mint"
               aria-label={user ? 'لوحة التحكم' : 'تسجيل الدخول'}
               title={user ? 'لوحة التحكم' : 'تسجيل الدخول'}
