@@ -149,7 +149,8 @@ export interface Sale {
 // أنواع البيانات الجديدة للإشعارات
 export interface Notification {
   id: string;
-  user_id: string;
+  /** null = إشعار نظام (مش تابع لحساب مستخدم) */
+  user_id: string | null;
   title: string;
   message: string;
   type: 'info' | 'success' | 'warning' | 'error';

@@ -295,7 +295,17 @@ export const useNotifications = () => {
   // إنشاء إشعارات تلقائية
   const createAutomaticNotifications = async () => {
     try {
-
+      // منع التكرار: الفحص بيدور كل ساعة، ولازم كل فاتورة/اشتراك ياخد إشعار
+      // واحد غير مقروء بس — من غير كده الإشعارات هتتكرر كل ساعة.
+      const { data: unread } = await supabase
+        .from('notifications')
+        .select('action_url')
+        .eq('is_read', false);
+      const already = new Set(
+        (unread || [])
+          .map((n: { action_url?: string | null }) => n.action_url)
+          .filter((u): u is string => Boolean(u)),
+      );
 
       // إشعارات الفواتير المتأخرة
       const { data: overdueInvoices, error: invoiceError } = await supabase
@@ -308,15 +318,20 @@ export const useNotifications = () => {
         logError('Error fetching overdue invoices:', invoiceError);
       } else if (overdueInvoices && overdueInvoices.length > 0) {
         for (const invoice of overdueInvoices) {
+          const actionUrl = `/invoices/${invoice.id}`;
+          if (already.has(actionUrl)) continue;
+          already.add(actionUrl);
           await createNotification({
-            user_id: 'system',
+            // null = إشعار نظام، مش تابع لحساب. قبل كده كان 'system' والعمود uuid،
+            // فالإدخال كان بيفشل والإشعار يفضل في المتصفح بس.
+            user_id: null,
             title: 'فاتورة متأخرة',
             message: `الفاتورة رقم ${invoice.id} للعميل ${invoice.customer?.name} متأخرة عن موعد الاستحقاق`,
             type: 'warning',
             category: 'invoice',
             is_read: false,
             is_important: true,
-            action_url: `/invoices/${invoice.id}`,
+            action_url: actionUrl,
             action_text: 'عرض الفاتورة'
           });
         }
@@ -336,19 +351,22 @@ export const useNotifications = () => {
         logError('Error fetching expiring subscriptions:', subscriptionError);
       } else if (expiringSubscriptions && expiringSubscriptions.length > 0) {
         for (const subscription of expiringSubscriptions) {
+          const subUrl = `/subscriptions/${subscription.id}`;
+          if (already.has(subUrl)) continue;
+          already.add(subUrl);
           const daysUntilExpiry = Math.ceil(
             (new Date(subscription.end_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
           );
 
           await createNotification({
-            user_id: 'system',
+            user_id: null,
             title: 'اشتراك منتهي قريباً',
             message: `اشتراك العميل ${subscription.customer?.name} في ${subscription.pricing_tier?.name} سينتهي خلال ${daysUntilExpiry} يوم`,
             type: 'warning',
             category: 'subscription',
             is_read: false,
             is_important: true,
-            action_url: `/subscriptions/${subscription.id}`,
+            action_url: subUrl,
             action_text: 'عرض الاشتراك'
           });
         }
