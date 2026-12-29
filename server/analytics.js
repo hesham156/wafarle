@@ -191,4 +191,63 @@ export function registerAnalyticsRoutes(app, requireAdmin) {
     );
     res.json({ days, totals, by_day: byDay, top_products: topProducts, referrers });
   }));
+
+  /**
+   * شاشة الزيارات: كام زيارة النهارده، أنهي صفحات بتتزار أكتر، ومين بيرجع تاني.
+   *
+   * كله من analytics_events (أول-طرف، بلا بيانات شخصية). الزائر = session_id
+   * عشوائي في متصفحه، فـ«أكتر مستخدم» معناها نفس المتصفح رجع كذا يوم.
+   * الاستعلامات مقصوصة بالمدة والفهارس الموجودة (kind, ts) عشان تفضل رخيصة.
+   */
+  app.get('/api/admin/analytics/visitors', requireAdmin, wrap(async (req, res) => {
+    const days = Math.min(90, Math.max(1, Number(req.query?.days) || 30));
+
+    const { rows: [today] } = await pool.query(
+      `SELECT count(*)::int AS views,
+              count(DISTINCT NULLIF(session_id, ''))::int AS visitors
+         FROM analytics_events
+        WHERE kind = 'page_view'
+          AND ts >= date_trunc('day', now())`,
+    );
+
+    const { rows: byDay } = await pool.query(
+      `SELECT date_trunc('day', ts)::date::text AS day,
+              count(*)::int AS views,
+              count(DISTINCT NULLIF(session_id, ''))::int AS visitors
+         FROM analytics_events
+        WHERE kind = 'page_view' AND ts >= now() - ($1::int || ' days')::interval
+        GROUP BY 1 ORDER BY 1 DESC`,
+      [days],
+    );
+
+    const { rows: topPages } = await pool.query(
+      `SELECT path,
+              count(*)::int AS views,
+              count(DISTINCT NULLIF(session_id, ''))::int AS visitors
+         FROM analytics_events
+        WHERE kind = 'page_view' AND ts >= now() - ($1::int || ' days')::interval
+        GROUP BY 1 ORDER BY views DESC LIMIT 12`,
+      [days],
+    );
+
+    // أكتر زوار رجعوا: الترتيب بعدد الأيام المختلفة الأول، بعدين بعدد الصفحات
+    const { rows: topVisitors } = await pool.query(
+      `SELECT session_id,
+              count(DISTINCT ts::date)::int AS days,
+              count(*)::int AS views,
+              min(ts)::text AS first_seen,
+              max(ts)::text AS last_seen,
+              max(NULLIF(device, '')) AS device
+         FROM analytics_events
+        WHERE kind = 'page_view'
+          AND session_id <> ''
+          AND ts >= now() - ($1::int || ' days')::interval
+        GROUP BY 1
+        ORDER BY days DESC, views DESC
+        LIMIT 12`,
+      [days],
+    );
+
+    res.json({ days, today, by_day: byDay, top_pages: topPages, top_visitors: topVisitors });
+  }));
 }

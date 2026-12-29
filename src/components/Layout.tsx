@@ -24,6 +24,7 @@ import {
   Filter,
   Zap,
   Ticket,
+  Eye,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -66,6 +67,7 @@ const menuSections: { title?: string; items: MenuItem[] }[] = [
     title: 'التقارير',
     items: [
       { id: 'funnel', label: 'الأرقام', icon: Filter },
+      { id: 'visitors', label: 'الزيارات', icon: Eye },
       { id: 'profit-loss', label: 'المكاسب والخسائر', icon: TrendingUp },
       { id: 'daily-sales-costs', label: 'المبيعات اليومية', icon: CalendarDays },
     ],
