@@ -49,6 +49,7 @@ import Today from './components/Today';
 import QuickActions from './components/QuickActions';
 import Coupons from './components/Coupons';
 import Funnel from './components/Funnel';
+import Visitors from './components/Visitors';
 import AdminAlerts from './components/AdminAlerts';
 import PurchasesSales from './components/PurchasesSales';
 import ProfitLoss from './components/ProfitLoss';
@@ -112,7 +113,9 @@ const AppContent: React.FC = () => {
       currentPage === 'cart' ||
       currentPage.startsWith('p/') ||
       LEGAL_PAGES.has(currentPage) ||
-      (currentPage === 'dashboard' && !user);
+      // الرئيسية بقت 'home' بعد ما اللوحة اتنقلت لـ/dashboard — من غير ده
+      // قياس الزيارات على الرئيسية كان وقف خالص
+      currentPage === HOME_PAGE;
     if (isPublic) trackFunnel('page_view');
   }, [currentPage, isAdmin, user]);
 
@@ -305,6 +308,8 @@ const AppContent: React.FC = () => {
         return <QuickActions />;
       case 'funnel':
         return <Funnel />;
+      case 'visitors':
+        return <Visitors />;
       case 'alerts':
         return <AdminAlerts />;
       case 'dashboard':
