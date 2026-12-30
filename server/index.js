@@ -2,6 +2,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { newNonce, cspHeader } from './csp.js';
 import { config, assertServerConfig } from './config.js';
 import { pool, meta, loadMeta } from './db.js';
 import { authenticate, registerAuthRoutes, rejectStaleSession, normalizePhone, requireAdmin } from './auth.js';
@@ -61,28 +62,20 @@ app.use((req, res, next) => {
   next();
 });
 
-// سياسة أمان المحتوى (CSP). الافتراضي "report-only" حتى نتأكد أنها لا تكسر
-// أزرار PayPal ولا خطوط Google؛ بعد التأكد من السجلات اجعلها enforce من متغير البيئة.
+// سياسة أمان المحتوى (CSP). الافتراضي "enforce" بعد التحقق على الموقع الحي:
+// لا سكربت مضمّن في الحزمة، والخطوط مستضافة ذاتياً، والبيانات المنظمة (JSON-LD)
+// بتاخد nonce لكل طلب، وويدجت حياك وتحليلات Cloudflare مسموحين بالاسم في server/csp.js.
+// للإرجاع مؤقتاً: CSP_MODE=report-only.
 if (config.cspMode !== 'off') {
-  const csp = [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'self'",
-    "img-src 'self' data: https:",
-    // الخطوط مستضافة ذاتياً (src/fonts.css): لا حاجة لنطاقات Google
-    "style-src 'self' 'unsafe-inline'",
-    "font-src 'self' data:",
-    "script-src 'self' https://www.clarity.ms https://*.clarity.ms https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com",
-    "frame-src 'self' https://www.paypal.com https://www.sandbox.paypal.com",
-    "connect-src 'self' https://*.clarity.ms https://c.bing.com https://www.paypal.com https://www.sandbox.paypal.com https://api-m.paypal.com https://api-m.sandbox.paypal.com",
-    "form-action 'self'",
-  ].join('; ');
   const headerName = config.cspMode === 'enforce'
     ? 'Content-Security-Policy'
     : 'Content-Security-Policy-Report-Only';
   app.use((_req, res, next) => {
-    res.setHeader(headerName, csp);
+    // nonce لكل طلب: وسوم JSON-LD اللي بيولّدها server/seo.js بتحمله، فمافيش
+    // حاجة لـ 'unsafe-inline' في السكربتات
+    const nonce = newNonce();
+    res.locals.cspNonce = nonce;
+    res.setHeader(headerName, cspHeader(nonce));
     next();
   });
 }
