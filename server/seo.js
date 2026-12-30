@@ -336,7 +336,7 @@ function productsNoscript(products, base) {
         `<li><a href="${esc(base + productPath(p))}">${esc(p.name)}</a> — من ${esc(money(p.min_price))} ر.س</li>`,
     )
     .join('');
-  return `<div style="${noscriptStyle}"><h1>${esc(SITE.name)} — اشتراكات رقمية بسعر أوفر</h1><p>${esc(SITE.description)}</p>${
+  return `<div style="${noscriptStyle}"><h1>${esc(SITE.brand)} — اشتراكات بسعر أوفر</h1><p>${esc(SITE.description)}</p>${
     items ? `<h2>الاشتراكات المتوفرة</h2><ul>${items}</ul>` : ''
   }<p><a href="${esc(base)}/services">كل الاشتراكات والأسعار</a></p></div>`;
 }
