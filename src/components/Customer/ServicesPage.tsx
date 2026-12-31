@@ -290,7 +290,10 @@ const ServicesPage: React.FC<ServicesPageProps> = ({ onPageChange }) => {
         <div className="relative z-10">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold mb-3">🌟 خدماتنا المميزة</h1>
+              {/* العنوان الرئيسي بيحمل اسم العلامة + وصف النشاط، زي عنوان الصفحة بالظبط:
+                  في السوق مواقع كتير شبه الاسم (wferly وwaffrlly وwafrly)، والوصف الثابت
+                  هو اللي بيفرّق وفرلي الحقيقي عنهم في نتيجة البحث */}
+              <h1 className="text-4xl font-bold mb-3">وفرلي | اشتراكات رقمية</h1>
               <p className="text-white/70 text-xl mb-4">اكتشف أفضل الخدمات التقنية لتطوير أعمالك</p>
               <div className="flex items-center space-x-6 space-x-reverse text-white/70">
                 <div className="flex items-center">

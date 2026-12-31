@@ -526,6 +526,10 @@ const ProductPage: React.FC<{
               </Reveal>
               <h1 className="mt-4 font-display text-[clamp(2rem,5.5vw,3.6rem)] leading-[1.25]" dir="auto">
                 <SplitWords text={product.name} />
+                {/* اسم العلامة + النشاط جوه العنوان الرئيسي: «اشتراك نتفلكس — وفرلي | اشتراكات رقمية» */}
+                <span className="block mt-2 font-sans text-[clamp(0.85rem,2.2vw,1.05rem)] font-normal text-white/65">
+                  وفرلي | اشتراكات رقمية
+                </span>
               </h1>
               {product.description && (
                 <Reveal delay={120}>
