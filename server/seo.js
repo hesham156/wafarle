@@ -41,7 +41,17 @@ const SITE = {
   ogImageWidth: 1200,
   ogImageHeight: 630,
   description:
-    'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) بأسعار أوفر، على حسابك الخاص أو حساب مشترك حسب الباقة، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.',
+    'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وCanva وCapCut وAutodesk وMicrosoft 365) بأسعار أوفر، على حسابك الخاص أو حساب مشترك حسب الباقة، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.',
+};
+
+/**
+ * روابط منتجات اتشالت من المتجر → الصفحة اللي نحوّه الزائر ليها.
+ * بترجع 301 بدل 404 عشان أي لينك قديم (إعلان، نتيجة بحث، رسالة واتساب) ما يوصلش لطريق مسدود.
+ * لإرجاع صفحة المنتج: أضف المنتج تاني في المتجر بنفس الـslug. البحث عن المنتج بيحصل
+ * قبل التحويل، فأول ما المنتج يرجع الصفحة بتشتغل والتحويل ده مابيتنفذش.
+ */
+export const RETIRED_PRODUCT_SLUGS = {
+  netflix: '/services',
 };
 
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/i;
@@ -129,7 +139,7 @@ const PUBLIC_PAGES = {
   '/services': {
     title: 'الاشتراكات والباقات والأسعار — وفرلي | اشتراكات رقمية',
     description:
-      'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وGemini وLinkedIn وغيرها.',
+      'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وCanva وCapCut وAutodesk وMicrosoft 365.',
     changefreq: 'daily',
     priority: '0.9',
   },
@@ -161,7 +171,7 @@ const PUBLIC_PAGES = {
   '/store': {
     title: 'الاشتراكات والباقات والأسعار — وفرلي | اشتراكات رقمية',
     description:
-      'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وGemini وLinkedIn وغيرها.',
+      'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب: Adobe وChatGPT وCanva وCapCut وAutodesk وMicrosoft 365.',
     canonicalPath: '/services',
     changefreq: 'daily',
     priority: '0.9',
@@ -271,7 +281,7 @@ function organizationLd(base) {
     name: SITE.name,
     alternateName: [SITE.brand, SITE.latin],
     description:
-      'وفرلي متجر اشتراكات رقمية: باقات لأشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn وغيرها) بأسعار أوفر، مع تفعيل ومتابعة الاشتراك من مكان واحد.',
+      'وفرلي متجر اشتراكات رقمية: باقات لأشهر الخدمات الرقمية (Adobe وChatGPT وCanva وCapCut وAutodesk وMicrosoft 365) بأسعار أوفر، مع تفعيل ومتابعة الاشتراك من مكان واحد.',
     url: `${base}/`,
     logo: { '@type': 'ImageObject', url: `${base}${SITE.logo}`, width: 512, height: 512 },
     image: `${base}${SITE.ogImage}`,
@@ -569,7 +579,11 @@ export function createSpaHandler(distDir) {
           // جزء مشوّه في الرابط → غير موجود
         }
         const product = UUID.test(key) || /^[a-z0-9-]+$/i.test(key) ? await findProduct(pool, key) : null;
-        if (!product) return send(404, NOT_FOUND);
+        if (!product) {
+          const retired = RETIRED_PRODUCT_SLUGS[String(key).toLowerCase()];
+          if (retired) return res.redirect(301, retired + query);
+          return send(404, NOT_FOUND);
+        }
         // الرابط القديم بالمعرّف → 301 إلى الرابط المقروء (نفس الصفحة)
         if (product.slug && key !== product.slug) return res.redirect(301, productPath(product) + query);
         const [tiers, reviews] = await Promise.all([

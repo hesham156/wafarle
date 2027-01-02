@@ -16,7 +16,7 @@ export const SITE_URL = (
 export const BRAND = 'وفرلي | اشتراكات رقمية';
 export const HOME_TITLE = BRAND;
 export const HOME_DESCRIPTION =
-  'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وGemini وLinkedIn) بأسعار أوفر، على حسابك الخاص أو حساب مشترك حسب الباقة، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.';
+  'اشترك في أشهر الخدمات الرقمية (Adobe وChatGPT وCanva وCapCut وAutodesk وMicrosoft 365) بأسعار أوفر، على حسابك الخاص أو حساب مشترك حسب الباقة، وادفع بالبطاقة بأمان عبر PayPal، وتابع اشتراكاتك وفواتيرك من مكان واحد.';
 export const SERVICES_TITLE = 'الاشتراكات والباقات والأسعار — وفرلي | اشتراكات رقمية';
 export const SERVICES_DESCRIPTION =
   'تصفح كل الاشتراكات المتوفرة في وفرلي مع باقاتها ومددها وأسعارها بالريال السعودي قبل الطلب.';
